@@ -1,0 +1,879 @@
+<title>OCR A Chemistry Revision</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one centred column (max 700px) switching between setup, quiz, definitions test, glossary and results. */
+:root {
+  --bg: #f4f1ee;
+  --surface: #ffffff;
+  --ink: #2a1c14;
+  --muted: #74645a;
+  --line: #e2d8d0;
+  --accent: #b4471a;          /* dichromate orange */
+  --accent-soft: #fbe7dc;
+  --ms: #1f5f8b;              /* copper(II) blue for mark-scheme notes */
+  --ms-soft: #e2eef7;
+  --good: #1d7f47;
+  --good-soft: #def3e6;
+  --bad: #b8323a;
+  --bad-soft: #f8e1e2;
+  --mark: #fde8a6;
+  --font-display: "Sora", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1a1411; --surface: #241c18; --ink: #f1e8e2; --muted: #b3a296; --line: #3a2e28;
+    --accent: #ff9a62; --accent-soft: #3f2417; --ms: #8cc4ef; --ms-soft: #182b3a;
+    --good: #5fd08f; --good-soft: #163626; --bad: #ff8a90; --bad-soft: #3d1c1f; --mark: #5a4a1a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1a1411; --surface: #241c18; --ink: #f1e8e2; --muted: #b3a296; --line: #3a2e28;
+  --accent: #ff9a62; --accent-soft: #3f2417; --ms: #8cc4ef; --ms-soft: #182b3a;
+  --good: #5fd08f; --good-soft: #163626; --bad: #ff8a90; --bad-soft: #3d1c1f; --mark: #5a4a1a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.55; }
+.wrap {
+  max-width: 700px; margin: 0 auto; padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+section { display: grid; gap: 20px; }
+h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(1.7rem, 5vw, 2.3rem); line-height: 1.15; }
+h2 { font-size: 1.25rem; line-height: 1.4; }
+p { margin: 0; }
+mark { background: var(--mark); color: inherit; padding: 0 2px; border-radius: 3px; }
+.label { font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.muted { color: var(--muted); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; gap: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  font: 500 0.9rem var(--font-body); color: var(--ink); background: transparent;
+  border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; cursor: pointer;
+  display: inline-flex; gap: 6px; align-items: center;
+}
+.chip .n { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.chip[aria-pressed="true"] .n { color: var(--surface); opacity: .8; }
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 5px; }
+.tab { font: 600 0.9rem var(--font-body); padding: 10px 6px; border-radius: 8px; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--accent); color: var(--surface); }
+.btn { font: 600 1rem var(--font-body); border-radius: 10px; padding: 12px 20px; cursor: pointer; border: 1px solid var(--accent); background: var(--accent); color: var(--surface); }
+.btn.secondary { background: transparent; color: var(--accent); }
+.btn.good { background: var(--good); border-color: var(--good); }
+.btn.bad { background: transparent; border-color: var(--bad); color: var(--bad); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.progress { height: 6px; background: var(--line); border-radius: 999px; overflow: hidden; }
+.progress > div { height: 100%; background: var(--accent); width: 0; transition: width .25s ease; }
+.pill { font-family: var(--font-mono); font-size: 0.85rem; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-variant-numeric: tabular-nums; }
+.options { display: grid; gap: 10px; }
+.opt {
+  display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: center; text-align: left;
+  font: 400 1rem var(--font-body); color: var(--ink); background: var(--surface);
+  border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; cursor: pointer;
+}
+.opt:hover:not(:disabled) { border-color: var(--accent); }
+.opt .key { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; font-family: var(--font-mono); font-size: .85rem; background: var(--bg); color: var(--muted); }
+.opt span:last-child { min-width: 0; }
+.opt:disabled { cursor: default; }
+.opt.correct { border-color: var(--good); background: var(--good-soft); }
+.opt.correct .key { background: var(--good); color: var(--surface); }
+.opt.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.opt.wrong .key { background: var(--bad); color: var(--surface); }
+.opt.faded { opacity: .55; }
+.feedback { border-radius: 12px; padding: 14px 16px; display: grid; gap: 6px; border: 1px solid; }
+.feedback.good { background: var(--good-soft); border-color: var(--good); }
+.feedback.bad { background: var(--bad-soft); border-color: var(--bad); }
+.feedback strong { font-family: var(--font-display); }
+.feedback.good strong { color: var(--good); }
+.feedback.bad strong { color: var(--bad); }
+.ms { border-radius: 12px; padding: 12px 16px; background: var(--ms-soft); border-left: 4px solid var(--ms); display: grid; gap: 4px; }
+.ms .label { color: var(--ms); }
+.hint { font-size: .8rem; color: var(--muted); }
+textarea, input[type="search"] {
+  width: 100%; font: 400 1rem var(--font-body); color: var(--ink); background: var(--surface);
+  border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; resize: vertical;
+}
+textarea { min-height: 110px; }
+.checklist { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.checklist li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; }
+.checklist .tick { font-family: var(--font-mono); font-weight: 700; }
+.checklist .hit .tick { color: var(--good); }
+.checklist .miss .tick { color: var(--bad); }
+.big-score { font-family: var(--font-display); font-size: clamp(3rem, 14vw, 4.5rem); line-height: 1; font-variant-numeric: tabular-nums; }
+.breakdown { display: grid; gap: 8px; }
+.bar-row { display: grid; grid-template-columns: minmax(0, 13rem) 1fr 3.2rem; gap: 10px; align-items: center; font-size: .9rem; }
+.bar-row .track { height: 8px; background: var(--line); border-radius: 999px; overflow: hidden; }
+.bar-row .fill { height: 100%; background: var(--accent); }
+.bar-row .pct { font-family: var(--font-mono); font-size: .8rem; text-align: right; font-variant-numeric: tabular-nums; }
+.list { display: grid; gap: 12px; }
+.item { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 4px; }
+.item:first-child { border-top: 0; padding-top: 0; }
+.yours { color: var(--bad); }
+.right { color: var(--good); font-weight: 600; }
+.gloss-term { font-family: var(--font-display); font-weight: 600; }
+@media (max-width: 480px) {
+  .bar-row { grid-template-columns: 1fr 3rem; }
+  .bar-row .track { grid-column: 1 / -1; grid-row: 2; }
+  .tab { font-size: .82rem; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<main class="wrap">
+  <!-- SETUP -->
+  <section id="setup">
+    <div style="display:grid;gap:8px">
+      <span class="label">OCR A Level Chemistry A · H432</span>
+      <h1>OCR A Chemistry Revision</h1>
+      <p class="muted">Questions and definitions built from your module notes. Every answer comes with the wording examiners look for.</p>
+    </div>
+
+    <div class="tabs" role="tablist" id="modeTabs">
+      <button class="tab" role="tab" data-mode="quiz" type="button">Multiple choice</button>
+      <button class="tab" role="tab" data-mode="defs" type="button">Definitions test</button>
+      <button class="tab" role="tab" data-mode="gloss" type="button">Glossary</button>
+    </div>
+    <p class="muted" id="modeInfo"></p>
+
+    <div class="panel">
+      <div class="topbar">
+        <span class="label">Modules</span>
+        <button class="chip" id="toggleAll" type="button">Select all</button>
+      </div>
+      <div class="chips" id="topicChips"></div>
+    </div>
+
+    <div class="panel" id="lengthPanel">
+      <span class="label">How many</span>
+      <div class="chips" id="lengthChips"></div>
+    </div>
+
+    <div class="row" id="startRow">
+      <button class="btn" id="startBtn" type="button">Start</button>
+      <span class="muted" id="poolInfo"></span>
+    </div>
+    <p class="hint" id="bestInfo"></p>
+
+    <div id="glossary" hidden style="display:grid;gap:14px">
+      <input type="search" id="glossSearch" placeholder="Search definitions, e.g. enthalpy, ligand, isomer" aria-label="Search definitions">
+      <div class="panel"><div class="list" id="glossList"></div></div>
+    </div>
+  </section>
+
+  <!-- MCQ QUIZ -->
+  <section id="quiz" hidden>
+    <div class="topbar">
+      <span class="label" id="qCounter"></span>
+      <span class="pill" id="liveScore">0 correct</span>
+    </div>
+    <div class="progress"><div id="progressFill"></div></div>
+    <span class="label" id="qTopic" style="color:var(--accent)"></span>
+    <h2 id="qText"></h2>
+    <div class="options" id="options"></div>
+    <div id="feedback" hidden></div>
+    <div class="row" style="justify-content:space-between">
+      <button class="btn secondary" id="quitBtn" type="button">End quiz</button>
+      <button class="btn" id="nextBtn" type="button" hidden>Next question</button>
+    </div>
+    <p class="hint">Keyboard: A–D or 1–4 to answer, Enter for the next question.</p>
+  </section>
+
+  <!-- DEFINITIONS TEST -->
+  <section id="defs" hidden>
+    <div class="topbar">
+      <span class="label" id="dCounter"></span>
+      <span class="pill" id="dScore">0 secure</span>
+    </div>
+    <div class="progress"><div id="dProgress"></div></div>
+    <span class="label" id="dTopic" style="color:var(--accent)"></span>
+    <h2 id="dTerm"></h2>
+    <label class="hint" for="dInput">Write the definition as you would in the exam. Typing is optional, but it lets the app check your marking points.</label>
+    <textarea id="dInput" placeholder="Type your definition here…"></textarea>
+    <div class="row" id="dRevealRow">
+      <button class="btn" id="dReveal" type="button">Check against mark scheme</button>
+      <button class="btn secondary" id="dQuit" type="button">End test</button>
+    </div>
+    <div id="dAnswer" hidden style="display:grid;gap:14px">
+      <div class="ms">
+        <span class="label">Mark scheme definition</span>
+        <p id="dModel"></p>
+      </div>
+      <div class="panel" id="dCheckPanel">
+        <span class="label">Marking points</span>
+        <ul class="checklist" id="dChecklist"></ul>
+        <p class="hint" id="dCheckNote"></p>
+      </div>
+      <div class="row">
+        <button class="btn good" id="dGot" type="button">I'd get full marks</button>
+        <button class="btn bad" id="dMissed" type="button">I missed a point</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="results" hidden>
+    <div style="display:grid;gap:6px">
+      <span class="label" id="resLabel">Your result</span>
+      <div class="big-score" id="bigScore">0%</div>
+      <p id="scoreLine" class="muted"></p>
+    </div>
+    <div class="panel">
+      <span class="label">By module</span>
+      <div class="breakdown" id="breakdown"></div>
+    </div>
+    <div class="row">
+      <button class="btn" id="retryBtn" type="button">Retry the ones I got wrong</button>
+      <button class="btn secondary" id="newBtn" type="button">Back to start</button>
+    </div>
+    <div class="panel" id="missedPanel">
+      <span class="label" id="missedLabel">To revise</span>
+      <div class="list" id="missedList"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const T = {
+  P: "M1 Practical skills",
+  F: "M2 Foundations",
+  R: "M3 Periodic table & energy",
+  O: "M4 Core organic",
+  X: "Mechanisms",
+  E: "M5 Physical & transition",
+  S: "M6 Organic & analysis"
+};
+
+/* Multiple choice: [module, question, [correct, wrong, wrong, wrong], explanation, mark-scheme note] */
+const MCQ = [
+// ---------- M1 Practical skills ----------
+["P","A burette can be read to ±0.05 cm³. What is the uncertainty in a titre?",["±0.10 cm³","±0.05 cm³","±0.025 cm³","±0.20 cm³"],"A titre is the difference between two readings (initial and final), so the uncertainty is doubled.","OCR convention: single reading = ± half the smallest division; a difference of two readings = double it."],
+["P","What is the percentage uncertainty in a titre of 23.40 cm³ (burette readings ±0.05 cm³)?",["0.43 %","0.21 %","0.85 %","4.3 %"],"Uncertainty = 2 × 0.05 = 0.10 cm³. % uncertainty = 0.10 ÷ 23.40 × 100 = 0.43 %.","% uncertainty = (uncertainty ÷ measured value) × 100."],
+["P","A thermometer reads to ±0.5 °C. The temperature rise is 12.5 °C. What is the percentage uncertainty in ΔT?",["8.0 %","4.0 %","0.5 %","16 %"],"ΔT uses two readings, so the uncertainty is ±1.0 °C. 1.0 ÷ 12.5 × 100 = 8.0 %.","A bigger ΔT (more concentrated reagents) reduces the % uncertainty."],
+["P","In a titration, the conical flask is still wet with distilled water. What effect does this have on the titre?",["No effect","The titre is too high","The titre is too low","The end point is reached earlier"],"Water in the flask does not change the number of moles of substance pipetted into it.","Only rinse the conical flask with distilled water, never with a reagent."],
+["P","A student rinses the burette with distilled water instead of the titrant. What happens to the titre?",["It is too high, because the titrant is diluted","It is too low, because the titrant is diluted","There is no effect","It is too low, because less titrant is needed"],"Diluted titrant has fewer moles per cm³, so a larger volume is needed to reach the end point.","Rinse the burette with the solution it will contain, and the pipette with the solution it will deliver."],
+["P","A student rinses the pipette with distilled water before measuring the solution into the flask. What is the effect?",["The titre is too low, because fewer moles are delivered","The titre is too high","There is no effect","The end point colour is harder to see"],"Water left in the pipette dilutes the solution, so fewer moles end up in the flask and less titrant is needed.",""],
+["P","Which titres should be used to calculate the mean titre?",["Concordant titres within 0.10 cm³, excluding the rough titre","All titres including the rough titre","The two largest titres","Any titres within 0.50 cm³"],"The rough titre usually overshoots the end point, so it is excluded.","Concordant = within 0.10 cm³. Average the concordant titres only."],
+["P","Which indicator should be used for titrating a weak acid with a strong base?",["Phenolphthalein","Methyl orange","Universal indicator","Starch"],"The vertical section of a weak acid / strong base curve is about pH 7–11, which matches phenolphthalein (8.3–10).","Colour change when alkali is added from the burette: colourless → (pale) pink."],
+["P","Why is universal indicator never used in a titration?",["Its colour changes gradually, so there is no sharp end point","It is too expensive","It only works for weak acids","It reacts with the titrant"],"A titration needs a sharp colour change at a single point.",""],
+["P","When making a standard solution, why are the beaker, glass rod and funnel rinsed into the volumetric flask?",["To transfer all of the solute, so none is lost","To cool the solution","To dilute the solution to the right concentration","To remove air bubbles"],"Any solid left on the glassware would make the concentration lower than calculated.","Steps: weigh by difference, dissolve in a small volume of distilled water, transfer and rinse washings in, make up to the mark (bottom of meniscus at eye level), stopper and invert."],
+["P","Which statement about heating under reflux is correct?",["Water enters the condenser at the bottom and the top of the condenser is left open","Water enters the condenser at the top and the apparatus is sealed with a stopper","The condenser is horizontal","A Bunsen burner is used because organic liquids need high temperatures"],"An open top stops pressure building up. Water in at the bottom keeps the jacket full for efficient cooling.","Reflux lets a mixture be heated for a long time without losing volatile reactants or products. Heat electrically; add anti-bumping granules."],
+["P","An organic liquid is washed with sodium hydrogencarbonate solution in a separating funnel. Why?",["To neutralise and remove acidic impurities","To dry the organic layer","To remove water","To increase the yield"],"NaHCO₃ reacts with acids, releasing CO₂, so the funnel must be vented regularly.","Purification order: separate → wash with NaHCO₃(aq) → wash with water → dry with anhydrous MgSO₄ → filter/decant → redistil."],
+["P","How do you know the organic layer is dry after adding anhydrous MgSO₄?",["The liquid turns from cloudy to clear","The liquid turns cloudy","The MgSO₄ dissolves completely","The liquid changes colour"],"Cloudiness shows water is present. Add more drying agent if it clumps together.",""],
+["P","In recrystallisation, why is the minimum volume of hot solvent used?",["To make a saturated solution so that as much product as possible crystallises on cooling","To dissolve the impurities more slowly","To lower the boiling point","To stop the solvent evaporating"],"Excess solvent keeps more product dissolved, which lowers the yield.","Then cool slowly, filter under reduced pressure, wash with a small amount of ice-cold solvent and dry."],
+["P","Why are crystals washed with ice-cold solvent after filtration?",["To remove soluble impurities from the surface without dissolving much product","To dry the crystals","To dissolve the insoluble impurities","To raise the melting point"],"Cold solvent dissolves less product than warm solvent.",""],
+["P","How does the melting point of an impure solid compare with the pure solid?",["Lower, and melts over a wider range","Higher, and melts over a narrower range","Lower, but melts sharply","The same, but takes longer to melt"],"A pure solid melts sharply (within about 2 °C) and matches the data-book value.",""],
+["P","What is the main advantage of filtration under reduced pressure (Büchner funnel)?",["It is faster and gives a drier solid","It removes soluble impurities","It works without filter paper","It gives a higher melting point"],"Dampen the filter paper first so it seals.",""],
+["P","In TLC, why is the baseline drawn in pencil?",["Pencil does not dissolve in the solvent","Pencil is easier to see under UV","Pencil makes the spots move further","Ink would react with the plate"],"Ink would dissolve and move up the plate, giving false spots.","Also: solvent level below the baseline; lid on to saturate the atmosphere; mark the solvent front immediately."],
+["P","Heat loss in a calorimetry experiment is an example of which type of error?",["Systematic error","Random error","Zero error","Anomaly"],"It shifts every result in the same direction (less exothermic). Repeating does not reduce it.","Random errors are reduced by repeating and averaging; systematic errors need a change in method or apparatus."],
+["P","Which is the definition of precision?",["How close repeated measurements are to each other","How close a measurement is to the true value","Whether different people get the same result","Whether the experiment measures what it claims to"],"Precise is not the same as accurate: results can be close together but all wrong.",""],
+["P","Which change reduces the percentage uncertainty of a mass measurement?",["Using a larger mass","Repeating the weighing three times","Using a smaller mass","Weighing faster"],"The same absolute uncertainty is a smaller fraction of a bigger value. A higher-resolution balance also helps.","Repeating improves reliability but does not reduce the apparatus uncertainty."],
+["P","What mass of magnesium would produce about 80 cm³ of H₂ at RTP with excess HCl? (Mg + 2HCl → MgCl₂ + H₂; Ar Mg = 24.3)",["0.081 g","0.162 g","0.040 g","1.94 g"],"n(H₂) = 80 ÷ 24 000 = 3.33 × 10⁻³ mol = n(Mg). Mass = 3.33 × 10⁻³ × 24.3 = 0.081 g.","Choose quantities so the reading stays within the apparatus range (≤ 100 cm³ for a gas syringe)."],
+["P","Which risk-assessment answer would score the mark?",["Ethanol is flammable, so heat it with a water bath instead of a Bunsen burner","Wear goggles","Be careful with the chemicals","Ethanol is corrosive, so work in a fume cupboard"],"A mark needs a specific hazard AND a specific precaution.",""],
+["P","Which of these is an observation rather than a conclusion?",["A white precipitate forms","AgCl forms","Carbon dioxide is given off","The solution contains chloride ions"],"Observations describe what you see. Say 'effervescence' (not 'CO₂ given off') and 'colourless' (not 'clear').",""],
+["P","Which is the correct table heading for gas volume?",["Volume of gas / cm³","Volume of gas (cm³) in each cell","cm³","Gas / volume"],"Headings are quantity / unit. Units go in the heading, not in each cell.",""],
+["P","Why is measuring mass loss a poor way to follow a reaction that produces hydrogen?",["H₂ is so light that the mass change is tiny","H₂ dissolves in water","H₂ is toxic","The balance would be damaged"],"Use a gas syringe instead.",""],
+["P","In a solution calorimetry experiment, the cooling curve is extrapolated back to the time of mixing. Why?",["To compensate for heat lost while the reaction was happening","To find the starting temperature","To measure the rate of reaction","To find the specific heat capacity"],"This gives the maximum temperature change you would have measured with no heat loss.",""],
+["P","Why is KNO₃(aq) used in a salt bridge rather than KCl(aq) when one half-cell contains Ag⁺?",["Cl⁻ would precipitate Ag⁺ as AgCl","KCl does not conduct","KNO₃ is cheaper","KCl reacts with the electrode"],"The salt bridge ions must not react with or precipitate the ions in the half-cells.",""],
+["P","In an iodine–thiosulfate titration, when should starch be added?",["Near the end point, when the solution is pale yellow / straw coloured","At the start","After the end point","It is not needed"],"If added too early, the starch–iodine complex does not release iodine easily, giving an inaccurate end point. The end point is blue-black → colourless.",""],
+
+// ---------- M2 Foundations ----------
+["F","Which is the correct definition of relative atomic mass, Ar?",["The weighted mean mass of an atom of an element compared with 1/12th of the mass of an atom of carbon-12","The mass of an atom of an isotope compared with 1/12th of the mass of an atom of carbon-12","The weighted mean mass of an atom of an element compared with the mass of an atom of carbon-12","The mass of one mole of atoms of an element"],"The second option is relative isotopic mass. The third is missing '1/12th'. The fourth is molar mass.","Marks need both 'weighted mean mass' and '1/12th of the mass of a carbon-12 atom'."],
+["F","Chlorine is 75.53 % ³⁵Cl and 24.47 % ³⁷Cl. What is its Ar to 1 d.p.?",["35.5","36.0","35.0","72.0"],"(35 × 75.53 + 37 × 24.47) ÷ 100 = 35.5.",""],
+["F","Boron has Ar = 10.8 and isotopes ¹⁰B and ¹¹B. What percentage is ¹⁰B?",["20 %","80 %","10.8 %","50 %"],"10x + 11(100 − x) = 1080, so x = 20.",""],
+["F","Cl₂ gives molecular ion peaks at m/z 70, 72 and 74 (³⁵Cl is 75 %, ³⁷Cl is 25 %). What is the ratio of peak heights?",["9 : 6 : 1","3 : 1 : 1","1 : 2 : 1","9 : 3 : 1"],"(3/4)² : 2 × (3/4)(1/4) : (1/4)² = 9 : 6 : 1.",""],
+["F","How many electrons are in an Fe³⁺ ion? (Z = 26)",["23","26","29","24"],"Electrons = Z − charge = 26 − 3 = 23.",""],
+["F","Why do isotopes of the same element have the same chemical properties?",["They have the same electron configuration","They have the same number of neutrons","They have the same mass","They have the same physical properties"],"Chemistry is decided by electrons. Isotopes differ slightly in physical properties such as density.",""],
+["F","What is the formula of aluminium sulfate?",["Al₂(SO₄)₃","AlSO₄","Al₃(SO₄)₂","Al(SO₄)₃"],"Al³⁺ and SO₄²⁻: 2 × (+3) = +6 and 3 × (−2) = −6.",""],
+["F","What volume of CO₂ at RTP forms when 2.50 g of CaCO₃ (Mr 100.1) reacts with excess HCl?",["600 cm³","60.0 cm³","240 cm³","1200 cm³"],"n(CaCO₃) = 0.0250 mol = n(CO₂). V = 0.0250 × 24.0 = 0.600 dm³ = 600 cm³.",""],
+["F","A hydrocarbon is 85.7 % C and 14.3 % H by mass, with Mr = 56. What is its molecular formula?",["C₄H₈","CH₂","C₂H₄","C₄H₁₀"],"C: 85.7/12.0 = 7.14; H: 14.3/1.0 = 14.3. Ratio 1 : 2, so empirical formula CH₂ (14). 56 ÷ 14 = 4.",""],
+["F","What volume does 0.0100 mol of gas occupy at 300 K and 100 kPa? (R = 8.314 J mol⁻¹ K⁻¹)",["249 cm³","24.9 cm³","2.49 dm³","0.249 cm³"],"V = nRT/p = 0.0100 × 8.314 × 300 ÷ 100 000 = 2.49 × 10⁻⁴ m³ = 249 cm³.","pV = nRT units: p in Pa, V in m³, T in K. 1 m³ = 10⁶ cm³."],
+["F","When finding x in CuSO₄·xH₂O, the value obtained is too low. What is the most likely reason?",["The salt was not heated to constant mass","Some anhydrous salt decomposed","Solid spat out of the crucible","The crucible lid was used"],"If not all the water is removed, the mass loss is too small, so x is too low. Decomposition or spitting would make x too high.",""],
+["F","Which type of reaction always has 100 % atom economy?",["Addition","Substitution","Elimination","Neutralisation"],"There is only one product.","High atom economy: less waste, more efficient use of finite raw materials. It is not the same as % yield."],
+["F","What is the definition of a strong acid?",["An acid that completely dissociates in aqueous solution","An acid with a high concentration","An acid that partially dissociates in aqueous solution","An acid with a low pH"],"Strong/weak is about the extent of dissociation. Concentrated/dilute is about amount per dm³.","Use ⇌ for a weak acid; a single arrow loses the mark."],
+["F","2.65 g of impure Na₂CO₃ was made up to 250.0 cm³. 25.0 cm³ portions needed 22.50 cm³ of 0.200 mol dm⁻³ HCl. What is the % purity? (Mr 106.0)",["90.0 %","45.0 %","95.5 %","80.0 %"],"n(HCl) = 4.50 × 10⁻³; n(Na₂CO₃) = 2.25 × 10⁻³ in 25.0 cm³, so 2.25 × 10⁻² in 250 cm³. Mass = 2.385 g. 2.385 ÷ 2.65 × 100 = 90.0 %.","Steps: moles of known → ratio → scale up for dilution → convert."],
+["F","What is the oxidation number of Cl in ClO₃⁻?",["+5","+3","−1","+7"],"x + 3(−2) = −1, so x = +5 (chlorate(V)).","Always write oxidation numbers with the sign in front: +5, not 5+."],
+["F","What is the oxidation number of H in NaH?",["−1","+1","0","+2"],"In metal hydrides H is −1. Na is +1.",""],
+["F","Cu + 4HNO₃ → Cu(NO₃)₂ + 2NO₂ + 2H₂O. What happens to nitrogen in NO₂?",["It is reduced from +5 to +4","It is oxidised from +4 to +5","It is reduced from +5 to +2","Its oxidation number does not change"],"Only some N is reduced. The rest stays +5 in the nitrate ions.",""],
+["F","What is an oxidising agent?",["A species that accepts electrons and is itself reduced","A species that donates electrons and is itself oxidised","A species that gains oxygen","A species whose oxidation number increases"],"OIL RIG: oxidation is loss of electrons, reduction is gain.",""],
+["F","What is the electron configuration of chromium (Z = 24)?",["[Ar] 3d⁵ 4s¹","[Ar] 3d⁴ 4s²","[Ar] 3d⁶","[Ar] 4s² 3d⁴ 4p⁰"],"A half-filled d sub-shell is more stable. Copper is similar: [Ar] 3d¹⁰ 4s¹.",""],
+["F","How many orbitals contain electrons in a sodium atom?",["6","4","11","3"],"1s, 2s, three 2p and 3s = 6 orbitals, in 4 sub-shells.",""],
+["F","How many unpaired electrons does an iron atom have?",["4","2","6","0"],"Fe is [Ar] 3d⁶ 4s². In the 3d, one orbital has a pair and four have single electrons.",""],
+["F","Why is the bond angle in NH₃ 107° rather than 109.5°?",["Lone pairs repel more strongly than bonding pairs","Bonding pairs repel more than lone pairs","N is more electronegative than H","NH₃ has a double bond"],"3 bonding pairs and 1 lone pair. Each lone pair reduces the angle by about 2.5°.","Template: pairs repel as far apart as possible; state numbers of bonding and lone pairs; lone pairs repel more; name the shape and angle."],
+["F","What is the shape of SF₆?",["Octahedral, 90°","Trigonal bipyramidal, 90° and 120°","Tetrahedral, 109.5°","Square planar, 90°"],"Six bonding pairs, no lone pairs.",""],
+["F","Why does molten sodium chloride conduct electricity?",["The ions are free to move and carry charge","Delocalised electrons can move","The molecules can move","The covalent bonds break"],"Solid NaCl does not conduct because the ions are fixed in the lattice.","The most common error in Module 2 is saying 'electrons move' for an ionic compound."],
+["F","What happens when a simple molecular substance boils?",["Intermolecular forces are overcome","Covalent bonds are broken","Ionic bonds are broken","Electrons are lost"],"The covalent bonds inside the molecules stay intact.","'Covalent bonds break' scores zero."],
+["F","Why is ice less dense than liquid water?",["Hydrogen bonds hold the molecules in an open lattice, further apart than in the liquid","Ice has more London forces","Covalent bonds are longer in ice","Ice contains trapped air"],"When ice melts, hydrogen bonds break and the molecules move closer together.",""],
+["F","Which list puts the boiling points in order from lowest to highest?",["HCl < HBr < HI < HF","HF < HCl < HBr < HI","HI < HBr < HCl < HF","HCl < HF < HBr < HI"],"HF has hydrogen bonding, so it is highest. HCl < HBr < HI because more electrons give stronger London forces.",""],
+["F","Why does 2,2-dimethylpropane boil at a lower temperature than pentane?",["More branching means fewer points of contact, so weaker London forces","It has fewer electrons","It has hydrogen bonding","It is a polar molecule"],"Both have the formula C₅H₁₂, so the same number of electrons.",""],
+["F","Which molecule has polar bonds but is non-polar overall?",["CO₂","H₂O","NH₃","HCl"],"CO₂ is linear and symmetrical, so the dipoles cancel.",""],
+["F","Which pair of molecules can form hydrogen bonds with each other?",["Water and propanone","Propanone and propanone","Methoxymethane and methoxymethane","Methane and water"],"Propanone has no H bonded to O, but its O lone pair can accept a hydrogen bond from water.","A hydrogen bond needs H bonded directly to N, O or F, and a lone pair on N, O or F."],
+["F","Methyl orange is in an alkali in the flask and acid is added from the burette. What is the colour change at the end point?",["Yellow → orange","Red → orange","Orange → yellow","Colourless → pink"],"Methyl orange is yellow in alkali and red in acid; the end point is orange.",""],
+["F","What is a dative covalent bond?",["A shared pair of electrons provided by one of the bonding atoms only","A bond between two ions","A shared pair of electrons, one from each atom","A bond formed by delocalised electrons"],"Shown by an arrow from the atom donating the lone pair, e.g. NH₃ → H⁺ in NH₄⁺.",""],
+
+// ---------- M3 Periodic table & energy ----------
+["R","Which is the correct definition of first ionisation energy?",["The energy required to remove one electron from each atom in one mole of gaseous atoms to form one mole of gaseous 1+ ions","The energy required to remove one electron from an atom","The energy released when one mole of gaseous atoms gains one electron each","The energy required to remove all the electrons from one mole of gaseous atoms"],"The definition needs 'one mole', 'gaseous' atoms and '1+ ions'.","Writing 'an electron is removed from an atom' loses the mark."],
+["R","Why does first ionisation energy generally increase across a period?",["Nuclear charge increases, shielding is similar and atomic radius decreases","Shielding increases across the period","Atomic radius increases across the period","More inner shells are added"],"There is greater attraction between the nucleus and the outer electrons.","Saying 'shielding increases across a period' is wrong."],
+["R","Why is the first IE of oxygen lower than that of nitrogen?",["In O, two electrons are paired in one 2p orbital and repel each other","O has a half-filled sub-shell which is stable","O has more shielding","The outer electron of O is in a 2s orbital"],"The repulsion makes one of the paired electrons easier to remove.","OCR wants p-orbital electron-pair repulsion, not 'half-filled sub-shells are stable'."],
+["R","Why is the first IE of boron lower than that of beryllium?",["B's outer electron is in a 2p sub-shell, which is higher in energy than 2s","B has paired 2p electrons","B has fewer protons","B's outer electron is in a new shell"],"The 2p electron is slightly further from the nucleus and slightly shielded by the 2s electrons.",""],
+["R","An element has a large jump between its 3rd and 4th ionisation energies. Which group is it in?",["Group 13 (3)","Group 3 of the d-block","Group 14 (4)","Group 2"],"Three electrons are removed before an electron is taken from an inner shell.",""],
+["R","Which statement is correct?",["The second IE of Na is larger than the second IE of Mg","The second IE of Mg is larger than the second IE of Na","Na and Mg have the same second IE","Second IEs are always smaller than first IEs"],"Na's second electron comes from the inner 2p sub-shell. Mg's second electron still comes from 3s.",""],
+["R","What is metallic bonding?",["The strong electrostatic attraction between cations and delocalised electrons","The attraction between positive and negative ions","A shared pair of electrons between metal atoms","The attraction between metal atoms and their nuclei"],"Metals conduct because the delocalised electrons can move.",""],
+["R","Why does graphite conduct electricity?",["Each C forms 3 bonds, so one electron per atom is delocalised and can move between the layers","The layers can slide over each other","It contains ions that can move","Each C forms 4 bonds"],"Diamond does not conduct because all four outer electrons are used in bonds.",""],
+["R","Why does silicon have the highest melting point in Period 3?",["It is giant covalent, so many strong covalent bonds must be broken","It has the most delocalised electrons","It has strong London forces","It has hydrogen bonds"],"",""],
+["R","Why does sulfur have a higher melting point than phosphorus?",["S₈ molecules have more electrons than P₄, so stronger London forces","Sulfur is giant covalent","Sulfur has hydrogen bonding","Sulfur has a higher nuclear charge"],"Both are simple molecular; refer to the molecules, not the atoms.",""],
+["R","Why does reactivity increase down Group 2?",["Atomic radius and shielding increase, so ionisation energies decrease and electrons are lost more easily","Nuclear charge increases","Electronegativity increases","Atoms gain electrons more easily"],"Group 2 metals react by losing two electrons, so lower first and second IEs mean faster reactions.",""],
+["R","What forms when magnesium reacts with steam?",["MgO and H₂","Mg(OH)₂ and H₂","MgO and O₂","Mg(OH)₂ only"],"With steam the oxide forms, giving a bright white glow. Cold water reacts very slowly to give Mg(OH)₂.",""],
+["R","Which Group 2 hydroxide gives the solution with the highest pH?",["Ba(OH)₂","Mg(OH)₂","Ca(OH)₂","Sr(OH)₂"],"Hydroxide solubility increases down the group, so more OH⁻ ions are released.","Sulfate solubility does the opposite: BaSO₄ is insoluble."],
+["R","Why do the boiling points of the halogens increase down the group?",["More electrons, so stronger London forces between molecules","Stronger covalent bonds","More hydrogen bonding","Higher electronegativity"],"More energy is needed to overcome the induced dipole–dipole interactions.",""],
+["R","Why does the reactivity of the halogens decrease down the group?",["Atomic radius and shielding increase, so there is less attraction for an incoming electron","Nuclear charge decreases","They lose electrons less easily","They have more outer electrons"],"Halogens react by gaining one electron to form 1− ions.",""],
+["R","Chlorine water is added to KI(aq), then cyclohexane is added and shaken. What is the colour of the organic layer?",["Violet / purple","Orange","Pale green","Colourless"],"Cl₂ displaces I₂. Iodine is violet in cyclohexane and brown in water.",""],
+["R","Cl₂ + 2NaOH → NaClO + NaCl + H₂O (cold, dilute). What are the oxidation number changes of chlorine?",["0 → +1 and 0 → −1","0 → +5 and 0 → −1","0 → −1 only","+1 → 0 and −1 → 0"],"This is disproportionation: the same element is oxidised and reduced at the same time.",""],
+["R","A halide solution gives a cream precipitate with AgNO₃ that dissolves in concentrated NH₃ but not dilute NH₃. Which halide is present?",["Bromide","Chloride","Iodide","Fluoride"],"AgCl is white and dissolves in dilute NH₃. AgI is yellow and insoluble in both.","Learn the exact colours: white / cream / yellow."],
+["R","Why is dilute nitric acid added before silver nitrate in the halide test?",["To remove carbonate ions, which would give a false positive precipitate","To dissolve the precipitate","To provide chloride ions","To make the precipitate form faster"],"Do not use HCl (adds Cl⁻) or H₂SO₄.",""],
+["R","A mixture may contain CO₃²⁻, SO₄²⁻ and Cl⁻. In what order should you test?",["Carbonate, then sulfate, then halide","Halide, then sulfate, then carbonate","Sulfate, then carbonate, then halide","Any order"],"Remove carbonate first (it precipitates with Ba²⁺ and Ag⁺). Use Ba(NO₃)₂, not BaCl₂, so no Cl⁻ is added before the halide test.",""],
+["R","Which is the correct definition of standard enthalpy change of formation?",["The enthalpy change when one mole of a compound is formed from its elements in their standard states under standard conditions","The enthalpy change when one mole of a substance reacts completely with oxygen","The enthalpy change when a compound is formed from its elements in any state","The energy released when one mole of bonds forms"],"ΔfH of an element in its standard state is 0.","Use fractions (e.g. ½O₂) to keep exactly 1 mol of the compound."],
+["R","What are standard conditions for enthalpy changes?",["100 kPa, a stated temperature (usually 298 K), solutions at 1 mol dm⁻³","101 kPa, 273 K, solutions at 1 mol dm⁻³","100 kPa, 373 K, pure substances","1 atm, 25 K, solutions at 0.1 mol dm⁻³"],"",""],
+["R","25.0 cm³ of 2.00 mol dm⁻³ HCl reacts with 25.0 cm³ of 2.00 mol dm⁻³ NaOH. ΔT = 13.5 K. What is ΔneutH? (c = 4.18 J g⁻¹ K⁻¹)",["−56.4 kJ mol⁻¹","−28.2 kJ mol⁻¹","+56.4 kJ mol⁻¹","−113 kJ mol⁻¹"],"q = 50.0 × 4.18 × 13.5 = 2821.5 J. n(H₂O) = 0.0500 mol. ΔH = −2.82 ÷ 0.0500 = −56.4 kJ mol⁻¹.","m is the mass of solution (total volume), not of the reactants. Include the sign."],
+["R","An experimental ΔcH for ethanol is less exothermic than the data-book value. Which is NOT a valid reason?",["The ethanol was burned in excess oxygen","Heat was lost to the surroundings","Incomplete combustion occurred","Ethanol evaporated from the wick"],"Excess oxygen would help complete combustion, so it is not a cause of a low value.",""],
+["R","CH₄ + 2O₂ → CO₂ + 2H₂O (all gases). C–H 413, O=O 498, C=O 805, O–H 464 kJ mol⁻¹. What is ΔH?",["−818 kJ mol⁻¹","+818 kJ mol⁻¹","−3466 kJ mol⁻¹","−2648 kJ mol⁻¹"],"Broken: 4(413) + 2(498) = 2648. Made: 2(805) + 4(464) = 3466. ΔH = 2648 − 3466 = −818.","ΔH = Σ(bonds broken) − Σ(bonds made)."],
+["R","Why does a ΔH calculated from average bond enthalpies differ from the data-book value?",["Bond enthalpies are averages, and actual bond enthalpies differ in specific molecules","Bond enthalpies are measured at high temperature","Bond breaking is exothermic","Hess's law does not apply"],"Also: bond enthalpies are for gases, but some substances (e.g. H₂O) are liquids under standard conditions.",""],
+["R","Using ΔcH values C −394, H₂ −286, C₂H₅OH −1367 kJ mol⁻¹, what is ΔfH of ethanol?",["−279 kJ mol⁻¹","+279 kJ mol⁻¹","−2047 kJ mol⁻¹","−687 kJ mol⁻¹"],"ΔfH = Σ ΔcH(reactants) − Σ ΔcH(products) = 2(−394) + 3(−286) − (−1367) = −279.","Multiply each value by its coefficient. Forgetting this is the most common error."],
+["R","How does the Boltzmann distribution change at a higher temperature?",["The peak moves right and is lower; the area stays the same","The peak moves right and is higher","The peak moves left and is lower","The area under the curve increases"],"A greater proportion of molecules have energy ≥ Ea, so there are more frequent successful collisions.","The curve starts at the origin and never touches the energy axis."],
+["R","How does a catalyst increase the rate of reaction?",["It provides an alternative route with a lower activation energy","It shifts the Boltzmann curve to the right","It increases the energy of the molecules","It increases ΔH"],"More molecules have energy ≥ the lower Ea. The Boltzmann curve itself is unchanged.",""],
+["R","Why does increasing concentration increase the rate of reaction?",["More particles per unit volume, so more frequent collisions","The particles have more energy","The activation energy decreases","More collisions overall"],"Concentration does not change particle energy.","Write 'more frequent collisions' or 'more collisions per second'. 'More collisions' alone loses the mark."],
+["R","Which is the definition of dynamic equilibrium?",["In a closed system, the rate of the forward reaction equals the rate of the reverse reaction and concentrations do not change","The forward and reverse reactions have stopped","The concentrations of reactants and products are equal","The reaction has gone to completion"],"",""],
+["R","N₂ + 3H₂ ⇌ 2NH₃, ΔH = −92 kJ mol⁻¹. What is the effect of increasing pressure?",["Equilibrium shifts right, because there are fewer gas moles on the right (2 vs 4)","Equilibrium shifts left, because the reaction is exothermic","No change, because pressure does not affect equilibrium","Equilibrium shifts right, because Kc increases"],"The yield of ammonia increases.","Structure: direction of shift, specific reason (moles of gas), effect on yield."],
+["R","Which change alters the value of Kc?",["Temperature","Concentration","Pressure","Adding a catalyst"],"Only temperature changes Kc. For an exothermic forward reaction, increasing T decreases Kc.",""],
+["R","For H₂ + I₂ ⇌ 2HI, Kc = 46.4. What is Kc for 2HI ⇌ H₂ + I₂?",["0.0216","46.4","−46.4","2153"],"Writing the equation in reverse gives 1/Kc = 1/46.4 = 0.0216.","Doubling the coefficients squares Kc."],
+["R","[Co(H₂O)₆]²⁺ + 4Cl⁻ ⇌ [CoCl₄]²⁻ + 6H₂O (pink ⇌ blue). Heating turns it blue. What does this tell you?",["The forward reaction is endothermic","The forward reaction is exothermic","Kc decreases with temperature","Cl⁻ is a catalyst"],"Increasing temperature shifts the equilibrium in the endothermic direction.",""],
+
+// ---------- M4 Core organic ----------
+["O","Which is the definition of a homologous series?",["A series of organic compounds with the same functional group, each successive member differing by CH₂","Compounds with the same molecular formula but different structures","Compounds that contain only carbon and hydrogen","Compounds with the same general formula but different functional groups"],"Members also share a general formula, similar chemical properties and a trend in physical properties.",""],
+["O","What is the name of CH₃CH₂CH(CH₃)CH₂OH?",["2-methylbutan-1-ol","3-methylbutan-1-ol","2-ethylpropan-1-ol","2-methylbutan-4-ol"],"Longest chain with the OH is 4 carbons; number from the OH end so it gets position 1.",""],
+["O","How many structural isomers does C₅H₁₂ have?",["3","2","4","5"],"Pentane, 2-methylbutane and 2,2-dimethylpropane.",""],
+["O","What is homolytic fission?",["Each bonding atom receives one electron from the bonded pair, forming two radicals","One atom receives both electrons, forming ions","A bond breaks to form a cation and an anion","A double bond breaks to form a single bond"],"Example: Cl–Cl → 2Cl• in UV light.",""],
+["O","What is an electrophile?",["An electron pair acceptor","An electron pair donor","A species with an unpaired electron","A negatively charged ion"],"Examples: H⁺, NO₂⁺, Br^δ+.",""],
+["O","Why are alkanes unreactive?",["High bond enthalpy of C–C and C–H bonds, and very low polarity of the σ-bonds","They contain π-bonds","They are polar","They have hydrogen bonds"],"With no δ+/δ− sites, nucleophiles and electrophiles are not attracted.",""],
+["O","Which is a correct propagation step in the chlorination of methane?",["CH₄ + Cl• → •CH₃ + HCl","CH₄ + Cl• → CH₃Cl + H•","Cl₂ → 2Cl•","•CH₃ + Cl• → CH₃Cl"],"The third is initiation and the fourth is termination.","Never produce H• in propagation: the H always leaves as HX."],
+["O","What are the limitations of radical substitution in synthesis?",["Further substitution and substitution at different positions in the chain give a mixture of products","It needs a catalyst","It is too slow","It only works with fluorine"],"So there is a low yield of the desired product and separation is difficult.",""],
+["O","What is a π-bond?",["Sideways overlap of adjacent p-orbitals, with electron density above and below the plane of the bonding atoms","Direct (head-on) overlap of orbitals between bonding atoms","A bond formed by a lone pair from one atom","Overlap of s-orbitals"],"A C=C double bond is one σ-bond plus one π-bond.",""],
+["O","Which compound does NOT show E/Z isomerism?",["But-1-ene","But-2-ene","Pent-2-ene","1-bromo-2-chloropropene"],"In but-1-ene, C1 has two identical H atoms, so no E/Z isomers exist.","E/Z needs two different groups on each carbon of the C=C."],
+["O","Using CIP rules, when is an isomer labelled Z?",["When the two higher-priority groups are on the same side of the C=C","When the two larger groups are on opposite sides","When the two H atoms are on the same side","When both groups are identical"],"Priority is decided by atomic number of the directly attached atom, not by group size.","E = trans and Z = cis only when there is one H on each C=C carbon."],
+["O","What is the major product when propene reacts with HBr?",["2-bromopropane, via a secondary carbocation","1-bromopropane, via a primary carbocation","2-bromopropane, via a primary carbocation","1,2-dibromopropane"],"Markownikoff: the more stable carbocation forms (tertiary > secondary > primary).",""],
+["O","What are the conditions for the hydration of ethene to ethanol?",["Steam, H₃PO₄ catalyst, 300 °C, 60–70 atm","H₂, Ni catalyst, 150 °C","Conc. H₂SO₄, reflux","NaOH(aq), reflux"],"",""],
+["O","Why is burning waste PVC a problem, and how is it managed?",["It releases toxic HCl, which is removed by gas scrubbers using a base such as CaO","It releases CO, removed with a catalyst","It releases chlorine gas, removed with water","It cannot burn"],"",""],
+["O","Why does the solubility of alcohols in water decrease as chain length increases?",["The non-polar hydrocarbon chain cannot hydrogen bond and becomes a larger part of the molecule","The OH group becomes less polar","Longer alcohols have no hydrogen bonding","Longer alcohols are ionic"],"Methanol to propanol are fully miscible.",""],
+["O","Why is a tertiary alcohol not oxidised by acidified dichromate?",["There is no hydrogen atom on the carbon bonded to the OH group","Tertiary alcohols have no OH group","Tertiary alcohols are too volatile","The dichromate is reduced too quickly"],"The mixture stays orange.",""],
+["O","How do you make an aldehyde, not a carboxylic acid, from a primary alcohol?",["Gentle heat with limited oxidising agent and distil the aldehyde off as it forms","Heat under reflux with excess oxidising agent","Use NaBH₄","Use concentrated H₂SO₄"],"Distilling removes the aldehyde before it is oxidised further.","Reflux with excess acidified dichromate gives the carboxylic acid."],
+["O","What is the colour change when acidified potassium dichromate oxidises an alcohol?",["Orange → green","Green → orange","Purple → colourless","Yellow → orange"],"Cr₂O₇²⁻ (Cr +6) is reduced to Cr³⁺ (Cr +3).",""],
+["O","How many alkenes form when butan-2-ol is dehydrated?",["3","2","1","4"],"But-1-ene, E-but-2-ene and Z-but-2-ene.",""],
+["O","Why is an iodoalkane hydrolysed faster than a chloroalkane?",["The C–I bond has the lowest bond enthalpy, so it breaks most easily","The C–I bond is the most polar","Iodine is the most electronegative halogen","Iodide is a better nucleophile"],"Polarity predicts the opposite trend; experiments show bond enthalpy matters more.",""],
+["O","In the AgNO₃ hydrolysis test, why is ethanol added?",["It is a solvent in which both the haloalkane and water mix","It is the nucleophile","It catalyses the reaction","It stops a precipitate forming"],"Water is the nucleophile here; the silver halide precipitate shows the rate.",""],
+["O","Why do CFCs, but not HFCs, deplete ozone?",["UV breaks the weak C–Cl bond to form Cl• radicals; C–F bonds are too strong","C–F bonds are broken more easily","HFCs are not volatile","CFCs absorb infrared"],"CF₂Cl₂ → CF₂Cl• + Cl•.",""],
+["O","Which pair of equations shows the catalytic breakdown of ozone by Cl•?",["Cl• + O₃ → ClO• + O₂ ; ClO• + O → Cl• + O₂","Cl• + O₂ → ClO• + O ; ClO• + O₃ → Cl• + 2O₂","Cl₂ + O₃ → 2ClO• + O ; ClO• → Cl• + O","Cl• + O₃ → Cl₂ + O₂ ; Cl₂ → 2Cl•"],"Overall O₃ + O → 2O₂. Cl• is regenerated, so it acts as a catalyst.","Template for any radical X: X + O₃ → XO + O₂; XO + O → X + O₂."],
+["O","In a separating funnel, where is a layer of 1-bromobutane found?",["The bottom layer, because it is denser than water","The top layer, because it is less dense","Mixed with the water","It depends on the temperature"],"Haloalkanes are denser than water. Most hydrocarbons, ethers and esters form the upper layer.",""],
+["O","An IR spectrum shows a very broad peak at 2500–3300 cm⁻¹ and a strong peak at 1700 cm⁻¹. What is the compound?",["A carboxylic acid","An alcohol","A ketone","An ester"],"Very broad O–H (acid) plus C=O.","Always quote the bond and wavenumber, e.g. 'the peak at 1720 cm⁻¹ shows C=O'."],
+["O","Why do breathalysers use the C–H absorption of ethanol rather than O–H?",["Water vapour in breath also has O–H bonds","O–H does not absorb IR","C–H is broader","Ethanol has no O–H bond"],"",""],
+["O","What causes the M+1 peak in a mass spectrum?",["Molecules containing a carbon-13 atom","Molecules that have lost a hydrogen","Doubly charged ions","Hydrogen isotopes"],"",""],
+["O","Propan-1-ol and propan-2-ol both have M⁺ = 60. Which fragment indicates propan-1-ol?",["m/z 31, CH₂OH⁺","m/z 45, CH₃CHOH⁺","m/z 43, C₃H₇⁺","m/z 15, CH₃⁺"],"Propan-2-ol gives a large peak at m/z 45.","Fragment ions must carry a + charge."],
+["O","Which fragmentation equation is correctly written?",["CH₃CH₂OH⁺ → CH₂OH⁺ + •CH₃","CH₃CH₂OH⁺ → CH₂OH + CH₃⁺•","CH₃CH₂OH → CH₂OH⁺ + CH₃⁺","CH₃CH₂OH⁺ → CH₂OH• + CH₃•"],"One positive ion (detected) and one radical (not detected).",""],
+
+// ---------- Mechanisms ----------
+["X","What does a curly arrow represent?",["The movement of a pair of electrons","The movement of a single electron","The movement of an atom","The direction of the reaction"],"It starts from a lone pair, a bond or a negative charge, never from an atom symbol or a positive charge.",""],
+["X","In the electrophilic addition of Br₂ to ethene, what induces the dipole in Br–Br?",["The high electron density of the C=C π-bond","The Br atoms are different sizes","UV light","A halogen carrier"],"The δ+ end of Br₂ is nearer the alkene.",""],
+["X","In electrophilic addition of HBr to an alkene, where does the first curly arrow start?",["The C=C π-bond","The lone pair on Br","The H–Br bond","The C–H bond"],"It goes to the δ+ H. A second arrow goes from the H–Br bond to Br.",""],
+["X","What intermediate forms in electrophilic addition of HBr to propene?",["A carbocation","A carbanion","A radical","An alkoxide ion"],"Then the lone pair on Br⁻ attacks the C⁺.",""],
+["X","Ethene with bromine water gives some 2-bromoethanol. What does this show?",["The reaction goes through a carbocation that water can also attack","Water is the electrophile","The reaction is radical substitution","Bromine water contains ethanol"],"It is evidence for a two-step mechanism.",""],
+["X","In the reaction of bromoethane with CN⁻, where does the curly arrow from the nucleophile start?",["The lone pair on the carbon of CN⁻","The lone pair on the nitrogen of CN⁻","The C≡N triple bond","The C–Br bond"],"The new bond is C–C, so the chain gets one carbon longer.",""],
+["X","In nucleophilic substitution of a haloalkane with OH⁻, which curly arrows are needed?",["From the lone pair on O of OH⁻ to C^δ+, and from the C–Br bond to Br","From H of OH⁻ to C, and from Br to C","From C to O, and from Br to C","From the C–H bond to Br"],"Products are the alcohol and Br⁻.","Show the dipole on C–Br. The arrow must start at the lone pair or negative charge, not at the H."],
+["X","What is the nucleophile when NaBH₄ reduces a carbonyl compound?",["The hydride ion, H⁻","The borohydride ion BH₄⁻ acting through B","H⁺","Na⁺"],"Use [H] in the overall equation, but H⁻ in the mechanism.",""],
+["X","Propanal reacts with HCN. Why is the product optically inactive?",["The planar C=O is attacked from either side equally, giving a racemic mixture","The product has no chiral centre","HCN only attacks from one side","The product is achiral because it has two CH₃ groups"],"Propanone, by contrast, gives a product with no chiral centre.",""],
+["X","In electrophilic substitution of benzene, how is the intermediate drawn?",["A horseshoe over five carbons with + inside, open towards the carbon bearing H and the electrophile","A full delocalised ring with + outside","A ring with three double bonds","A horseshoe over six carbons"],"The final arrow goes from the C–H bond back into the ring, releasing H⁺.",""],
+["X","Which equation shows formation of the electrophile in nitration of benzene?",["HNO₃ + H₂SO₄ → NO₂⁺ + HSO₄⁻ + H₂O","HNO₃ → NO₃⁻ + H⁺","H₂SO₄ → 2H⁺ + SO₄²⁻","HNO₃ + H₂O → NO₂⁺ + 2OH⁻"],"Catalyst regenerated: H⁺ + HSO₄⁻ → H₂SO₄.",""],
+["X","Which equation shows formation of the electrophile in bromination of benzene?",["Br₂ + FeBr₃ → FeBr₄⁻ + Br⁺","Br₂ → 2Br•","Br₂ + H₂O → HBr + HBrO","FeBr₃ → Fe³⁺ + 3Br⁻"],"Regeneration: H⁺ + FeBr₄⁻ → FeBr₃ + HBr.",""],
+["X","What happens in the termination step of radical substitution?",["Two radicals combine to form a molecule","A radical reacts with a molecule to form another radical","UV light splits a molecule","An ion forms"],"Termination can also give longer-chain by-products such as butane.",""],
+["X","Why does NaBH₄ reduce C=O but not C=C?",["C=C is non-polar and electron-rich, so it repels the nucleophile H⁻","C=C is stronger","NaBH₄ is an electrophile","C=O has no π-bond"],"The C of C=O is δ+ and attracts the nucleophile.",""],
+["X","Why does benzene need a halogen carrier to react with bromine, but an alkene does not?",["Benzene's π-electrons are delocalised, so the electron density is too low to polarise Br₂","Benzene has no π-electrons","Benzene is more electron-rich than an alkene","Bromine is too unreactive"],"In an alkene the π-electrons are localised between two carbons.",""],
+["X","Which reaction's mechanism is NOT required by the OCR specification?",["Dehydration of an alcohol","Electrophilic addition of HBr to propene","Nucleophilic substitution of bromoethane with OH⁻","Nitration of benzene"],"You still need reagents, conditions and equations for dehydration.",""],
+["X","A question asks you to 'name the type of reaction' for alkene + Br₂. Which answer scores?",["Electrophilic addition","Addition","Bromination","Substitution"],"Be precise: 'electrophilic addition', not just 'addition'.",""],
+
+// ---------- M5 Physical & transition ----------
+["E","Tripling [A] increases the rate by a factor of 9. What is the order with respect to A?",["2","1","3","0"],"3² = 9.","Orders come from experiments, never from the coefficients of the balanced equation."],
+["E","Rate = k[A][B]². What are the units of k?",["dm⁶ mol⁻² s⁻¹","dm³ mol⁻¹ s⁻¹","mol dm⁻³ s⁻¹","s⁻¹"],"Overall order 3.",""],
+["E","A first-order reaction has a half-life of 34.7 s. What is k?",["0.0200 s⁻¹","24.1 s⁻¹","0.0288 s⁻¹","1.39 s⁻¹"],"k = ln 2 ÷ t½ = 0.693 ÷ 34.7 = 0.0200 s⁻¹.",""],
+["E","What does a concentration–time graph look like for a zero-order reactant?",["A straight line with a constant negative gradient","A curve with a constant half-life","A horizontal line","A curve with an increasing half-life"],"On a rate–concentration graph, zero order is a horizontal line.",""],
+["E","On a rate–concentration graph, a first-order reaction gives:",["A straight line through the origin, with gradient = k","A horizontal line","An upward curve","A straight line with a negative gradient"],"",""],
+["E","2NO₂ + F₂ → 2NO₂F has rate = k[NO₂][F₂]. Which is a likely rate-determining step?",["NO₂ + F₂ → NO₂F + F","2NO₂ + F₂ → 2NO₂F","NO₂ + F → NO₂F","F₂ → 2F"],"The RDS involves the species in the rate equation, in the right ratio.",""],
+["E","For the Arrhenius plot of ln k against 1/T, what is the gradient?",["−Ea/R","Ea/R","ln A","−R/Ea"],"Ea = −gradient × R (in J mol⁻¹).",""],
+["E","An Arrhenius plot has gradient −5000 K. What is Ea? (R = 8.314 J mol⁻¹ K⁻¹)",["41.6 kJ mol⁻¹","601 kJ mol⁻¹","5.00 kJ mol⁻¹","−41.6 kJ mol⁻¹"],"Ea = 5000 × 8.314 = 41 570 J mol⁻¹ = 41.6 kJ mol⁻¹.","T in kelvin; Ea comes out in J mol⁻¹ because R is in J."],
+["E","N₂O₄ ⇌ 2NO₂: 0.60 mol N₂O₄ and 0.80 mol NO₂ at a total pressure of 140 kPa. What is Kp?",["107 kPa","1.07 kPa","0.937 kPa⁻¹","80 kPa"],"x(NO₂) = 0.571, p = 80.0 kPa; x(N₂O₄) = 0.429, p = 60.0 kPa. Kp = 80.0² ÷ 60.0 = 107 kPa.",""],
+["E","What is the Kp expression for CaCO₃(s) ⇌ CaO(s) + CO₂(g)?",["Kp = p(CO₂)","Kp = p(CaO) p(CO₂) / p(CaCO₃)","Kp = 1 / p(CO₂)","Kp = p(CO₂)²"],"Solids are left out of heterogeneous equilibrium expressions.",""],
+["E","In CH₃COOH + H₂O ⇌ CH₃COO⁻ + H₃O⁺, which is a conjugate acid–base pair?",["CH₃COOH and CH₃COO⁻","CH₃COOH and H₃O⁺","H₂O and CH₃COO⁻","CH₃COOH and H₂O"],"A conjugate pair differs by one H⁺. H₃O⁺/H₂O is the other pair.",""],
+["E","What is the pH of 0.10 mol dm⁻³ NaOH at 298 K?",["13.00","1.00","12.00","14.00"],"[H⁺] = Kw ÷ [OH⁻] = 1.00 × 10⁻¹⁴ ÷ 0.10 = 1.0 × 10⁻¹³, so pH = 13.00.",""],
+["E","What is the pH of 0.100 mol dm⁻³ CH₃COOH (Ka = 1.75 × 10⁻⁵ mol dm⁻³)?",["2.88","4.76","1.00","5.76"],"[H⁺] = √(Ka × [HA]) = √(1.75 × 10⁻⁶) = 1.32 × 10⁻³, pH = 2.88.","Assumptions: [H⁺] = [A⁻] (water's dissociation negligible) and [HA]eqm ≈ [HA]initial."],
+["E","Pure water is heated to 50 °C. Its pH falls below 7. Which statement is correct?",["It is still neutral, because [H⁺] = [OH⁻]","It is now acidic","Kw has decreased","The dissociation of water is exothermic"],"Kw increases with temperature because the dissociation of water is endothermic.",""],
+["E","50.0 cm³ of 0.200 mol dm⁻³ CH₃COOH is mixed with 25.0 cm³ of 0.100 mol dm⁻³ NaOH. Ka = 1.75 × 10⁻⁵. What is the pH?",["4.28","4.76","2.88","5.24"],"After reaction: HA = 0.00750 mol, A⁻ = 0.00250 mol. [H⁺] = 1.75 × 10⁻⁵ × 3 = 5.25 × 10⁻⁵, pH = 4.28.",""],
+["E","At half-neutralisation of a weak acid by a strong base, what is true?",["pH = pKa","pH = 7","pH = 14 − pKa","[H⁺] = [HA]"],"[HA] = [A⁻], so [H⁺] = Ka. This is used to find Ka from a titration curve.",""],
+["E","How does an ethanoic acid / ethanoate buffer respond to a small amount of added acid?",["H⁺ reacts with CH₃COO⁻ and the equilibrium shifts left, removing most of the added H⁺","H⁺ reacts with CH₃COOH","The equilibrium shifts right","OH⁻ ions are released"],"The ratio [HA]/[A⁻] stays almost constant, so the pH changes very little.",""],
+["E","Which system buffers blood pH?",["Carbonic acid / hydrogencarbonate (H₂CO₃ / HCO₃⁻)","Ethanoic acid / ethanoate","Ammonia / ammonium","Phosphoric acid / phosphate only"],"Blood pH is kept between 7.35 and 7.45. Excess H₂CO₃ is removed as CO₂ in the lungs.",""],
+["E","How do you choose an indicator for a titration?",["Its pH range must lie within the vertical section of the titration curve","Its pKa must be 7","It must change colour at the start","It must be universal indicator"],"Weak acid + weak base has no vertical section, so no indicator is suitable.",""],
+["E","Which is the OCR definition of lattice enthalpy?",["The enthalpy change when one mole of an ionic compound is formed from its gaseous ions under standard conditions","The energy needed to break one mole of an ionic lattice into gaseous ions","The enthalpy change when one mole of an ionic compound dissolves in water","The enthalpy change when one mole of gaseous ions dissolves in water"],"It is always exothermic (negative).","Some textbooks use dissociation (positive). Stick to OCR's formation definition."],
+["E","Why is the second electron affinity of oxygen endothermic?",["The electron is added to a negative ion, so it is repelled","Oxygen has a full outer shell","Oxygen is very electronegative","The electron goes into a new shell"],"O⁻(g) + e⁻ → O²⁻(g).",""],
+["E","ΔLEH(NaCl) = −787, ΔhydH(Na⁺) = −406, ΔhydH(Cl⁻) = −378 kJ mol⁻¹. What is ΔsolH?",["+3 kJ mol⁻¹","−3 kJ mol⁻¹","−1571 kJ mol⁻¹","+1571 kJ mol⁻¹"],"ΔsolH = −ΔLEH + ΣΔhydH = +787 − 406 − 378 = +3.",""],
+["E","Why does MgO have a much more exothermic lattice enthalpy than NaCl?",["Its ions have greater charge and are smaller, so the attraction is stronger","MgO is covalent","MgO has more ions","Mg²⁺ is larger than Na⁺"],"Say 'more exothermic' or 'more negative', not 'bigger'.",""],
+["E","CaCO₃ → CaO + CO₂: ΔH = +178 kJ mol⁻¹, ΔS = +161 J K⁻¹ mol⁻¹. Above what temperature is it feasible?",["1106 K","1.106 K","298 K","28 700 K"],"T = ΔH ÷ ΔS = 178 ÷ 0.161 = 1106 K.","Convert ΔS to kJ K⁻¹ mol⁻¹ (÷1000) before using ΔG = ΔH − TΔS."],
+["E","A reaction has negative ΔH and negative ΔS. When is it feasible?",["At low temperatures","At high temperatures","Always","Never"],"ΔG = ΔH − TΔS is negative only while TΔS is less negative than ΔH.",""],
+["E","ΔG is negative, but no reaction is observed. Why?",["The activation energy is very high, so the rate is too slow","ΔS is negative","The reaction is endothermic","ΔG predictions are always wrong"],"ΔG tells you feasibility, not rate. Example: diamond → graphite.",""],
+["E","A tablet is made up to 250.0 cm³. 25.0 cm³ portions need 12.40 cm³ of 0.0100 mol dm⁻³ KMnO₄. What mass of iron is in the tablet? (Ar Fe = 55.8)",["0.346 g","0.0346 g","0.0692 g","1.73 g"],"n(MnO₄⁻) = 1.24 × 10⁻⁴; n(Fe²⁺) = 5 × that = 6.20 × 10⁻⁴; × 10 = 6.20 × 10⁻³ mol; × 55.8 = 0.346 g.","MnO₄⁻ : Fe²⁺ = 1 : 5."],
+["E","Why is HCl not used to acidify a permanganate titration?",["Cl⁻ is oxidised to Cl₂ by MnO₄⁻, so more titrant is used","HCl is too weak","HCl reacts with Fe²⁺","HCl changes the colour"],"Use dilute H₂SO₄ instead.",""],
+["E","In an iodometric titration of Cu²⁺, what is the ratio Cu²⁺ : S₂O₃²⁻?",["1 : 1","1 : 2","2 : 1","1 : 5"],"2Cu²⁺ + 4I⁻ → 2CuI + I₂, then I₂ + 2S₂O₃²⁻ → 2I⁻ + S₄O₆²⁻. So 2 Cu²⁺ ≡ 1 I₂ ≡ 2 S₂O₃²⁻.",""],
+["E","What are the conditions of the standard hydrogen electrode?",["H₂ at 100 kPa, 1 mol dm⁻³ H⁺, platinum electrode, 298 K","H₂ at 1 atm, 1 mol dm⁻³ OH⁻, copper electrode, 273 K","H₂ at 100 kPa, 0.1 mol dm⁻³ H⁺, carbon electrode","H₂ at any pressure, pure water, platinum electrode"],"Its E° is defined as 0 V.",""],
+["E","E°(Zn²⁺/Zn) = −0.76 V and E°(Cu²⁺/Cu) = +0.34 V. What is E°cell?",["+1.10 V","+0.42 V","−1.10 V","−0.42 V"],"E°cell = E(positive) − E(negative) = 0.34 − (−0.76) = 1.10 V.",""],
+["E","Which half-cell has the strongest oxidising agent?",["The one with the most positive E°","The one with the most negative E°","The standard hydrogen electrode","The one with the highest concentration"],"Its oxidised form gains electrons most easily.",""],
+["E","A reaction is predicted to be feasible from E° values but does not happen. Give a reason.",["The activation energy is high, so the rate is too slow","E°cell is positive","The salt bridge is missing","The concentrations are 1 mol dm⁻³"],"Non-standard concentrations can also change electrode potentials, especially when E°cell is small.",""],
+["E","What happens at the negative electrode of an alkaline hydrogen fuel cell?",["H₂ + 2OH⁻ → 2H₂O + 2e⁻","½O₂ + H₂O + 2e⁻ → 2OH⁻","2H⁺ + 2e⁻ → H₂","H₂O → H₂ + ½O₂"],"Overall: H₂ + ½O₂ → H₂O.",""],
+["E","Why is zinc not a transition element?",["Its only ion, Zn²⁺, has a full 3d sub-shell (3d¹⁰)","It is not in the d-block","Its ion has an empty 3d sub-shell","It forms coloured compounds"],"Scandium is also excluded: Sc³⁺ is 3d⁰.","Transition element: forms at least one ion with an incomplete d sub-shell."],
+["E","What is the electron configuration of Fe³⁺?",["[Ar] 3d⁵","[Ar] 3d³ 4s²","[Ar] 3d⁶","[Ar] 3d⁴ 4s¹"],"The 4s electrons are lost before the 3d.",""],
+["E","What is the coordination number of nickel in [Ni(en)₃]²⁺?",["6","3","2","4"],"Each ethane-1,2-diamine is bidentate and forms 2 coordinate bonds.","Coordination number = number of coordinate bonds, not number of ligands."],
+["E","What is the shape of [CuCl₄]²⁻?",["Tetrahedral","Square planar","Octahedral","Linear"],"Cl⁻ ligands are large, so only four fit around Cu²⁺.",""],
+["E","Excess aqueous ammonia is added to [Cu(H₂O)₆]²⁺. What is seen?",["A pale blue precipitate that dissolves to give a deep blue solution","A green precipitate","A yellow solution","No change"],"[Cu(H₂O)₆]²⁺ + 4NH₃ → [Cu(NH₃)₄(H₂O)₂]²⁺ + 4H₂O.",""],
+["E","Concentrated HCl is added to [Cu(H₂O)₆]²⁺. What forms?",["Yellow [CuCl₄]²⁻; octahedral to tetrahedral","Deep blue [Cu(NH₃)₄(H₂O)₂]²⁺","Green Cu(OH)₂","Colourless [CuCl₂]⁻"],"Coordination number changes from 6 to 4.",""],
+["E","Which hydroxide dissolves in excess NaOH(aq)?",["Cr(OH)₃, forming dark green [Cr(OH)₆]³⁻","Cu(OH)₂","Fe(OH)₃","Mn(OH)₂"],"Cr(OH)₃ is amphoteric.","Only Cu(OH)₂ and Cr(OH)₃ dissolve in excess NH₃."],
+["E","A solution gives a green precipitate with NaOH(aq) that turns orange-brown at the surface on standing. Which ion is present?",["Fe²⁺","Fe³⁺","Cu²⁺","Cr³⁺"],"Fe(OH)₂ is oxidised to Fe(OH)₃ by air.",""],
+["E","How does cis-platin act as an anti-cancer drug?",["It binds to DNA in cancer cells, preventing DNA replication","It binds to haemoglobin","It kills cancer cells by releasing chlorine","The trans isomer binds to DNA"],"Risks: it also affects healthy cells (side effects).",""],
+["E","Why is carbon monoxide toxic?",["CO binds to Fe²⁺ in haemoglobin more strongly than O₂, so O₂ cannot be transported","CO oxidises Fe²⁺","CO is an acidic gas","CO replaces the globin protein"],"This is a ligand substitution that is not easily reversed.",""],
+["E","Which complex shows optical isomerism?",["[Ni(en)₃]²⁺","[Cu(H₂O)₆]²⁺","trans-[Co(NH₃)₄Cl₂]⁺","[CuCl₄]²⁻"],"Three bidentate ligands give non-superimposable mirror images.",""],
+["E","2CrO₄²⁻ + 2H⁺ ⇌ Cr₂O₇²⁻ + H₂O (yellow → orange). What type of reaction is this?",["Acid–base, not redox, because Cr stays +6","Redox, because Cr is reduced","Disproportionation","Ligand substitution"],"",""],
+
+// ---------- M6 Organic & analysis ----------
+["S","Which evidence shows that benzene does not have the Kekulé structure?",["All C–C bonds are the same length, 0.139 nm","Benzene decolourises bromine water","Its enthalpy of hydrogenation is −360 kJ mol⁻¹","It has alternating bond lengths"],"Kekulé predicts two bond lengths (0.153 and 0.134 nm).",""],
+["S","Benzene's enthalpy of hydrogenation is −208 kJ mol⁻¹, not −360 kJ mol⁻¹. What does this show?",["Benzene is more stable than the Kekulé structure, due to delocalisation of π-electrons","Benzene is less stable than Kekulé predicts","Benzene has three double bonds","Hydrogenation of benzene is endothermic"],"More energy is needed to break the bonds in benzene.","Model answer: less exothermic than expected → more energy needed to break bonds → more stable because of delocalisation."],
+["S","What are the conditions for nitrating benzene?",["Conc. HNO₃ and conc. H₂SO₄, 50 °C (below 55 °C)","Dilute HNO₃, room temperature","Conc. HNO₃ only, reflux","HNO₃ with AlCl₃"],"Higher temperatures give further substitution (1,3-dinitrobenzene).",""],
+["S","Why is phenol more reactive than benzene towards electrophiles?",["A lone pair from the O is delocalised into the ring, increasing the electron density","Phenol has localised double bonds","The OH group withdraws electrons","Phenol is a stronger acid"],"So phenol can polarise Br₂ without a halogen carrier.","OCR wants this explained in terms of the ring's electron density."],
+["S","What is seen when bromine water is added to phenol?",["Decolourises (orange → colourless) and a white precipitate forms","Turns purple","A silver mirror forms","An orange precipitate forms"],"Product: 2,4,6-tribromophenol + 3HBr.",""],
+["S","Which statement about phenol's reactions with bases is correct?",["NaOH(aq) reacts with phenol; Na₂CO₃(aq) does not","Na₂CO₃(aq) reacts with phenol with fizzing","Phenol does not react with NaOH","Phenol reacts with Na₂CO₃ but not NaOH"],"Phenol is a weak acid, but not strong enough to react with carbonates. This distinguishes it from a carboxylic acid.",""],
+["S","To make 3-nitrobromobenzene from benzene, what is the order of steps?",["Nitrate first (NO₂ is 3-directing), then brominate","Brominate first, then nitrate","Either order gives the same product","Nitrate twice, then brominate"],"OH and NH₂ direct to 2 and 4; NO₂ directs to 3.",""],
+["S","What does Friedel–Crafts acylation of benzene with ethanoyl chloride produce?",["Phenylethanone (an aromatic ketone) and HCl","Ethylbenzene","Phenyl ethanoate","Benzoic acid"],"Needs AlCl₃ as a halogen carrier, anhydrous, under reflux.",""],
+["S","Why does Tollens' reagent give a silver mirror with an aldehyde?",["The aldehyde is oxidised to a carboxylic acid and Ag⁺ is reduced to Ag","The aldehyde is reduced and Ag is oxidised","The aldehyde forms a precipitate with Ag⁺","Ketones and aldehydes both reduce Ag⁺"],"Ketones cannot be oxidised, so there is no change.","Warm in a water bath, not with a flame."],
+["S","Which test gives a positive result with both aldehydes and ketones?",["2,4-DNP gives an orange precipitate","Tollens' gives a silver mirror","Acidified dichromate turns green","Na₂CO₃ gives effervescence"],"To identify which carbonyl: recrystallise the 2,4-DNP derivative, measure its melting point and compare with known values.",""],
+["S","What forms when NaBH₄ reduces propanone?",["Propan-2-ol","Propan-1-ol","Propanal","Propanoic acid"],"Ketone → secondary alcohol; aldehyde → primary alcohol.",""],
+["S","What is the name of CH₃CH(OH)CN?",["2-hydroxypropanenitrile","1-hydroxypropanenitrile","2-hydroxyethanenitrile","1-cyanoethanol"],"The nitrile carbon is C1.",""],
+["S","Why is HCN made in situ from NaCN and H₂SO₄?",["HCN is extremely toxic, so this avoids handling HCN gas","It is cheaper","It makes a stronger nucleophile","HCN is a solid"],"Do it in a fume cupboard.",""],
+["S","What is an advantage of making an ester from an acid anhydride rather than a carboxylic acid?",["The reaction is not reversible, so the yield is higher","It needs concentrated H₂SO₄","It produces HCl","It is faster at room temperature with water"],"The by-product is a carboxylic acid.",""],
+["S","What are the products of alkaline hydrolysis of ethyl ethanoate with NaOH?",["Sodium ethanoate and ethanol","Ethanoic acid and ethanol","Sodium ethoxide and ethanoic acid","Ethanoyl chloride and water"],"Alkaline hydrolysis goes to completion. Acid hydrolysis is reversible.",""],
+["S","What are the by-products when SOCl₂ converts a carboxylic acid to an acyl chloride?",["SO₂ and HCl","SO₃ and Cl₂","H₂SO₄ and HCl","SO₂ and H₂O"],"Both are gases, so purification is easy.",""],
+["S","Ethanoyl chloride reacts with ammonia. Why are 2 moles of NH₃ used?",["One acts as a nucleophile; the second neutralises the HCl formed","Both add to the acyl chloride","One is a catalyst","It makes the product an amine"],"CH₃COCl + 2NH₃ → CH₃CONH₂ + NH₄Cl.",""],
+["S","Why are amines basic?",["The lone pair on the nitrogen accepts a proton","They release OH⁻ directly from the molecule","The N–H bond breaks easily","They contain a carboxyl group"],"A dative covalent bond forms with H⁺.",""],
+["S","Why is excess ethanolic ammonia used to make a primary amine from a haloalkane?",["To reduce further substitution to secondary and tertiary amines","To make the reaction faster","To dissolve the amine","To act as a catalyst"],"Ethanol is used, not water, so that OH⁻/H₂O do not compete to give an alcohol.",""],
+["S","How is nitrobenzene converted to phenylamine?",["Sn and conc. HCl, reflux, then excess NaOH(aq)","H₂O and H₂SO₄","NaBH₄","KCN in ethanol"],"C₆H₅NO₂ + 6[H] → C₆H₅NH₂ + 2H₂O.",""],
+["S","Which compound has a chiral centre?",["Butan-2-ol","Propan-2-ol","Glycine","2-methylpropan-2-ol"],"In butan-2-ol, C2 has H, OH, CH₃ and C₂H₅ attached.","A chiral centre is a carbon attached to four different atoms or groups."],
+["S","How many stereoisomers does pent-3-en-2-ol have?",["4","2","3","8"],"One chiral centre (×2) and one C=C showing E/Z (×2).",""],
+["S","What forms when a polyamide is hydrolysed with hot aqueous acid?",["A dicarboxylic acid and a diammonium salt","A dicarboxylate salt and a diamine","A diol and a dicarboxylic acid","Amino acids only"],"In acid the amine ends are protonated.","Base hydrolysis gives a dicarboxylate salt and the diamine."],
+["S","Which reaction increases the length of a carbon chain?",["Bromoethane with KCN in ethanol","Ethanol with acidified dichromate","Ethene with steam","Propanal with NaBH₄"],"Bromoethane (2 C) → propanenitrile (3 C). HCN and Friedel–Crafts also extend the chain.",""],
+["S","What forms when propanenitrile is reduced with H₂ and a nickel catalyst?",["Propylamine","Propanoic acid","Propan-1-ol","Ethylamine"],"Acid hydrolysis (dilute HCl, reflux) would give propanoic acid.",""],
+["S","A TLC spot moves 3.2 cm and the solvent front moves 8.0 cm. What is the Rf value?",["0.40","2.5","0.32","4.8"],"Rf = spot distance ÷ solvent front distance. It has no units and is always less than 1.",""],
+["S","A gas chromatogram has peak areas 30, 50 and 20. What percentage is the second component?",["50 %","30 %","20 %","25 %"],"Peak area is proportional to amount. 50 ÷ 100 × 100 = 50 %.",""],
+["S","Why is TMS used as the standard in NMR?",["It gives a single sharp peak away from most organic peaks, and is inert and volatile","It contains deuterium","It has many proton environments","It is a good solvent for all samples"],"All 12 H (and all 4 C) in Si(CH₃)₄ are equivalent. δ = 0.",""],
+["S","D₂O is added to a sample and the ¹H NMR spectrum is rerun. One peak disappears. What does this show?",["The peak was from an O–H or N–H proton","The peak was from an aldehyde","The peak was from TMS","The sample contains deuterium"],"OH and NH protons exchange with deuterium.",""],
+["S","How many peaks are in the ¹³C NMR spectrum of 1,4-dimethylbenzene?",["3","2","4","8"],"CH₃, the ring carbon bonded to CH₃, and the ring C–H carbons.",""],
+["S","In ¹H NMR, an ethyl group (–CH₂CH₃) usually appears as:",["A quartet (2H) and a triplet (3H)","A triplet (2H) and a quartet (3H)","Two singlets","A doublet (2H) and a triplet (3H)"],"n + 1 rule: CH₂ has 3 neighbours → quartet; CH₃ has 2 neighbours → triplet.",""],
+["S","A ¹H NMR peak appears at δ = 9.7 ppm. What does this suggest?",["An aldehyde CHO proton","A carboxylic acid","An alkyl CH₃","An aromatic proton"],"Carboxylic acid protons are broad at 10–12 ppm.",""],
+["S","Which C₄H₁₀O isomer gives only 2 peaks in its ¹H NMR spectrum?",["2-methylpropan-2-ol","Butan-1-ol","Butan-2-ol","1-methoxypropane"],"(CH₃)₃COH: a singlet (9H) and a singlet (1H).",""],
+["S","Why are samples dissolved in CDCl₃ for ¹H NMR?",["Deuterium does not absorb in the ¹H region, so the solvent gives no interfering peak","CDCl₃ gives a peak at δ = 0","CDCl₃ reacts with OH groups","It makes the sample more concentrated"],"",""],
+["S","How do you tell apart addition and condensation polymers?",["Condensation polymers have ester or amide links in the backbone and lose a small molecule when formed","Addition polymers have O or N in the backbone","Condensation polymers come from alkenes","Addition polymers lose water when formed"],"Addition polymer monomers have C=C; the repeat unit has the same formula as the monomer.",""]
+];
+
+/* Definitions: [module, term, definition with {{marking points}}, [checks]] — each check lists alternative wordings separated by | */
+const DEFS = [
+["P","Accuracy","How {{close a measurement is to the true value}}.",["true value|accepted value|actual value"]],
+["P","Precision","How {{close repeated measurements are to each other}} (a small spread).",["repeat|repeated","close to each other|close together|small spread|agree"]],
+["P","Repeatable","The {{same experimenter}}, using the {{same method and equipment}}, gets similar results.",["same experimenter|same person|same student","same method|same equipment|same apparatus"]],
+["P","Reproducible","{{Different experimenters, methods or equipment}} give similar results.",["different experimenter|different person|different people|different method|different equipment|different apparatus"]],
+["P","Random error","{{Unpredictable variation}} between readings; {{reduced by repeating and averaging}}.",["unpredictable|random variation|varies","repeat|averag"]],
+["P","Systematic error","An error that {{shifts all readings in the same direction}}; {{not reduced by repeating}}.",["same direction|all readings|consistently","not reduced by repeat|cannot be reduced by repeat|change the method|change the apparatus"]],
+["P","Anomaly","A result that {{does not fit the pattern}} of the other results.",["does not fit|doesn't fit|outside the pattern|not fit the pattern|outlier"]],
+["P","Valid","The experiment {{measures what it claims to}}, with {{other variables controlled}}.",["measures what|what it is supposed|what it claims","control"]],
+["P","Zero error","An instrument {{reads a non-zero value when it should read zero}} (a systematic error).",["non-zero|not zero|should read zero|should be zero"]],
+
+["F","Isotopes","{{Atoms of the same element}} with {{different numbers of neutrons}} and different masses.",["same element|same number of protons|same atomic number","different number of neutrons|different numbers of neutrons"]],
+["F","Relative isotopic mass","The {{mass of an atom of an isotope}} compared with {{1/12th of the mass of an atom of carbon-12}}.",["atom of an isotope|mass of an isotope|isotope","1/12|one twelfth|twelfth","carbon 12|c 12|12c|carbon12"]],
+["F","Relative atomic mass, Ar","The {{weighted mean mass}} of an atom of an element compared with {{1/12th of the mass of an atom of carbon-12}}.",["weighted mean|weighted average","1/12|one twelfth|twelfth","carbon 12|c 12|12c|carbon12"]],
+["F","Mole","The amount of substance containing {{6.02 × 10²³ particles}} (the Avogadro constant).",["6.02|avogadro"]],
+["F","Avogadro constant, NA","The {{number of particles per mole}}, 6.02 × 10²³ mol⁻¹.",["particles per mole|particles in a mole|particles in one mole|number of particles","6.02"]],
+["F","Molar mass, M","The {{mass per mole}} of a substance, in {{g mol⁻¹}}.",["mass per mole|mass of one mole|mass of 1 mole","g mol|g/mol|grams per mole"]],
+["F","Molar gas volume","The {{volume per mole of gas}}; {{24.0 dm³ mol⁻¹ at RTP}}.",["volume per mole|volume of one mole|volume of 1 mole","24"]],
+["F","Empirical formula","The {{simplest whole-number ratio}} of atoms of each element in a compound.",["simplest|lowest","whole number ratio|whole-number ratio|ratio"]],
+["F","Molecular formula","The {{number and type of atoms}} of each element in a molecule.",["number","type|each element"]],
+["F","Water of crystallisation","{{Water molecules}} that form an {{essential part of the crystalline structure}}.",["water molecule","crystal|lattice"]],
+["F","Anhydrous","Containing {{no water of crystallisation}}.",["no water|without water"]],
+["F","Acid","A species that {{releases H⁺ ions in aqueous solution}} (a {{proton donor}}).",["h+|h⁺|proton|hydrogen ion"]],
+["F","Alkali","A {{base that dissolves in water}} and {{releases OH⁻ ions}} in aqueous solution.",["dissolves in water|soluble base|soluble","oh-|oh⁻|hydroxide"]],
+["F","Base","A substance that {{neutralises an acid to form a salt}}.",["neutralis","salt"]],
+["F","Strong acid","An acid that {{completely dissociates}} in aqueous solution.",["complete|fully"]],
+["F","Weak acid","An acid that {{partially dissociates}} in aqueous solution.",["partial|partly|incomplete|not fully"]],
+["F","Oxidation","{{Loss of electrons}}, or an {{increase in oxidation number}}.",["loss of electron|loses electron|lose electron|increase in oxidation number|oxidation number increase"]],
+["F","Reduction","{{Gain of electrons}}, or a {{decrease in oxidation number}}.",["gain of electron|gains electron|gain electron|decrease in oxidation number|oxidation number decrease"]],
+["F","Oxidising agent","A species that {{accepts electrons}} and is {{itself reduced}}.",["accept|gain","reduced"]],
+["F","Reducing agent","A species that {{donates electrons}} and is {{itself oxidised}}.",["donat|lose|loses","oxidised|oxidized"]],
+["F","Atomic orbital","A {{region around the nucleus}} that can hold {{up to two electrons, with opposite spins}}.",["region","two electrons|2 electrons","opposite spin"]],
+["F","Covalent bond","The {{strong electrostatic attraction}} between a {{shared pair of electrons}} and the {{nuclei of the bonded atoms}}.",["electrostatic attraction|attraction","shared pair","nuclei|nucleus"]],
+["F","Dative covalent bond","A {{shared pair of electrons}} that has been {{provided by one of the bonding atoms only}}.",["shared pair","one of the|one atom|only one|from one"]],
+["F","Ionic bonding","The {{electrostatic attraction between positive and negative ions}}.",["electrostatic|attraction","positive and negative ions|oppositely charged ions|positive ions and negative ions"]],
+["F","Electronegativity","The {{ability of an atom to attract the bonding electrons}} in a {{covalent bond}}.",["attract","bonding electrons|bonding pair|shared pair|shared electrons","covalent bond"]],
+["F","Hydrogen bond","A strong dipole–dipole attraction between an {{H atom bonded to N, O or F}} and a {{lone pair on N, O or F}} of another molecule.",["n, o or f|n o or f|nitrogen, oxygen or fluorine|n, o, f|o, n or f","lone pair"]],
+["F","Simple molecular lattice","Covalently bonded molecules held in a regular arrangement by {{weak intermolecular forces}}.",["weak intermolecular|intermolecular force|london|imf"]],
+
+["R","First ionisation energy","The energy required to {{remove one electron from each atom in one mole}} of {{gaseous atoms}} to form one mole of {{gaseous 1+ ions}}.",["one electron|1 electron","one mole|1 mole|1 mol|one mol","gaseous|(g)","1+|+1|positive ion|unipositive"]],
+["R","Periodicity","A {{repeating trend}} in physical and chemical properties {{across periods}}.",["repeating|repeated|repeat","period"]],
+["R","Metallic bonding","The {{strong electrostatic attraction}} between {{cations}} and {{delocalised electrons}}.",["electrostatic|attraction","cation|positive ion","delocalised|delocalized"]],
+["R","Disproportionation","A redox reaction in which the {{same element is both oxidised and reduced}}.",["same element|same species","oxidised and reduced|oxidized and reduced|both oxidised|both oxidized"]],
+["R","Activation energy, Ea","The {{minimum energy}} required for a reaction to take place.",["minimum"]],
+["R","Standard conditions","{{100 kPa}}, a stated temperature (usually {{298 K}}) and solutions at {{1 mol dm⁻³}}.",["100 kpa|100kpa","298","1 mol"]],
+["R","Enthalpy change of reaction, ΔrH⦵","The enthalpy change that accompanies a reaction {{in the molar quantities shown in the equation}}, under {{standard conditions}}, with all substances in their {{standard states}}.",["molar quantities|quantities shown|equation","standard conditions","standard state"]],
+["R","Standard enthalpy change of formation, ΔfH⦵","The enthalpy change when {{one mole of a compound is formed}} from its {{elements in their standard states}} under {{standard conditions}}.",["one mole|1 mole|1 mol","formed","elements","standard state","standard conditions"]],
+["R","Standard enthalpy change of combustion, ΔcH⦵","The enthalpy change when {{one mole of a substance reacts completely with oxygen}} under {{standard conditions}}, all substances in their {{standard states}}.",["one mole|1 mole|1 mol","complete|completely|excess oxygen","oxygen","standard conditions","standard state"]],
+["R","Standard enthalpy change of neutralisation, ΔneutH⦵","The enthalpy change when an acid and a base react to {{form one mole of water}} under {{standard conditions}}, all substances in their {{standard states}}.",["one mole of water|1 mole of water|1 mol of water|one mole of h2o|1 mol of h2o","standard conditions","standard state"]],
+["R","Average bond enthalpy","The energy required to {{break one mole of a specified type of bond}} in {{gaseous molecules}}, {{averaged over a range of compounds}}.",["break","one mole|1 mole|1 mol","gas","averag|range of compounds|different compounds"]],
+["R","Hess' law","The {{enthalpy change for a reaction is independent of the route taken}}.",["independent of the route|same whichever route|independent of route|regardless of route|same regardless"]],
+["R","Catalyst","A substance that {{increases the rate}} of a reaction {{without being used up}}, by providing an {{alternative route with a lower activation energy}}.",["increase|speeds up","without being used up|not used up|unchanged|regenerated|not consumed","alternative route|alternative pathway|lower activation"]],
+["R","Homogeneous catalyst","A catalyst in the {{same physical state as the reactants}}.",["same physical state|same state|same phase"]],
+["R","Heterogeneous catalyst","A catalyst in a {{different physical state from the reactants}}.",["different physical state|different state|different phase"]],
+["R","Rate of reaction","The {{change in concentration}} (or amount) of a reactant or product {{per unit time}}.",["change in concentration|change in amount","per unit time|per second|time"]],
+["R","Dynamic equilibrium","In a {{closed system}}, the {{rate of the forward reaction equals the rate of the reverse reaction}} and the {{concentrations do not change}}.",["closed system","rate of the forward|rate of forward|forward and reverse|equal rate","concentrations do not change|concentrations remain constant|concentrations stay|constant concentration|concentrations are constant"]],
+["R","le Chatelier's principle","When a system in dynamic equilibrium is subjected to a change in conditions, the {{position of equilibrium shifts to minimise the change}}.",["position of equilibrium|equilibrium shifts|shifts","minimise|oppose|counteract"]],
+
+["O","Homologous series","A series of organic compounds with the {{same functional group}}, with each successive member {{differing by CH₂}}.",["same functional group","ch2|ch₂"]],
+["O","Functional group","A {{group of atoms responsible for the characteristic reactions}} of a compound.",["group of atoms","characteristic reactions|reactions"]],
+["O","Aliphatic","Carbon and hydrogen joined in {{straight chains, branched chains or non-aromatic rings}}.",["straight|branched|non-aromatic"]],
+["O","Alicyclic","An aliphatic compound arranged in {{non-aromatic rings}}, with or without side chains.",["non-aromatic ring|non aromatic ring|ring"]],
+["O","Aromatic","Contains a {{benzene ring}}.",["benzene"]],
+["O","Saturated","Contains {{single C–C bonds only}}.",["single"]],
+["O","Unsaturated","Contains {{multiple carbon–carbon bonds}} (C=C, C≡C or aromatic rings).",["multiple|double|c=c"]],
+["O","Structural isomers","Compounds with the {{same molecular formula}} but {{different structural formulae}}.",["same molecular formula","different structural formula|different structure"]],
+["O","Stereoisomers","Compounds with the {{same structural formula}} but a {{different arrangement of atoms in space}}.",["same structural formula","arrangement","space"]],
+["O","E/Z isomerism","Stereoisomerism caused by {{restricted rotation about a C=C double bond}}, with {{two different groups attached to each carbon}} of the C=C.",["restricted rotation|no rotation|cannot rotate","double bond|c=c","two different groups|different groups"]],
+["O","Cis–trans isomerism","A {{special case of E/Z isomerism}} in which {{two of the substituent groups on each carbon of the C=C are the same}}.",["special case|type of e/z|e/z","same|identical"]],
+["O","Homolytic fission","Bond breaking where {{each bonding atom receives one electron}} from the bonded pair, forming {{two radicals}}.",["each|one electron each|one electron","radical"]],
+["O","Heterolytic fission","Bond breaking where {{one bonding atom receives both electrons}} from the bonded pair, forming {{a cation and an anion}}.",["both electrons|two electrons|electron pair","ion|cation|anion"]],
+["O","Radical","A species with an {{unpaired electron}}.",["unpaired"]],
+["O","Curly arrow","Shows the {{movement of an electron pair}}.",["electron pair|pair of electrons"]],
+["O","Nucleophile","An {{electron pair donor}}.",["electron pair donor|donates a pair|donates an electron pair|lone pair donor"]],
+["O","Electrophile","An {{electron pair acceptor}}.",["electron pair acceptor|accepts a pair|accepts an electron pair"]],
+["O","σ-bond","Formed by the {{direct (head-on) overlap of orbitals}} between the bonding atoms.",["direct|head-on|head on|end-on|end on","overlap"]],
+["O","π-bond","Formed by the {{sideways overlap of adjacent p-orbitals}}, with electron density {{above and below the plane}} of the bonding atoms.",["sideways|side-on|side on","p-orbital|p orbital","above and below"]],
+["O","Markownikoff's rule","When HX adds to an unsymmetrical alkene, the {{H atom bonds to the carbon with more H atoms}}, because the {{more stable carbocation}} forms.",["more h|more hydrogen|most hydrogen|most h","more stable carbocation|stable carbocation|secondary carbocation|tertiary"]],
+
+["E","Order (with respect to a reactant)","The {{power to which the concentration}} of that reactant is raised in the {{rate equation}}.",["power","rate equation"]],
+["E","Overall order","The {{sum of the individual orders}}.",["sum"]],
+["E","Rate constant, k","The {{proportionality constant}} in the rate equation.",["proportionality constant|constant of proportionality"]],
+["E","Half-life, t½","The {{time taken for the concentration of a reactant to fall to half}} its original value.",["time","half"]],
+["E","Rate-determining step","The {{slowest step}} in a reaction mechanism.",["slowest"]],
+["E","Mole fraction","{{Moles of a gas ÷ total moles}} of gas in the mixture.",["moles of|amount of","total"]],
+["E","Partial pressure","The {{mole fraction × total pressure}}.",["mole fraction","total pressure"]],
+["E","Brønsted–Lowry acid","A {{proton donor}}.",["proton donor|donates a proton|h+ donor|donates h+"]],
+["E","Brønsted–Lowry base","A {{proton acceptor}}.",["proton acceptor|accepts a proton|h+ acceptor|accepts h+"]],
+["E","Ionic product of water, Kw","{{Kw = [H⁺][OH⁻]}} = 1.00 × 10⁻¹⁴ mol² dm⁻⁶ at 298 K.",["[h+][oh-]|[h⁺][oh⁻]|h+ oh-|[h+] [oh-]|[h+]x[oh-]|[h+] x [oh-]"]],
+["E","Buffer solution","A system that {{minimises pH changes}} on addition of {{small amounts of an acid or a base}}.",["minimis|resist|minimiz","small amount","acid|alkali|base"]],
+["E","Equivalence point","The volume at which the {{acid and base have reacted exactly in the ratio of the equation}}.",["exactly|completely|stoichiometric","ratio|equation"]],
+["E","Lattice enthalpy, ΔLEH","The enthalpy change when {{one mole of an ionic compound is formed}} from its {{gaseous ions}} under {{standard conditions}}.",["one mole|1 mole|1 mol","formed|formation","gaseous ions","standard conditions"]],
+["E","Enthalpy change of atomisation, ΔatH","The enthalpy change when {{one mole of gaseous atoms is formed}} from the element in its {{standard state}}.",["one mole|1 mole|1 mol","gaseous atoms","standard state"]],
+["E","First electron affinity","The enthalpy change when {{one electron is added to each atom in one mole of gaseous atoms}} to form one mole of {{gaseous 1− ions}}.",["one electron|1 electron","one mole|1 mole|1 mol","gaseous","1-|1−|-1|negative ion"]],
+["E","Enthalpy change of solution, ΔsolH","The enthalpy change when {{one mole of a solute dissolves in water}}.",["one mole|1 mole|1 mol","dissolve"]],
+["E","Enthalpy change of hydration, ΔhydH","The enthalpy change when {{one mole of gaseous ions dissolves in water}}.",["one mole|1 mole|1 mol","gaseous ions","dissolve|water"]],
+["E","Entropy, S","A measure of the {{dispersal of energy}} in a system; greater the {{more disordered}} the system.",["dispersal|spread","disorder|random"]],
+["E","Standard electrode potential, E⦵","The {{e.m.f. of a half-cell compared with a standard hydrogen half-cell}}, at {{298 K}}, {{1 mol dm⁻³}} solutions and {{100 kPa}} gas pressure.",["emf|e.m.f|voltage|potential difference","hydrogen","298","1 mol","100 kpa|100kpa"]],
+["E","Transition element","A {{d-block element}} that forms {{at least one ion with an incomplete d sub-shell}}.",["d-block|d block","incomplete|partially filled|partly filled","ion"]],
+["E","Ligand","A {{molecule or ion}} that {{donates a pair of electrons}} to a central metal ion, forming a {{coordinate (dative covalent) bond}}.",["molecule or ion|ion or molecule|species","donates a pair|lone pair|electron pair","coordinate|dative"]],
+["E","Complex ion","A {{central metal ion surrounded by ligands}} bonded by {{coordinate bonds}}.",["central metal ion|metal ion","ligand","coordinate|dative"]],
+["E","Coordination number","The {{number of coordinate bonds}} to the central metal ion.",["number of coordinate bonds|number of dative bonds"]],
+["E","Bidentate ligand","A ligand that {{donates two lone pairs}} from {{two atoms}} to the central metal ion.",["two lone pairs|two pairs|2 lone pairs|2 pairs|two coordinate|two dative","two atoms|2 atoms|two donor"]],
+["E","Fuel cell","Uses the energy from the {{reaction of a fuel with oxygen}} to {{create a voltage}}.",["fuel","oxygen","voltage|electrical energy|electricity|emf"]],
+
+["S","Phenol","A compound with an {{OH group directly bonded to a benzene ring}}.",["oh|hydroxyl","directly bonded|attached directly|bonded directly|bonded to a benzene|attached to a benzene"]],
+["S","Chiral centre","A {{carbon atom attached to four different atoms or groups}}.",["carbon","four different|4 different"]],
+["S","Optical isomerism","Stereoisomerism in which the isomers are {{non-superimposable mirror images}} of each other.",["non-superimposable|non superimposable|not superimposable","mirror image"]],
+["S","Enantiomers","The {{pair of optical isomers}} (non-superimposable mirror images).",["optical isomer|mirror image"]],
+["S","Racemic mixture","A mixture containing {{equal amounts of each enantiomer}} (50 : 50), which is {{optically inactive}}.",["equal|50","enantiomer|optical isomer"]],
+["S","Condensation polymerisation","Monomers join together with the {{loss of a small molecule}} (usually water or HCl).",["loss of a small molecule|small molecule|lose water|loss of water|water is lost|eliminat"]],
+["S","Stationary phase","The phase that {{does not move}} in chromatography (e.g. silica on a TLC plate).",["does not move|doesn't move|fixed|not move"]],
+["S","Mobile phase","The phase that {{moves through or over the stationary phase}} (a solvent or carrier gas).",["moves|flows"]],
+["S","Rf value","{{Distance moved by the component ÷ distance moved by the solvent front}}.",["distance","solvent front"]],
+["S","Retention time","The {{time from injection to detection}} of a component in gas chromatography.",["time","injection|enters|entering","detect|reach the detector|leaves"]],
+["S","Chemical shift, δ","The position of an NMR peak {{relative to the TMS reference}} (δ = 0 ppm), depending on the {{chemical environment}}.",["tms|reference|standard","environment"]]
+];
+
+const TOPIC_KEYS = Object.keys(T);
+const QUESTIONS = MCQ.map(([t, q, opts, ex, ms], id) => ({ id, topic: T[t], text: q, options: opts, answer: opts[0], explain: ex, ms }));
+const DEFINITIONS = DEFS.map(([t, term, d, checks], id) => ({ id, topic: T[t], term, def: d, checks }));
+const TOPICS = TOPIC_KEYS.map(k => T[k]);
+const LENGTHS = [10, 20, 40, "All"];
+
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function defHTML(d) { return esc(d).replace(/\{\{(.+?)\}\}/g, "<mark>$1</mark>"); }
+function defPlain(d) { return d.replace(/\{\{|\}\}/g, ""); }
+const SUBS = { "₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","⁺":"+","⁻":"-","−":"-","–":"-","—":"-","‐":"-" };
+function norm(s) { return String(s).toLowerCase().replace(/[₀-₉⁺⁻−–—‐]/g, c => SUBS[c]).replace(/-/g, " ").replace(/\s+/g, " ").trim(); }
+
+let mode = store.get("chemq-mode", "quiz");
+if (!["quiz", "defs", "gloss"].includes(mode)) mode = "quiz";
+let selected = new Set(store.get("chemq-topics", TOPICS).filter(t => TOPICS.includes(t)));
+if (!selected.size) selected = new Set(TOPICS);
+let length = store.get("chemq-length", 20);
+let state = null;
+
+function pool() {
+  return (mode === "quiz" ? QUESTIONS : DEFINITIONS).filter(x => selected.has(x.topic));
+}
+
+function renderSetup() {
+  [...$("modeTabs").children].forEach(b => b.setAttribute("aria-selected", b.dataset.mode === mode));
+  $("modeInfo").textContent = {
+    quiz: "Pick the right answer from four options. After each one you see the explanation and the mark-scheme wording.",
+    defs: "You get a term. Write the definition, then check it against the marking points examiners look for.",
+    gloss: "Every definition you need, with the marking points highlighted."
+  }[mode];
+  const source = mode === "quiz" ? QUESTIONS : DEFINITIONS;
+  $("topicChips").innerHTML = TOPICS.map(t => {
+    const n = source.filter(q => q.topic === t).length;
+    if (!n) return "";
+    return `<button type="button" class="chip" data-topic="${esc(t)}" aria-pressed="${selected.has(t)}">${esc(t)} <span class="n">${n}</span></button>`;
+  }).join("");
+  $("toggleAll").textContent = selected.size === TOPICS.length ? "Clear all" : "Select all";
+  const isGloss = mode === "gloss";
+  $("lengthPanel").hidden = isGloss;
+  $("startRow").hidden = isGloss;
+  $("bestInfo").hidden = isGloss;
+  $("glossary").hidden = !isGloss;
+  if (isGloss) { renderGlossary(); return; }
+  $("lengthChips").innerHTML = LENGTHS.map(l =>
+    `<button type="button" class="chip" data-len="${l}" aria-pressed="${l === length}">${l === "All" ? "All available" : l}</button>`).join("");
+  const p = pool().length;
+  const count = length === "All" ? p : Math.min(length, p);
+  $("poolInfo").textContent = p ? `${count} ${mode === "quiz" ? "question" : "definition"}${count === 1 ? "" : "s"} from ${p} available` : "Choose at least one module";
+  $("startBtn").disabled = !p;
+  $("startBtn").textContent = mode === "quiz" ? "Start quiz" : "Start definitions test";
+  const best = store.get("chemq-best-" + mode, null);
+  $("bestInfo").textContent = best ? `Best score so far: ${best.pct}% (${best.correct}/${best.total})` : "";
+}
+
+function renderGlossary() {
+  const q = norm($("glossSearch").value || "");
+  const items = DEFINITIONS.filter(d => selected.has(d.topic) && (!q || norm(d.term + " " + defPlain(d.def)).includes(q)));
+  $("glossList").innerHTML = items.length ? items.map(d => `
+    <div class="item">
+      <span class="label">${esc(d.topic)}</span>
+      <span class="gloss-term">${esc(d.term)}</span>
+      <span>${defHTML(d.def)}</span>
+    </div>`).join("") : `<p class="muted">No definitions match. Try another word or select more modules.</p>`;
+}
+
+$("modeTabs").addEventListener("click", e => {
+  const b = e.target.closest("[data-mode]"); if (!b) return;
+  mode = b.dataset.mode; store.set("chemq-mode", mode); renderSetup();
+});
+$("topicChips").addEventListener("click", e => {
+  const b = e.target.closest("[data-topic]"); if (!b) return;
+  const t = b.dataset.topic;
+  selected.has(t) ? selected.delete(t) : selected.add(t);
+  store.set("chemq-topics", [...selected]); renderSetup();
+});
+$("lengthChips").addEventListener("click", e => {
+  const b = e.target.closest("[data-len]"); if (!b) return;
+  length = b.dataset.len === "All" ? "All" : Number(b.dataset.len);
+  store.set("chemq-length", length); renderSetup();
+});
+$("toggleAll").addEventListener("click", () => {
+  selected = selected.size === TOPICS.length ? new Set() : new Set(TOPICS);
+  store.set("chemq-topics", [...selected]); renderSetup();
+});
+$("glossSearch").addEventListener("input", renderGlossary);
+
+function show(view) { ["setup", "quiz", "defs", "results"].forEach(v => $(v).hidden = v !== view); window.scrollTo(0, 0); }
+
+$("startBtn").addEventListener("click", () => {
+  const p = shuffle(pool());
+  const list = length === "All" ? p : p.slice(0, length);
+  mode === "quiz" ? startQuiz(list) : startDefs(list);
+});
+
+/* ---------- Multiple choice ---------- */
+function startQuiz(questions) {
+  state = { kind: "quiz", list: questions.map(q => ({ ...q, shuffled: shuffle(q.options) })), i: 0, correct: 0, answers: [] };
+  show("quiz"); renderQuestion();
+}
+function renderQuestion() {
+  const q = state.list[state.i], total = state.list.length;
+  $("qCounter").textContent = `Question ${state.i + 1} of ${total}`;
+  $("liveScore").textContent = `${state.correct} correct`;
+  $("progressFill").style.width = `${(state.i / total) * 100}%`;
+  $("qTopic").textContent = q.topic;
+  $("qText").textContent = q.text;
+  $("options").innerHTML = q.shuffled.map((o, k) =>
+    `<button type="button" class="opt" data-k="${k}"><span class="key">${"ABCD"[k]}</span><span>${esc(o)}</span></button>`).join("");
+  $("feedback").hidden = true;
+  $("nextBtn").hidden = true;
+  state.locked = false;
+}
+function choose(k) {
+  if (state.locked) return;
+  const q = state.list[state.i];
+  const picked = q.shuffled[k];
+  const right = picked === q.answer;
+  state.locked = true;
+  if (right) state.correct++;
+  state.answers.push({ q, picked, right });
+  [...$("options").children].forEach((b, idx) => {
+    b.disabled = true;
+    const val = q.shuffled[idx];
+    if (val === q.answer) b.classList.add("correct");
+    else if (idx === k) b.classList.add("wrong");
+    else b.classList.add("faded");
+  });
+  const fb = $("feedback");
+  fb.className = "";
+  fb.style.display = "grid"; fb.style.gap = "12px";
+  fb.innerHTML =
+    `<div class="feedback ${right ? "good" : "bad"}"><strong>${right ? "Correct" : "Not quite"}</strong>` +
+    (right ? "" : `<span>The answer is: <b>${esc(q.answer)}</b></span>`) +
+    (q.explain ? `<span>${esc(q.explain)}</span>` : "") + `</div>` +
+    (q.ms ? `<div class="ms"><span class="label">Mark scheme wording</span><span>${esc(q.ms)}</span></div>` : "");
+  fb.hidden = false;
+  $("liveScore").textContent = `${state.correct} correct`;
+  $("progressFill").style.width = `${((state.i + 1) / state.list.length) * 100}%`;
+  const next = $("nextBtn");
+  next.textContent = state.i + 1 < state.list.length ? "Next question" : "See results";
+  next.hidden = false; next.focus();
+}
+$("options").addEventListener("click", e => { const b = e.target.closest(".opt"); if (b) choose(Number(b.dataset.k)); });
+$("nextBtn").addEventListener("click", () => { if (state.i + 1 < state.list.length) { state.i++; renderQuestion(); } else finish(); });
+$("quitBtn").addEventListener("click", () => { if (state.answers.length) finish(); else { show("setup"); renderSetup(); } });
+document.addEventListener("keydown", e => {
+  if ($("quiz").hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+  const key = e.key.toUpperCase();
+  let idx = "ABCD".indexOf(key); if (idx < 0) idx = "1234".indexOf(key);
+  if (idx >= 0 && key.length === 1 && !state.locked) { choose(idx); e.preventDefault(); }
+  else if (e.key === "Enter" && state.locked && document.activeElement !== $("nextBtn")) { $("nextBtn").click(); e.preventDefault(); }
+});
+
+/* ---------- Definitions test ---------- */
+function startDefs(list) {
+  state = { kind: "defs", list, i: 0, correct: 0, answers: [] };
+  show("defs"); renderDef();
+}
+function renderDef() {
+  const d = state.list[state.i], total = state.list.length;
+  $("dCounter").textContent = `Definition ${state.i + 1} of ${total}`;
+  $("dScore").textContent = `${state.correct} secure`;
+  $("dProgress").style.width = `${(state.i / total) * 100}%`;
+  $("dTopic").textContent = d.topic;
+  $("dTerm").textContent = d.term;
+  $("dInput").value = "";
+  $("dInput").disabled = false;
+  $("dAnswer").hidden = true;
+  $("dRevealRow").hidden = false;
+  $("dInput").focus({ preventScroll: true });
+}
+$("dReveal").addEventListener("click", () => {
+  const d = state.list[state.i];
+  const typed = norm($("dInput").value);
+  $("dModel").innerHTML = defHTML(d.def);
+  const points = [...d.def.matchAll(/\{\{(.+?)\}\}/g)].map(m => m[1]);
+  if (typed) {
+    const results = d.checks.map((c, i) => {
+      const alts = c.split("|").map(norm);
+      return { label: points.length === d.checks.length ? points[i] : c.split("|")[0], hit: alts.some(a => typed.includes(a)) };
+    });
+    $("dChecklist").innerHTML = results.map(r =>
+      `<li class="${r.hit ? "hit" : "miss"}"><span class="tick">${r.hit ? "✓" : "✗"}</span><span>${esc(r.label)}</span></li>`).join("");
+    const hits = results.filter(r => r.hit).length;
+    $("dCheckNote").textContent = `Found ${hits} of ${results.length} key phrases in your answer. The checker looks for key words, so read the model answer and mark yourself honestly.`;
+    $("dCheckPanel").hidden = false;
+  } else {
+    $("dCheckPanel").hidden = true;
+  }
+  $("dInput").disabled = true;
+  $("dRevealRow").hidden = true;
+  $("dAnswer").hidden = false;
+  $("dGot").focus({ preventScroll: true });
+});
+function markDef(right) {
+  const d = state.list[state.i];
+  if (right) state.correct++;
+  state.answers.push({ q: d, right, typed: $("dInput").value });
+  if (state.i + 1 < state.list.length) { state.i++; renderDef(); } else finish();
+}
+$("dGot").addEventListener("click", () => markDef(true));
+$("dMissed").addEventListener("click", () => markDef(false));
+$("dQuit").addEventListener("click", () => { if (state.answers.length) finish(); else { show("setup"); renderSetup(); } });
+
+/* ---------- Results ---------- */
+function finish() {
+  const total = state.answers.length;
+  const pct = total ? Math.round((state.correct / total) * 100) : 0;
+  const isQuiz = state.kind === "quiz";
+  $("resLabel").textContent = isQuiz ? "Multiple choice result" : "Definitions result";
+  $("bigScore").textContent = pct + "%";
+  const msg = pct >= 80 ? "Excellent. You know this well." :
+              pct >= 60 ? "Good. Tighten up the ones below." :
+              pct >= 40 ? "Getting there. Review the list below, then retry." :
+                          "Keep going. Learn the wording below, then retry the missed ones.";
+  $("scoreLine").textContent = `${state.correct} out of ${total} ${isQuiz ? "correct" : "secure"}. ${msg}`;
+  const key = "chemq-best-" + state.kind;
+  const best = store.get(key, null);
+  if (total >= 5 && (!best || pct > best.pct)) store.set(key, { pct, correct: state.correct, total });
+
+  const byTopic = {};
+  state.answers.forEach(a => { const t = byTopic[a.q.topic] ||= { c: 0, n: 0 }; t.n++; if (a.right) t.c++; });
+  $("breakdown").innerHTML = TOPICS.filter(t => byTopic[t]).map(t => {
+    const v = byTopic[t], p = Math.round((v.c / v.n) * 100);
+    return `<div class="bar-row"><span>${esc(t)}</span><div class="track"><div class="fill" style="width:${p}%"></div></div><span class="pct">${v.c}/${v.n}</span></div>`;
+  }).join("");
+
+  const missed = state.answers.filter(a => !a.right);
+  $("missedPanel").hidden = !missed.length;
+  $("retryBtn").hidden = !missed.length;
+  $("missedLabel").textContent = isQuiz ? "Questions to revise" : "Definitions to learn";
+  $("missedList").innerHTML = missed.map(a => isQuiz ? `
+    <div class="item">
+      <span class="label">${esc(a.q.topic)}</span>
+      <strong>${esc(a.q.text)}</strong>
+      <span class="yours">Your answer: ${esc(a.picked)}</span>
+      <span class="right">Correct: ${esc(a.q.answer)}</span>
+      ${a.q.explain ? `<span class="muted">${esc(a.q.explain)}</span>` : ""}
+      ${a.q.ms ? `<span style="color:var(--ms)">Mark scheme: ${esc(a.q.ms)}</span>` : ""}
+    </div>` : `
+    <div class="item">
+      <span class="label">${esc(a.q.topic)}</span>
+      <span class="gloss-term">${esc(a.q.term)}</span>
+      <span>${defHTML(a.q.def)}</span>
+    </div>`).join("");
+  state.missed = missed.map(a => a.q);
+  show("results");
+}
+$("retryBtn").addEventListener("click", () => {
+  const list = shuffle(state.missed);
+  state.kind === "quiz" ? startQuiz(list.map(q => QUESTIONS[q.id])) : startDefs(list);
+});
+$("newBtn").addEventListener("click", () => { show("setup"); renderSetup(); });
+
+renderSetup();
+</script>
