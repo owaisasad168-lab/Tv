@@ -123,6 +123,10 @@ textarea { min-height: 110px; }
 .item:first-child { border-top: 0; padding-top: 0; }
 .yours { color: var(--bad); }
 .right { color: var(--good); font-weight: 600; }
+.weak-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.weak-count { font-family: var(--font-display); font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.linkbtn { font: 500 .85rem var(--font-body); background: none; border: 0; padding: 0; color: var(--muted); text-decoration: underline; cursor: pointer; justify-self: start; }
+.streak { font-size: .85rem; color: var(--muted); }
 .gloss-term { font-family: var(--font-display); font-weight: 600; }
 @media (max-width: 480px) {
   .bar-row { grid-template-columns: 1fr 3rem; }
@@ -168,6 +172,20 @@ textarea { min-height: 110px; }
       <span class="muted" id="poolInfo"></span>
     </div>
     <p class="hint" id="bestInfo"></p>
+
+    <div class="panel" id="progressPanel">
+      <span class="label">Your progress · saved on this device</span>
+      <div class="weak-row">
+        <div style="display:grid;gap:2px">
+          <span class="weak-count" id="weakCount">0</span>
+          <span class="muted" id="weakNote"></span>
+        </div>
+        <button class="btn secondary" id="weakBtn" type="button">Practise my weak spots</button>
+      </div>
+      <div class="breakdown" id="mastery"></div>
+      <button class="linkbtn" id="resetBtn" type="button">Reset my progress</button>
+    </div>
+
 
     <div id="glossary" hidden style="display:grid;gap:14px">
       <input type="search" id="glossSearch" placeholder="Search definitions, e.g. enthalpy, ligand, isomer" aria-label="Search definitions">
@@ -765,6 +783,22 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
+let stats = store.get("chemq-stats", {});
+if (!stats || typeof stats !== "object") stats = {};
+const keyOf = q => (q.term ? "d:" + q.term : "q:" + q.text);
+const statOf = q => stats[keyOf(q)];
+const isWeak = q => { const s = statOf(q); return !!s && s.miss > 0 && s.streak < 2; };
+function record(q, right) {
+  const k = keyOf(q);
+  const st = stats[k] || (stats[k] = { a: 0, c: 0, miss: 0, streak: 0 });
+  st.a++;
+  if (right) { st.c++; st.streak++; } else { st.miss++; st.streak = 0; }
+  store.set("chemq-stats", stats);
+  return st;
+}
+function weakList() {
+  return shuffle(pool().filter(isWeak)).sort((x, y) => statOf(x).streak - statOf(y).streak);
+}
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 function defHTML(d) { return esc(d).replace(/\{\{(.+?)\}\}/g, "<mark>$1</mark>"); }
@@ -803,6 +837,7 @@ function renderSetup() {
   $("lengthPanel").hidden = isGloss || isRx;
   $("startRow").hidden = isGloss || isRx;
   $("bestInfo").hidden = isGloss || isRx;
+  $("progressPanel").hidden = isGloss || isRx;
   $("glossary").hidden = !isGloss;
   $("reactions").hidden = !isRx;
   if (isGloss) { renderGlossary(); return; }
@@ -816,7 +851,44 @@ function renderSetup() {
   $("startBtn").textContent = mode === "quiz" ? "Start quiz" : "Start definitions test";
   const best = store.get("chemq-best-" + mode, null);
   $("bestInfo").textContent = best ? `Best score so far: ${best.pct}% (${best.correct}/${best.total})` : "";
+  renderProgress();
 }
+
+function renderProgress() {
+  const noun = mode === "quiz" ? "question" : "definition";
+  const weak = pool().filter(isWeak).length;
+  $("weakCount").textContent = weak;
+  $("weakNote").textContent = weak
+    ? `weak spot${weak === 1 ? "" : "s"} in the selected modules. Get each one right twice in a row to clear it.`
+    : (Object.keys(stats).length ? `No weak spots in the selected modules. Anything you get wrong will appear here.` : `Anything you get wrong will be saved here so you can practise it.`);
+  $("weakBtn").disabled = !weak;
+  $("weakBtn").textContent = weak ? `Practise my weak spots (${Math.min(weak, length === "All" ? weak : length)})` : "Practise my weak spots";
+  const source = mode === "quiz" ? QUESTIONS : DEFINITIONS;
+  const rows = TOPICS.map(t => {
+    const items = source.filter(q => q.topic === t);
+    if (!items.length) return "";
+    let seen = 0, a = 0, c = 0;
+    items.forEach(q => { const st = statOf(q); if (st) { seen++; a += st.a; c += st.c; } });
+    if (!seen) return "";
+    const acc = a ? Math.round((c / a) * 100) : 0;
+    return `<div class="bar-row" title="${seen} of ${items.length} ${noun}s tried; ${acc}% of answers correct"><span>${esc(t)}</span><div class="track"><div class="fill" style="width:${a ? acc : 0}%"></div></div><span class="pct">${a ? acc + "%" : "–"}</span></div><div class="streak" style="margin-top:-4px">${seen}/${items.length} tried${a ? `, ${c}/${a} answers correct` : ""}</div>`;
+  }).join("");
+  $("mastery").innerHTML = rows ? `<span class="label">Accuracy by module (all attempts)</span>` + rows : "";
+  $("resetBtn").hidden = !Object.keys(stats).length;
+}
+$("weakBtn").addEventListener("click", () => {
+  const w = weakList();
+  const list = length === "All" ? w : w.slice(0, length);
+  if (!list.length) return;
+  mode === "quiz" ? startQuiz(list) : startDefs(list);
+  state.weak = true;
+});
+$("resetBtn").addEventListener("click", () => {
+  if (!confirm("Clear all your saved progress and weak spots on this device?")) return;
+  stats = {}; store.set("chemq-stats", stats);
+  ["quiz", "defs"].forEach(m => { try { localStorage.removeItem("chemq-best-" + m); } catch {} });
+  renderSetup();
+});
 
 function renderGlossary() {
   const q = norm($("glossSearch").value || "");
@@ -902,7 +974,12 @@ function choose(k) {
   const right = picked === q.answer;
   state.locked = true;
   if (right) state.correct++;
+  const wasWeak = isWeak(q);
+  const st = record(q, right);
   state.answers.push({ q, picked, right });
+  const weakMsg = !right ? "Saved to your weak spots." :
+    (wasWeak && st.streak < 2) ? "Weak spot: get it right once more to clear it." :
+    (wasWeak && st.streak >= 2) ? "Weak spot cleared." : "";
   [...$("options").children].forEach((b, idx) => {
     b.disabled = true;
     const val = q.shuffled[idx];
@@ -916,7 +993,8 @@ function choose(k) {
   fb.innerHTML =
     `<div class="feedback ${right ? "good" : "bad"}"><strong>${right ? "Correct" : "Not quite"}</strong>` +
     (right ? "" : `<span>The answer is: <b>${esc(q.answer)}</b></span>`) +
-    (q.explain ? `<span>${esc(q.explain)}</span>` : "") + `</div>` +
+    (q.explain ? `<span>${esc(q.explain)}</span>` : "") +
+    (weakMsg ? `<span class="streak">${weakMsg}</span>` : "") + `</div>` +
     (q.ms ? `<div class="ms"><span class="label">Mark scheme wording</span><span>${esc(q.ms)}</span></div>` : "");
   fb.hidden = false;
   $("liveScore").textContent = `${state.correct} correct`;
@@ -980,6 +1058,7 @@ $("dReveal").addEventListener("click", () => {
 function markDef(right) {
   const d = state.list[state.i];
   if (right) state.correct++;
+  record(d, right);
   state.answers.push({ q: d, right, typed: $("dInput").value });
   if (state.i + 1 < state.list.length) { state.i++; renderDef(); } else finish();
 }
@@ -998,7 +1077,9 @@ function finish() {
               pct >= 60 ? "Good. Tighten up the ones below." :
               pct >= 40 ? "Getting there. Review the list below, then retry." :
                           "Keep going. Learn the wording below, then retry the missed ones.";
-  $("scoreLine").textContent = `${state.correct} out of ${total} ${isQuiz ? "correct" : "secure"}. ${msg}`;
+  const src = isQuiz ? QUESTIONS : DEFINITIONS;
+  const weakLeft = src.filter(isWeak).length;
+  $("scoreLine").textContent = `${state.correct} out of ${total} ${isQuiz ? "correct" : "secure"}. ${msg} You have ${weakLeft} weak spot${weakLeft === 1 ? "" : "s"} saved.`;
   const key = "chemq-best-" + state.kind;
   const best = store.get(key, null);
   if (total >= 5 && (!best || pct > best.pct)) store.set(key, { pct, correct: state.correct, total });
@@ -1035,7 +1116,7 @@ $("retryBtn").addEventListener("click", () => {
   const list = shuffle(state.missed);
   state.kind === "quiz" ? startQuiz(list.map(q => QUESTIONS[q.id])) : startDefs(list);
 });
-$("newBtn").addEventListener("click", () => { show("setup"); renderSetup(); });
+$("newBtn").addEventListener("click", () => { mode = state.kind; show("setup"); renderSetup(); });
 
 renderSetup();
 </script>
