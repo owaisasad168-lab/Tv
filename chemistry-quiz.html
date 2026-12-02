@@ -64,7 +64,7 @@ mark { background: var(--mark); color: inherit; padding: 0 2px; border-radius: 3
 .chip .n { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); }
 .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
 .chip[aria-pressed="true"] .n { color: var(--surface); opacity: .8; }
-.tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 5px; }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 5px; }
 .tab { font: 600 0.9rem var(--font-body); padding: 10px 6px; border-radius: 8px; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
 .tab[aria-selected="true"] { background: var(--accent); color: var(--surface); }
 .btn { font: 600 1rem var(--font-body); border-radius: 10px; padding: 12px 20px; cursor: pointer; border: 1px solid var(--accent); background: var(--accent); color: var(--surface); }
@@ -128,6 +128,7 @@ textarea { min-height: 110px; }
   .bar-row { grid-template-columns: 1fr 3rem; }
   .bar-row .track { grid-column: 1 / -1; grid-row: 2; }
   .tab { font-size: .82rem; }
+  .tabs { grid-template-columns: repeat(2, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -145,10 +146,11 @@ textarea { min-height: 110px; }
       <button class="tab" role="tab" data-mode="quiz" type="button">Multiple choice</button>
       <button class="tab" role="tab" data-mode="defs" type="button">Definitions test</button>
       <button class="tab" role="tab" data-mode="gloss" type="button">Glossary</button>
+      <button class="tab" role="tab" data-mode="rx" type="button">Reactions</button>
     </div>
     <p class="muted" id="modeInfo"></p>
 
-    <div class="panel">
+    <div class="panel" id="topicPanel">
       <div class="topbar">
         <span class="label">Modules</span>
         <button class="chip" id="toggleAll" type="button">Select all</button>
@@ -170,6 +172,12 @@ textarea { min-height: 110px; }
     <div id="glossary" hidden style="display:grid;gap:14px">
       <input type="search" id="glossSearch" placeholder="Search definitions, e.g. enthalpy, ligand, isomer" aria-label="Search definitions">
       <div class="panel"><div class="list" id="glossList"></div></div>
+    </div>
+
+    <div id="reactions" hidden style="display:grid;gap:14px">
+      <input type="search" id="rxSearch" placeholder="Search reactions, e.g. NaBH4, nitrile, reflux" aria-label="Search reactions">
+      <div class="chips" id="rxGroups"></div>
+      <div class="panel"><div class="list" id="rxList"></div></div>
     </div>
   </section>
 
@@ -252,6 +260,7 @@ const T = {
   R: "M3 Periodic table & energy",
   O: "M4 Core organic",
   X: "Mechanisms",
+  Q: "Reactions & conditions",
   E: "M5 Physical & transition",
   S: "M6 Organic & analysis"
 };
@@ -651,6 +660,100 @@ const DEFS = [
 ["S","Chemical shift, δ","The position of an NMR peak {{relative to the TMS reference}} (δ = 0 ppm), depending on the {{chemical environment}}.",["tms|reference|standard","environment"]]
 ];
 
+/* Reactions: [group, reaction, reagents & conditions, full type, type key for MCQ (or ""), equation, exam tip, [3 wrong reagent options] or null, extra MCQs] */
+const RX = [
+// Alkanes
+["Alkanes","Alkane → haloalkane","Cl₂ or Br₂, UV light","Radical substitution","Radical substitution","CH₄ + Cl₂ → CH₃Cl + HCl","Gives a mixture: further substitution and substitution at different positions.",["Cl₂ with an FeCl₃ halogen carrier, room temperature","HCl(g), room temperature","NaCl and conc. H₂SO₄, heat"]],
+["Alkanes","Complete combustion of an alkane","Excess oxygen, ignite","Combustion (oxidation)","","C₃H₈ + 5O₂ → 3CO₂ + 4H₂O","",null,[["What are the products of the incomplete combustion of methane?",["CO (or C) and H₂O","CO₂ and H₂","CO₂ and H₂O only","CH₃OH"],"Limited O₂: CH₄ + 1½O₂ → CO + 2H₂O. CO is toxic because it binds to haemoglobin."]]],
+// Alkenes
+["Alkenes","Alkene → alkane (hydrogenation)","H₂, nickel catalyst, 150 °C","Addition (hydrogenation)","","CH₂=CH₂ + H₂ → CH₃CH₃","Used to make margarine from vegetable oils.",["H₂O(g), H₃PO₄ catalyst, 300 °C","H₂, FeBr₃ catalyst, room temperature","NaBH₄, warm"]],
+["Alkenes","Alkene → dihaloalkane","Br₂ (or Cl₂), room temperature","Electrophilic addition","Electrophilic addition","CH₂=CH₂ + Br₂ → CH₂BrCH₂Br","Test for C=C: bromine water turns from orange to colourless.",["Br₂, UV light","Br₂ with an FeBr₃ halogen carrier","NaBr and conc. H₂SO₄, heat"]],
+["Alkenes","Alkene → haloalkane (with HBr)","HBr(g) (or concentrated HBr), room temperature","Electrophilic addition","Electrophilic addition","CH₂=CHCH₃ + HBr → CH₃CHBrCH₃ (major)","Unsymmetrical alkenes give a major and a minor product (Markownikoff).",["NaBr(aq), room temperature","Br₂, UV light","HBr with a nickel catalyst, 150 °C"]],
+["Alkenes","Alkene → alcohol (hydration)","Steam, H₃PO₄ catalyst, 300 °C, 60–70 atm","Electrophilic addition (hydration)","Electrophilic addition","CH₂=CH₂ + H₂O → CH₃CH₂OH","Mechanism not required.",["NaOH(aq), heat under reflux","Dilute H₂SO₄, room temperature, 1 atm","H₂O(l), nickel catalyst, 150 °C"]],
+["Alkenes","Alkene → addition polymer","High pressure, high temperature and/or a catalyst","Addition polymerisation","Addition polymerisation","n CH₂=CHCl → –[CH₂–CHCl]ₙ–","The repeat unit has the same atoms as the monomer, with the C=C now single.",["Steam and H₃PO₄ catalyst","Conc. H₂SO₄, heat under reflux","NaOH(aq), room temperature"]],
+// Alcohols
+["Alcohols","Primary alcohol → aldehyde","K₂Cr₂O₇ / dilute H₂SO₄, gentle heat, distil the aldehyde off as it forms","Oxidation (partial)","Oxidation","CH₃CH₂OH + [O] → CH₃CHO + H₂O","Distilling stops further oxidation. Colour change orange → green.",["Excess K₂Cr₂O₇ / dilute H₂SO₄, heat under reflux","NaBH₄, warm","Conc. H₃PO₄, heat"]],
+["Alcohols","Primary alcohol → carboxylic acid","Excess K₂Cr₂O₇ / dilute H₂SO₄, heat under reflux","Oxidation (complete)","Oxidation","CH₃CH₂OH + 2[O] → CH₃COOH + H₂O","Reflux keeps the aldehyde in the flask so it is oxidised further.",["Limited K₂Cr₂O₇ / dilute H₂SO₄, gentle heat, distil","Conc. H₂SO₄, heat","Tollens' reagent, warm"]],
+["Alcohols","Secondary alcohol → ketone","K₂Cr₂O₇ / dilute H₂SO₄, heat under reflux","Oxidation","Oxidation","CH₃CH(OH)CH₃ + [O] → CH₃COCH₃ + H₂O","Ketones cannot be oxidised further. Tertiary alcohols are not oxidised.",["NaBH₄, warm","Conc. H₂SO₄, heat","NaCN(aq) / H₂SO₄(aq)"]],
+["Alcohols","Alcohol → alkene (dehydration)","Conc. H₃PO₄ (or conc. H₂SO₄) catalyst, heat under reflux","Elimination (dehydration)","Elimination","CH₃CH₂OH → CH₂=CH₂ + H₂O","Mechanism not required. Unsymmetrical alcohols can give several alkenes, including E/Z isomers.",["Steam, H₃PO₄ catalyst, 300 °C, 60–70 atm","NaOH(aq), heat under reflux","K₂Cr₂O₇ / dilute H₂SO₄, distil"]],
+["Alcohols","Alcohol → haloalkane","NaBr and conc. H₂SO₄ (makes HBr in situ), heat","Substitution","","CH₃CH₂OH + HBr → CH₃CH₂Br + H₂O","Mechanism not required. HBr forms from NaBr + H₂SO₄ → NaHSO₄ + HBr.",["Br₂, UV light","NaBr(aq), room temperature","Br₂ with an FeBr₃ halogen carrier"]],
+["Alcohols","Carboxylic acid + alcohol → ester","Conc. H₂SO₄ catalyst, heat (reversible)","Esterification (condensation)","Esterification","CH₃COOH + CH₃CH₂OH ⇌ CH₃COOCH₂CH₃ + H₂O","Ester named alkyl (from the alcohol) + -oate (from the acid).",["NaOH(aq), heat under reflux","Room temperature, no catalyst","Dilute HCl, heat under reflux"]],
+// Haloalkanes
+["Haloalkanes","Haloalkane → alcohol","NaOH(aq) (or KOH(aq)), heat under reflux","Hydrolysis (nucleophilic substitution)","Nucleophilic substitution","CH₃CH₂Br + OH⁻ → CH₃CH₂OH + Br⁻","Rate C–I > C–Br > C–Cl, due to bond enthalpy.",["KCN in ethanol, heat under reflux","Excess NH₃ in ethanol, sealed tube","Conc. H₂SO₄, heat"]],
+["Haloalkanes","Haloalkane → nitrile","KCN (or NaCN) in ethanol, heat under reflux","Nucleophilic substitution","Nucleophilic substitution","CH₃CH₂Br + CN⁻ → CH₃CH₂CN + Br⁻","Increases the carbon chain length by one carbon.",["NaCN(aq) / H₂SO₄(aq), room temperature","NaOH(aq), heat under reflux","Excess NH₃ in ethanol, sealed tube"]],
+["Haloalkanes","Haloalkane → primary amine","Excess NH₃ in ethanol, heat in a sealed tube","Nucleophilic substitution","Nucleophilic substitution","CH₃CH₂Br + 2NH₃ → CH₃CH₂NH₂ + NH₄Br","Excess NH₃ limits further substitution. Ethanol, not water, so no alcohol forms.",["Sn and conc. HCl, heat under reflux","H₂ with a nickel catalyst","NaOH(aq), heat under reflux"]],
+["Haloalkanes","Haloalkane hydrolysis rate test","AgNO₃(aq) and ethanol, in a water bath at about 50 °C","Hydrolysis (nucleophilic substitution by water)","","R–X + H₂O → R–OH + H⁺ + X⁻ ; then Ag⁺ + X⁻ → AgX(s)","The faster the precipitate forms, the faster the hydrolysis.",null,[["Which haloalkane forms a precipitate fastest with AgNO₃(aq) in ethanol?",["1-iodobutane (yellow precipitate)","1-chlorobutane (white precipitate)","1-bromobutane (cream precipitate)","1-fluorobutane"],"C–I has the lowest bond enthalpy, so it is hydrolysed fastest."]]],
+// Carbonyls
+["Carbonyls","Aldehyde → primary alcohol","NaBH₄ in water (or methanol), warm","Reduction (nucleophilic addition)","Nucleophilic addition","CH₃CHO + 2[H] → CH₃CH₂OH","Use [H] in the equation; the nucleophile in the mechanism is H⁻.",["K₂Cr₂O₇ / dilute H₂SO₄, heat under reflux","Steam, H₃PO₄ catalyst, 300 °C","Sn and conc. HCl, heat under reflux"]],
+["Carbonyls","Ketone → secondary alcohol","NaBH₄ in water (or methanol), warm","Reduction (nucleophilic addition)","Nucleophilic addition","CH₃COCH₃ + 2[H] → CH₃CH(OH)CH₃","",["K₂Cr₂O₇ / dilute H₂SO₄, heat under reflux","H₂, nickel catalyst, 150 °C","HCl(aq), heat under reflux"]],
+["Carbonyls","Aldehyde → carboxylic acid","K₂Cr₂O₇ / dilute H₂SO₄, heat under reflux","Oxidation","Oxidation","CH₃CHO + [O] → CH₃COOH","Ketones are not oxidised: this distinguishes them.",["NaBH₄, warm","NaCN(aq) / H₂SO₄(aq)","2,4-DNP, room temperature"]],
+["Carbonyls","Aldehyde or ketone → hydroxynitrile","NaCN(aq) and H₂SO₄(aq) (HCN made in situ), room temperature","Nucleophilic addition","Nucleophilic addition","CH₃CHO + HCN → CH₃CH(OH)CN","Increases chain length by one carbon. Unsymmetrical carbonyls give a racemic mixture.",["KCN in ethanol, heat under reflux","Dilute HCl, heat under reflux","H₂ with a nickel catalyst"]],
+["Carbonyls","Test for an aldehyde","Tollens' reagent (ammoniacal silver nitrate), warm in a water bath","Oxidation of the aldehyde; reduction of Ag⁺","","Ag⁺ + e⁻ → Ag ; RCHO + [O] → RCOOH","",null,[["What is the positive result with Tollens' reagent?",["A silver mirror forms","An orange precipitate forms","Orange to green","A white precipitate forms"],"Only aldehydes react. Ketones give no change."],["Which test shows a carbonyl (C=O) group in an aldehyde or ketone?",["2,4-DNP gives a yellow/orange precipitate","Tollens' reagent gives a silver mirror","Bromine water is decolourised","Na₂CO₃ gives effervescence"],"The 2,4-DNP derivative can be recrystallised and its melting point compared with known values to identify the carbonyl."]]],
+// Carboxylic acids and derivatives
+["Acids & derivatives","Carboxylic acid + reactive metal","e.g. magnesium, room temperature","Redox","","2CH₃COOH + Mg → (CH₃COO)₂Mg + H₂","Observation: effervescence; the metal dissolves.",null,[["What are the products when ethanoic acid reacts with magnesium?",["Magnesium ethanoate and hydrogen","Magnesium ethanoate and water","Magnesium oxide and ethanol","Magnesium ethanoate and carbon dioxide"],""]]],
+["Acids & derivatives","Carboxylic acid + carbonate","e.g. Na₂CO₃(aq), room temperature","Neutralisation","","2CH₃COOH + Na₂CO₃ → 2CH₃COONa + H₂O + CO₂","Effervescence. Phenol does not react with carbonates, so this distinguishes them.",null,[["Which reagent distinguishes ethanoic acid from phenol?",["Na₂CO₃(aq): fizzes with ethanoic acid only","NaOH(aq): reacts with ethanoic acid only","Bromine water: decolourised by ethanoic acid","Tollens' reagent: silver mirror with phenol"],"Both acids react with NaOH, but only the carboxylic acid is strong enough to react with carbonates."]]],
+["Acids & derivatives","Carboxylic acid → acyl chloride","SOCl₂ (thionyl chloride), room temperature","Substitution","","CH₃COOH + SOCl₂ → CH₃COCl + SO₂ + HCl","Both by-products are gases, so they leave the mixture.",["HCl(aq), heat under reflux","Cl₂, UV light","NaCl and conc. H₂SO₄, heat"]],
+["Acids & derivatives","Acyl chloride + alcohol → ester","Alcohol, room temperature","Esterification (substitution)","","CH₃COCl + CH₃OH → CH₃COOCH₃ + HCl","Not reversible, so a higher yield than using the carboxylic acid. Fumes of HCl form.",["Conc. H₂SO₄ catalyst, heat under reflux","NaOH(aq), heat under reflux","AlCl₃, anhydrous, reflux"]],
+["Acids & derivatives","Acyl chloride + phenol → ester","Phenol, room temperature","Esterification (substitution)","","CH₃COCl + C₆H₅OH → CH₃COOC₆H₅ + HCl","Phenols react only slowly with carboxylic acids, so acyl chlorides or anhydrides are used.",null,[["Which product forms when ethanoyl chloride reacts with phenol?",["Phenyl ethanoate","Ethyl benzoate","Phenylethanone","Benzoic acid"],"Named from the phenol (phenyl) and the acid part (ethanoate)."]]],
+["Acids & derivatives","Acyl chloride + water","Water, room temperature (vigorous)","Hydrolysis","","CH₃COCl + H₂O → CH₃COOH + HCl","Misty fumes of HCl.",null,[["What forms when ethanoyl chloride is added to water?",["Ethanoic acid and HCl","Ethanol and HCl","Ethanal and HCl","Ethanoic acid and Cl₂"],""]]],
+["Acids & derivatives","Acyl chloride + ammonia → primary amide","Ammonia (2 mol per mol acyl chloride), room temperature","Substitution (condensation)","","CH₃COCl + 2NH₃ → CH₃CONH₂ + NH₄Cl","The second NH₃ reacts with the HCl formed.",null,[["What is the product of ethanoyl chloride and methylamine?",["N-methylethanamide (a secondary amide)","Ethanamide (a primary amide)","Methyl ethanoate","Ethylmethylamine"],"CH₃COCl + 2CH₃NH₂ → CH₃CONHCH₃ + CH₃NH₃⁺Cl⁻."]]],
+["Acids & derivatives","Acid anhydride + alcohol → ester","Alcohol, warm","Esterification","","(CH₃CO)₂O + CH₃CH₂OH → CH₃COOCH₂CH₃ + CH₃COOH","By-product is a carboxylic acid, not water. Not reversible.",null,[["What is the by-product when ethanoic anhydride reacts with an alcohol to make an ester?",["Ethanoic acid","Water","HCl","Ethanol"],""]]],
+["Acids & derivatives","Ester → carboxylic acid + alcohol (acid hydrolysis)","Hot dilute H₂SO₄ (or HCl), heat under reflux","Hydrolysis","Hydrolysis","CH₃COOCH₃ + H₂O ⇌ CH₃COOH + CH₃OH","Reversible, so incomplete.",["Conc. H₂SO₄, heat (dehydrating conditions)","NaBH₄, warm","SOCl₂, room temperature"]],
+["Acids & derivatives","Ester → carboxylate salt + alcohol (alkaline hydrolysis)","Hot NaOH(aq), heat under reflux","Hydrolysis","Hydrolysis","CH₃COOCH₃ + NaOH → CH₃COONa + CH₃OH","Goes to completion. Fats + NaOH give glycerol and soap.",["Conc. H₂SO₄ catalyst, heat","NaOH in ethanol, room temperature","Steam, H₃PO₄ catalyst"]],
+// Nitriles and amines
+["Nitriles & amines","Nitrile → amine","H₂ with a nickel catalyst","Reduction","Reduction","CH₃CN + 2H₂ → CH₃CH₂NH₂","",["Dilute HCl, heat under reflux","K₂Cr₂O₇ / dilute H₂SO₄, reflux","NaOH(aq), room temperature"]],
+["Nitriles & amines","Nitrile → carboxylic acid","Dilute HCl(aq), heat under reflux","Hydrolysis (acid)","Hydrolysis","CH₃CN + 2H₂O + HCl → CH₃COOH + NH₄Cl","",["H₂ with a nickel catalyst","NaBH₄, warm","KCN in ethanol, heat under reflux"]],
+["Nitriles & amines","Amine + acid → salt","Dilute acid, e.g. HCl(aq), room temperature","Neutralisation (acid–base)","Neutralisation","CH₃CH₂NH₂ + HCl → CH₃CH₂NH₃⁺Cl⁻","The lone pair on N accepts H⁺.",null,[["What is the product when phenylamine reacts with HCl?",["Phenylammonium chloride, C₆H₅NH₃⁺Cl⁻","Chlorobenzene and NH₃","Benzamide","2-chlorophenylamine"],""]]],
+["Nitriles & amines","Amino acid + acid or alkali","HCl(aq) or NaOH(aq), room temperature","Neutralisation (acid–base)","","H₂NCH₂COOH + HCl → ⁺H₃NCH₂COOH Cl⁻ ; H₂NCH₂COOH + NaOH → H₂NCH₂COONa + H₂O","Amino acids react as bases (NH₂) and as acids (COOH).",null,[["Which product forms when glycine reacts with NaOH(aq)?",["H₂NCH₂COO⁻Na⁺ and water","⁺H₃NCH₂COOH","H₂NCH₂CH₂OH","H₂NCH₂COCl"],"The COOH group is neutralised."]]],
+["Nitriles & amines","Amino acid → ester","Alcohol and conc. H₂SO₄ catalyst, heat","Esterification","","H₂NCH₂COOH + CH₃OH ⇌ H₂NCH₂COOCH₃ + H₂O","In strongly acidic conditions the NH₂ group is protonated.",null],
+// Benzene and phenol
+["Aromatics","Benzene → nitrobenzene","Conc. HNO₃ and conc. H₂SO₄, 50 °C (below 55 °C)","Electrophilic substitution (nitration)","Electrophilic substitution","C₆H₆ + HNO₃ → C₆H₅NO₂ + H₂O","Above 55 °C, further nitration happens.",["Dilute HNO₃, room temperature","Conc. HNO₃ with an AlCl₃ halogen carrier","Conc. HNO₃ and conc. H₂SO₄, 150 °C"]],
+["Aromatics","Benzene → bromobenzene","Br₂ with a halogen carrier (FeBr₃, or Fe), room temperature, anhydrous","Electrophilic substitution (halogenation)","Electrophilic substitution","C₆H₆ + Br₂ → C₆H₅Br + HBr","Benzene does not react with Br₂ alone.",["Br₂(aq), room temperature, no catalyst","Br₂, UV light","HBr(g), room temperature"]],
+["Aromatics","Benzene → alkylbenzene (Friedel–Crafts alkylation)","Haloalkane with AlCl₃ halogen carrier, anhydrous, heat under reflux","Electrophilic substitution","Electrophilic substitution","C₆H₆ + CH₃CH₂Cl → C₆H₅CH₂CH₃ + HCl","Forms a C–C bond to the ring.",["Alkene, H₃PO₄, 300 °C","Haloalkane, UV light","Haloalkane with NaOH(aq), reflux"]],
+["Aromatics","Benzene → aromatic ketone (Friedel–Crafts acylation)","Acyl chloride with AlCl₃ halogen carrier, anhydrous, heat under reflux","Electrophilic substitution","Electrophilic substitution","C₆H₆ + CH₃COCl → C₆H₅COCH₃ + HCl","Product: phenylethanone.",["Carboxylic acid with conc. H₂SO₄, heat","Acyl chloride with water, room temperature","Acyl chloride, UV light"]],
+["Aromatics","Nitrobenzene → phenylamine","Tin and conc. HCl, heat under reflux; then excess NaOH(aq)","Reduction","Reduction","C₆H₅NO₂ + 6[H] → C₆H₅NH₂ + 2H₂O","NaOH releases the free amine from its salt.",["H₂O and conc. H₂SO₄, heat","NaBH₄, warm","KCN in ethanol, heat under reflux"]],
+["Aromatics","Phenol + NaOH","NaOH(aq), room temperature","Neutralisation","Neutralisation","C₆H₅OH + NaOH → C₆H₅O⁻Na⁺ + H₂O","Product: sodium phenoxide. Phenol is a weak acid.",null],
+["Aromatics","Phenol → 2,4,6-tribromophenol","Bromine water, room temperature, no halogen carrier","Electrophilic substitution","Electrophilic substitution","C₆H₅OH + 3Br₂ → C₆H₂Br₃OH + 3HBr","Bromine water decolourises and a white precipitate forms.",["Br₂ with FeBr₃ halogen carrier, reflux","Br₂, UV light","HBr(g), room temperature"]],
+["Aromatics","Phenol → 2-nitrophenol and 4-nitrophenol","Dilute HNO₃, room temperature","Electrophilic substitution","Electrophilic substitution","C₆H₅OH + HNO₃ → C₆H₄(OH)NO₂ + H₂O","Phenol is more reactive than benzene, so dilute acid with no H₂SO₄ is enough.",["Conc. HNO₃ and conc. H₂SO₄, 50 °C","Conc. HNO₃ with AlCl₃","NaNO₃(aq), reflux"]],
+// Polymers
+["Polymers","Diol + dicarboxylic acid → polyester","Heat, with loss of water","Condensation polymerisation","Condensation polymerisation","n HOOC–R–COOH + n HO–R′–OH → –[OC–R–COO–R′–O]ₙ– + (2n−1)H₂O","Using a diacyl chloride gives HCl instead of water.",null,[["What small molecule is lost when a diamine reacts with a dicarboxylic acid to form a polyamide?",["Water","HCl","Ammonia","Carbon dioxide"],"With a diacyl chloride, HCl is lost."]]],
+["Polymers","Polyester hydrolysis","Hot NaOH(aq) (or hot aqueous acid), reflux","Hydrolysis","Hydrolysis","Base: polyester + NaOH → diol + dicarboxylate salt","Acid hydrolysis gives the diol and the dicarboxylic acid.",null,[["What forms when a polyester is hydrolysed with hot NaOH(aq)?",["A diol and the sodium salt of the dicarboxylic acid","A diol and a dicarboxylic acid","A diamine and a dicarboxylic acid","An alkene"],""]]],
+// Inorganic
+["Inorganic","Group 2 metal + water","Water (Mg reacts very slowly; steam for MgO)","Redox","","Ca + 2H₂O → Ca(OH)₂ + H₂","The metal is oxidised from 0 to +2; hydrogen is reduced from +1 to 0.",null,[["What forms when calcium reacts with water?",["Ca(OH)₂ and H₂","CaO and H₂","Ca(OH)₂ and O₂","CaH₂ and O₂"],""]]],
+["Inorganic","Group 2 metal + oxygen","Burn in oxygen","Redox","","2Mg + O₂ → 2MgO","Bright white flame.",null],
+["Inorganic","Group 2 oxide + water","Water","Forms an alkaline solution","","CaO + H₂O → Ca(OH)₂","Ca(OH)₂ neutralises acid soils.",null],
+["Inorganic","Halogen displacement","Aqueous halogen added to halide solution","Redox (displacement)","","Cl₂ + 2Br⁻ → 2Cl⁻ + Br₂","A more reactive halogen displaces a less reactive halide.",null,[["Which ionic equation is correct for bromine water added to KI(aq)?",["Br₂ + 2I⁻ → 2Br⁻ + I₂","Br₂ + 2Cl⁻ → 2Br⁻ + Cl₂","I₂ + 2Br⁻ → 2I⁻ + Br₂","Br⁻ + I₂ → Br₂ + I⁻"],"The solution turns brown (violet in cyclohexane)."]]],
+["Inorganic","Chlorine + water","Water","Disproportionation","","Cl₂ + H₂O → HClO + HCl","Used for water treatment: kills bacteria. Risk: chlorinated hydrocarbons; Cl₂ is toxic.",null],
+["Inorganic","Chlorine + cold dilute NaOH","Cold, dilute NaOH(aq)","Disproportionation","","Cl₂ + 2NaOH → NaClO + NaCl + H₂O","Makes bleach (NaClO).",null],
+["Inorganic","Test for halide ions","Dilute HNO₃, then AgNO₃(aq)","Precipitation","","Ag⁺ + Cl⁻ → AgCl(s)","AgCl white, AgBr cream, AgI yellow.",null],
+["Inorganic","Test for sulfate ions","Ba(NO₃)₂(aq) (or BaCl₂(aq))","Precipitation","","Ba²⁺ + SO₄²⁻ → BaSO₄(s)","White precipitate.",null,[["What is seen when Ba²⁺(aq) is added to a sulfate solution?",["A white precipitate","A cream precipitate","Effervescence","A blue solution"],""]]],
+["Inorganic","Test for carbonate ions","Dilute acid (e.g. HNO₃), bubble gas through limewater","Acid–carbonate reaction","","CO₃²⁻ + 2H⁺ → CO₂ + H₂O","Effervescence; limewater turns milky (cloudy).",null],
+["Inorganic","Test for ammonium ions","NaOH(aq), warm; test gas with damp red litmus","Acid–base","","NH₄⁺ + OH⁻ → NH₃ + H₂O","Damp red litmus turns blue.",null,[["How is NH₄⁺ detected?",["Warm with NaOH(aq); the gas turns damp red litmus blue","Add AgNO₃; a white precipitate forms","Add Ba²⁺; a white precipitate forms","Add HCl; effervescence"],""]]],
+["Inorganic","Haber process","Iron catalyst, 400–450 °C, 200 atm","Reversible (exothermic forward reaction)","","N₂ + 3H₂ ⇌ 2NH₃ ; ΔH = −92 kJ mol⁻¹","Compromise temperature: a lower T gives a higher yield but too slow a rate.",["Nickel catalyst, 150 °C, 1 atm","V₂O₅ catalyst, 450 °C, 2 atm","Platinum catalyst, 25 °C, 200 atm"]],
+["Inorganic","[Cu(H₂O)₆]²⁺ + excess NH₃","Excess NH₃(aq)","Ligand substitution","","[Cu(H₂O)₆]²⁺ + 4NH₃ → [Cu(NH₃)₄(H₂O)₂]²⁺ + 4H₂O","Pale blue solution → pale blue precipitate → deep blue solution.",null],
+["Inorganic","[Cu(H₂O)₆]²⁺ + conc. HCl","Concentrated HCl","Ligand substitution","","[Cu(H₂O)₆]²⁺ + 4Cl⁻ → [CuCl₄]²⁻ + 6H₂O","Blue → yellow. Octahedral → tetrahedral.",null],
+["Inorganic","[Cr(H₂O)₆]³⁺ + excess NH₃","Excess NH₃(aq)","Ligand substitution","","[Cr(H₂O)₆]³⁺ + 6NH₃ → [Cr(NH₃)₆]³⁺ + 6H₂O","Grey-green precipitate dissolves to give a purple solution.",null],
+["Inorganic","Cr(OH)₃ + excess NaOH","Excess NaOH(aq)","Acid–base (amphoteric hydroxide)","","Cr(OH)₃ + 3OH⁻ → [Cr(OH)₆]³⁻","Grey-green precipitate dissolves to give a dark green solution.",null],
+["Inorganic","Metal ion + NaOH(aq)","NaOH(aq) (a few drops)","Precipitation","","Cu²⁺ + 2OH⁻ → Cu(OH)₂ ; Fe²⁺ + 2OH⁻ → Fe(OH)₂ ; Fe³⁺ + 3OH⁻ → Fe(OH)₃","Cu(OH)₂ pale blue; Fe(OH)₂ green; Fe(OH)₃ orange-brown; Mn(OH)₂ light brown; Cr(OH)₃ grey-green.",null,[["Which ionic equation shows the precipitate formed when NaOH(aq) is added to Fe³⁺(aq)?",["Fe³⁺ + 3OH⁻ → Fe(OH)₃","Fe³⁺ + 2OH⁻ → Fe(OH)₂","Fe²⁺ + 3OH⁻ → Fe(OH)₃","Fe³⁺ + OH⁻ → FeOH²⁺ (solution)"],"Orange-brown precipitate."],["What colour is the precipitate formed when NaOH(aq) is added to Mn²⁺(aq)?",["Light brown (darkens on standing in air)","Pale blue","Grey-green","Orange-brown immediately"],""]]],
+["Inorganic","MnO₄⁻ / Fe²⁺ titration","Acidified with dilute H₂SO₄","Redox","","MnO₄⁻ + 8H⁺ + 5Fe²⁺ → Mn²⁺ + 5Fe³⁺ + 4H₂O","End point: first permanent pale pink.",null,[["What is the half-equation for the reduction of manganate(VII) in acid?",["MnO₄⁻ + 8H⁺ + 5e⁻ → Mn²⁺ + 4H₂O","MnO₄⁻ + 4H⁺ + 3e⁻ → MnO₂ + 2H₂O","MnO₄⁻ + 8H⁺ → Mn²⁺ + 4H₂O + 5e⁻","MnO₄⁻ + 5e⁻ → Mn²⁺ + 4O²⁻"],"Mn goes from +7 to +2: 5 electrons gained."]]],
+["Inorganic","Dichromate reduction","Acidified Cr₂O₇²⁻ with zinc","Redox","","Cr₂O₇²⁻ + 14H⁺ + 3Zn → 2Cr³⁺ + 7H₂O + 3Zn²⁺","Orange → green (Cr³⁺). With excess Zn, further reduction to blue Cr²⁺.",null,[["What is the half-equation for the reduction of dichromate(VI) in acid?",["Cr₂O₇²⁻ + 14H⁺ + 6e⁻ → 2Cr³⁺ + 7H₂O","Cr₂O₇²⁻ + 14H⁺ + 3e⁻ → 2Cr³⁺ + 7H₂O","Cr₂O₇²⁻ + 7H⁺ + 6e⁻ → 2Cr³⁺ + 7OH⁻","Cr₂O₇²⁻ + 14H⁺ → 2Cr³⁺ + 7H₂O + 6e⁻"],"Each Cr goes from +6 to +3: 2 × 3 = 6 electrons."]]],
+["Inorganic","Cr³⁺ → chromate(VI)","H₂O₂ in excess NaOH(aq), warm","Redox (oxidation of Cr³⁺)","","2Cr³⁺ + 3H₂O₂ + 10OH⁻ → 2CrO₄²⁻ + 8H₂O","Green → yellow.",null],
+["Inorganic","Cu²⁺ + iodide","KI(aq)","Redox","","2Cu²⁺ + 4I⁻ → 2CuI + I₂","White precipitate (CuI) in a brown solution (I₂). Titrate the I₂ with thiosulfate.",null,[["What is seen when KI(aq) is added to Cu²⁺(aq)?",["A white precipitate in a brown solution","A blue precipitate","A yellow precipitate in a colourless solution","A deep blue solution"],""]]],
+["Inorganic","Iodine + thiosulfate","Na₂S₂O₃(aq), starch near the end point","Redox","","I₂ + 2S₂O₃²⁻ → 2I⁻ + S₄O₆²⁻","Blue-black → colourless at the end point.",null],
+["Inorganic","Fe²⁺ + H₂O₂","Acidified H₂O₂","Redox","","2Fe²⁺ + H₂O₂ + 2H⁺ → 2Fe³⁺ + 2H₂O","Pale green → yellow/orange.",null]
+];
+const RX_POOL = ["Radical substitution","Electrophilic addition","Nucleophilic substitution","Nucleophilic addition","Electrophilic substitution","Elimination","Oxidation","Reduction","Hydrolysis","Esterification","Addition polymerisation","Condensation polymerisation","Neutralisation"];
+RX.forEach(([g, name, rc, type, t, eq, tip, wrong, extra]) => {
+  const ex = `Equation: ${eq}. Type: ${type}.` + (tip ? ` ${tip}` : "");
+  if (wrong) MCQ.push(["Q", `Which reagents and conditions are needed for: ${name}?`, [rc, ...wrong], ex, "Give both the reagent and its conditions, e.g. 'NaOH(aq), heat under reflux'. 'Acid' or 'heat' alone rarely scores."]);
+  if (t) {
+    const lt = type.toLowerCase();
+    const d = shuffle(RX_POOL.filter(p => p !== t && !lt.includes(p.toLowerCase()))).slice(0, 3);
+    MCQ.push(["Q", `What type of reaction is: ${name} (${rc})?`, [t, ...d], ex, "Be precise: 'electrophilic addition', not just 'addition'."]);
+  }
+  (extra || []).forEach(([q, o, e]) => MCQ.push(["Q", q, o, (e ? e + " " : "") + `Equation: ${eq}.`, tip]));
+});
+
 const TOPIC_KEYS = Object.keys(T);
 const QUESTIONS = MCQ.map(([t, q, opts, ex, ms], id) => ({ id, topic: T[t], text: q, options: opts, answer: opts[0], explain: ex, ms }));
 const DEFINITIONS = DEFS.map(([t, term, d, checks], id) => ({ id, topic: T[t], term, def: d, checks }));
@@ -670,7 +773,7 @@ const SUBS = { "₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆"
 function norm(s) { return String(s).toLowerCase().replace(/[₀-₉⁺⁻−–—‐]/g, c => SUBS[c]).replace(/-/g, " ").replace(/\s+/g, " ").trim(); }
 
 let mode = store.get("chemq-mode", "quiz");
-if (!["quiz", "defs", "gloss"].includes(mode)) mode = "quiz";
+if (!["quiz", "defs", "gloss", "rx"].includes(mode)) mode = "quiz";
 let selected = new Set(store.get("chemq-topics", TOPICS).filter(t => TOPICS.includes(t)));
 if (!selected.size) selected = new Set(TOPICS);
 let length = store.get("chemq-length", 20);
@@ -685,7 +788,8 @@ function renderSetup() {
   $("modeInfo").textContent = {
     quiz: "Pick the right answer from four options. After each one you see the explanation and the mark-scheme wording.",
     defs: "You get a term. Write the definition, then check it against the marking points examiners look for.",
-    gloss: "Every definition you need, with the marking points highlighted."
+    gloss: "Every definition you need, with the marking points highlighted.",
+    rx: "Every reaction you need: reagents, conditions, type and equation. Test yourself on them with the Reactions & conditions module in Multiple choice."
   }[mode];
   const source = mode === "quiz" ? QUESTIONS : DEFINITIONS;
   $("topicChips").innerHTML = TOPICS.map(t => {
@@ -694,12 +798,15 @@ function renderSetup() {
     return `<button type="button" class="chip" data-topic="${esc(t)}" aria-pressed="${selected.has(t)}">${esc(t)} <span class="n">${n}</span></button>`;
   }).join("");
   $("toggleAll").textContent = selected.size === TOPICS.length ? "Clear all" : "Select all";
-  const isGloss = mode === "gloss";
-  $("lengthPanel").hidden = isGloss;
-  $("startRow").hidden = isGloss;
-  $("bestInfo").hidden = isGloss;
+  const isGloss = mode === "gloss", isRx = mode === "rx";
+  $("topicPanel").hidden = isRx;
+  $("lengthPanel").hidden = isGloss || isRx;
+  $("startRow").hidden = isGloss || isRx;
+  $("bestInfo").hidden = isGloss || isRx;
   $("glossary").hidden = !isGloss;
+  $("reactions").hidden = !isRx;
   if (isGloss) { renderGlossary(); return; }
+  if (isRx) { renderReactions(); return; }
   $("lengthChips").innerHTML = LENGTHS.map(l =>
     `<button type="button" class="chip" data-len="${l}" aria-pressed="${l === length}">${l === "All" ? "All available" : l}</button>`).join("");
   const p = pool().length;
@@ -742,6 +849,25 @@ $("toggleAll").addEventListener("click", () => {
   store.set("chemq-topics", [...selected]); renderSetup();
 });
 $("glossSearch").addEventListener("input", renderGlossary);
+
+const RX_GROUPS = [...new Set(RX.map(r => r[0]))];
+let rxGroup = "All";
+function renderReactions() {
+  $("rxGroups").innerHTML = ["All", ...RX_GROUPS].map(g =>
+    `<button type="button" class="chip" data-g="${esc(g)}" aria-pressed="${g === rxGroup}">${esc(g)}</button>`).join("");
+  const q = norm($("rxSearch").value || "");
+  const items = RX.filter(r => (rxGroup === "All" || r[0] === rxGroup) && (!q || norm(r.slice(0, 7).join(" ")).includes(q)));
+  $("rxList").innerHTML = items.length ? items.map(([g, name, rc, type, t, eq, tip]) => `
+    <div class="item">
+      <span class="label">${esc(g)} · ${esc(type)}</span>
+      <span class="gloss-term">${esc(name)}</span>
+      <span><b>Reagents &amp; conditions:</b> ${esc(rc)}</span>
+      <span style="font-family:var(--font-mono);font-size:.88rem;overflow-wrap:anywhere">${esc(eq)}</span>
+      ${tip ? `<span class="muted">${esc(tip)}</span>` : ""}
+    </div>`).join("") : `<p class="muted">No reactions match.</p>`;
+}
+$("rxGroups").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (b) { rxGroup = b.dataset.g; renderReactions(); } });
+$("rxSearch").addEventListener("input", renderReactions);
 
 function show(view) { ["setup", "quiz", "defs", "results"].forEach(v => $(v).hidden = v !== view); window.scrollTo(0, 0); }
 
