@@ -1929,7 +1929,7 @@ function kwPlay(el, ans, s, daily) {
   KW = { el, ans: ans[0], clue: ans[1], s, daily, cur: "", hard: store.get("chemq-kwhard", false), anim: -1 };
   el.innerHTML = `<p class="hint">Guess the ${daily ? "daily" : "practice"} Chemistry word in 6 tries. It has <b>${ans[0].length} letters</b>. Type any letters you like, and pick a word length if you want. 🟢 right spot · 🟡 in the word, wrong spot · ⚪ not in the word.</p>
     <div class="topbar"><span class="pill">${daily ? "Daily #" + (kwIdx() + 1) : "Practice"}</span><select id="kwLen" aria-label="Word length"><option value="any">Any length</option>${KW_LENS.map(n => `<option value="${n}" ${String(kwLen()) === String(n) ? "selected" : ""}>${n} letters (${KW_A.filter(a => a[0].length === n).length})</option>`).join("")}</select><label class="hint"><input type="checkbox" id="kwHard" ${KW.hard ? "checked" : ""} ${s.g.length && !s.done ? "disabled" : ""}> Hard mode</label><button type="button" class="linkbtn" id="kwClue">💡 Clue</button></div>
-    <p class="hint" id="kwClueT" ${s.hint || s.done ? "" : "hidden"}>💡 ${esc(ans[1])}</p>
+    <p class="hint" id="kwClueT" ${s.hint || s.done ? "" : "hidden"}>💡 ${esc(ans[1])}</p><div class="kw-hints" id="kwH"></div>
     <div class="kw-board${ans[0].length > 9 ? " long" : ""}" id="kwB" style="--n:${ans[0].length}"></div><p class="kw-msg" id="kwMsg"></p><div class="kw-keys" id="kwK"></div><div id="kwEnd"></div>`;
   el.querySelector("#kwLen").onchange = e => { store.set("chemq-kwlen", e.target.value); e.target.blur(); if (KW.daily) tWord(el); else kwPlay(el, pick(kwPool()), { g: [], done: false, won: false, hint: false }, false); };
   el.querySelector("#kwHard").onchange = e => { KW.hard = e.target.checked; store.set("chemq-kwhard", KW.hard); e.target.blur(); };
@@ -1942,6 +1942,35 @@ function kwPlay(el, ans, s, daily) {
     if (k) { if (k === "↵" && e.target.closest && e.target.closest("button") && !e.target.closest("#kwK")) return; e.preventDefault(); kwKey(k); } }); }
   kwDraw();
 }
+
+const kwTokens = () => store.get("chemq-kwtok", 5);
+function kwTok(d) { store.set("chemq-kwtok", Math.max(0, kwTokens() + d)); }
+const kwUsed = s => (s.first ? 1 : 0) + (s.vow ? 1 : 0) + (s.elim ? 1 : 0) + (s.rev || []).length;
+const KW_HINTS = [["first", "🔤 First letter", 1], ["vow", "🔢 Vowel count", 1], ["elim", "🚫 Remove 5 wrong letters", 1], ["rev", "🎯 Reveal a letter", 2]];
+function kwHints() {
+  const g = KW, s = g.s, a = g.ans, box = g.el.querySelector("#kwH"); if (!box) return;
+  const tok = kwTokens();
+  const green = new Set(); s.g.forEach(w => kwScore(w, a).forEach((v, i) => { if (v === 2) green.add(i); }));
+  const shown = i => (s.rev || []).includes(i) || (s.first && i === 0);
+  const revLeft = [...a].map((c, i) => i).filter(i => !shown(i) && !green.has(i));
+  const used = new Set(s.g.join("")), elimPool = [..."abcdefghijklmnopqrstuvwxyz"].filter(x => !a.includes(x) && !used.has(x));
+  const can = k => !s.done && (k === "rev" ? revLeft.length > 1 : k === "elim" ? !s.elim && elimPool.length > 0 : k === "first" ? !s.first && !green.has(0) : !s[k]);
+  const info = [];
+  if (s.first || (s.rev || []).length) info.push(`Known letters: <b style="font-family:var(--font-mono);letter-spacing:3px">${[...a].map((c, i) => shown(i) ? c.toUpperCase() : "_").join("")}</b>`);
+  if (s.vow) info.push(`Vowels (a, e, i, o, u): <b>${[...a].filter(c => "aeiou".includes(c)).length}</b>`);
+  if (s.elim) info.push(`Not in the word: <b>${s.elim.join(" ").toUpperCase()}</b>`);
+  box.innerHTML = `<div class="topbar"><span class="pill">🪙 ${tok} token${tok === 1 ? "" : "s"}</span><span class="hint">Win a daily game for 2 (practice 1), plus 1 if you solve it in 3 guesses or fewer.</span></div>
+    ${s.done ? "" : `<div class="row" style="flex-wrap:wrap;gap:6px">${KW_HINTS.map(([k, l, c]) => `<button type="button" class="btn small" data-h="${k}" ${can(k) && tok >= c ? "" : "disabled"}>${l} · ${c}🪙</button>`).join("")}</div>`}
+    ${info.length ? `<p class="hint">${info.join("<br>")}</p>` : ""}`;
+  box.onclick = e => {
+    const b = e.target.closest("[data-h]"); if (!b || b.disabled) return;
+    const k = b.dataset.h, c = KW_HINTS.find(h => h[0] === k)[2]; if (kwTokens() < c) return;
+    if (k === "rev") s.rev = (s.rev || []).concat(pick(revLeft));
+    else if (k === "elim") s.elim = shuffle(elimPool).slice(0, 5);
+    else s[k] = true;
+    kwTok(-c); kwSave(); b.blur(); kwDraw();
+  };
+}
 function kwSave() { if (KW.daily) store.set(KW_KEY, KW.s); }
 function kwDraw() {
   const g = KW, rows = [];
@@ -1951,8 +1980,9 @@ function kwDraw() {
   }
   g.el.querySelector("#kwB").innerHTML = rows.join("");
   const ks = {}; g.s.g.forEach(w => kwScore(w, g.ans).forEach((v, i) => { ks[w[i]] = Math.max(ks[w[i]] ?? -1, v); }));
+  (g.s.elim || []).forEach(c => { if (!(c in ks)) ks[c] = 0; });
   g.el.querySelector("#kwK").innerHTML = ["qwertyuiop", "asdfghjkl", "↵zxcvbnm⌫"].map(r => `<div class="kw-kr">${[...r].map(k => `<button type="button" data-k="${k}" tabindex="-1" class="${k === "↵" || k === "⌫" ? "w" : ""}${k in ks ? " s" + ks[k] : ""}" aria-label="${k === "↵" ? "Enter" : k === "⌫" ? "Delete" : k}">${k === "↵" ? "Enter" : k}</button>`).join("")}</div>`).join("");
-  g.anim = -1;
+  g.anim = -1; kwHints();
   if (g.s.done) kwEnd();
 }
 function kwMsg(t, shake) {
@@ -1970,7 +2000,7 @@ function kwKey(k) {
         if (sc[i] === 1 && [...w].filter((c, j) => c === w[i] && sc[j]).length > [...g.cur].filter(c => c === w[i]).length) return kwMsg(`Guess must contain ${w[i].toUpperCase()}`, true);
       } }
     g.s.g.push(g.cur); g.anim = g.s.g.length - 1; const won = g.cur === g.ans; g.cur = "";
-    if (won || g.s.g.length === 6) { g.s.done = true; g.s.won = won; g.s.hard = g.hard; if (g.daily) kwStats(won, g.s.g.length); }
+    if (won || g.s.g.length === 6) { g.s.done = true; g.s.won = won; g.s.hard = g.hard; if (g.daily) kwStats(won, g.s.g.length); if (won) { g.s.earned = (g.daily ? 2 : 1) + (g.s.g.length <= 3 ? 1 : 0); kwTok(g.s.earned); } }
     kwSave(); if (g.s.done) document.activeElement?.blur?.();
   } else if (g.cur.length < g.ans.length) g.cur += k;
   kwDraw();
@@ -1984,9 +2014,9 @@ function kwEnd() {
   const g = KW, n = g.s.g.length, st = store.get("chemq-kwstats", { played: 0, wins: 0, streak: 0, best: 0, dist: [0, 0, 0, 0, 0, 0] });
   g.el.querySelector("#kwMsg").textContent = g.s.won ? ["Genius!", "Brilliant!", "Great!", "Nice one!", "Good!", "Phew!"][n - 1] : "The word was " + g.ans.toUpperCase();
   g.el.querySelector("#kwClueT").hidden = false;
-  const share = `Keyword · Chemistry${g.daily ? " #" + (kwIdx() + 1) : " practice"} ${g.s.won ? n : "X"}/6${g.s.hard ? "*" : ""}${g.s.hint ? " 💡" : ""}\n` + g.s.g.map(w => kwScore(w, g.ans).map(v => ["⚪", "🟡", "🟢"][v]).join("")).join("\n");
+  const share = `Keyword · Chemistry${g.daily ? " #" + (kwIdx() + 1) : " practice"} ${g.s.won ? n : "X"}/6${g.s.hard ? "*" : ""}${kwUsed(g.s) + (g.s.hint ? 1 : 0) ? " 💡×" + (kwUsed(g.s) + (g.s.hint ? 1 : 0)) : ""}\n` + g.s.g.map(w => kwScore(w, g.ans).map(v => ["⚪", "🟡", "🟢"][v]).join("")).join("\n");
   const mx = Math.max(1, ...st.dist);
-  g.el.querySelector("#kwEnd").innerHTML = `<div class="panel" style="margin-top:12px"><div class="feedback ${g.s.won ? "good" : "bad"}"><strong>${esc(g.ans.toUpperCase())}</strong><span>${esc(g.clue)}</span></div>
+  g.el.querySelector("#kwEnd").innerHTML = `<div class="panel" style="margin-top:12px"><div class="feedback ${g.s.won ? "good" : "bad"}"><strong>${esc(g.ans.toUpperCase())}</strong><span>${esc(g.clue)}</span>${g.s.earned ? `<span>🪙 +${g.s.earned} token${g.s.earned === 1 ? "" : "s"} earned${g.s.g.length <= 3 ? " (includes a bonus for solving in 3 or fewer)" : ""}</span>` : ""}</div>
     ${g.daily ? `<div class="kw-stats"><span><b>${st.played}</b>Played</span><span><b>${st.played ? Math.round(st.wins / st.played * 100) : 0}</b>Win %</span><span><b>${st.streak}</b>Streak</span><span><b>${st.best}</b>Best</span></div>
     <div>${st.dist.map((v, i) => `<div class="kw-bar"><span>${i + 1}</span><i class="${g.s.won && n === i + 1 ? "on" : ""}" style="width:${Math.max(8, v / mx * 100)}%">${v}</i></div>`).join("")}</div>
     <p class="hint" style="text-align:center">Next word in <b id="kwCd"></b></p>` : ""}
