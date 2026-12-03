@@ -350,6 +350,7 @@ a.spec-link { font-size: inherit; font-weight: inherit; }
       </div>
       <div class="look-sec"><span class="label">Font</span><div class="look-row" id="lkFont"></div></div>
       <div class="look-sec"><span class="label">Text size</span><div class="chips" id="lkSize"></div></div>
+      <div class="look-sec" id="deskSec" hidden><span class="label">Desktop app</span><p class="hint" id="deskNote">Install this as an app on your computer, with its own window and icon.</p><div class="row"><button type="button" class="btn small" id="deskBtn">Install as desktop app</button></div></div>
       <div class="look-sec"><p class="hint" id="syncNote">Your progress is saved on this device.</p><button type="button" class="linkbtn" id="lkReset">Reset everything to default</button></div>
     </div>
     <div class="panel exam-card" id="examCard" hidden>
@@ -2408,4 +2409,31 @@ $("retryBtn").addEventListener("click", () => {
 $("newBtn").addEventListener("click", () => { mode = state.kind; show("setup"); renderSetup(); });
 
 renderSetup();
+</script>
+<script>
+/* ---------- Desktop app (Claude desktop app) ---------- */
+(async () => {
+  if (!window.claude || typeof window.claude.use !== "function") return;
+  const desktop = await claude.use("desktop");
+  if (!desktop) return;
+  if (desktop.app) {
+    const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d");
+    const css = getComputedStyle(document.documentElement), col = v => css.getPropertyValue(v).trim() || "#2f4fd1";
+    const gr = g.createLinearGradient(0, 0, 256, 256); gr.addColorStop(0, col("--g1")); gr.addColorStop(.55, col("--g2")); gr.addColorStop(1, col("--g3"));
+    g.fillStyle = gr; g.beginPath(); g.roundRect(8, 8, 240, 240, 56); g.fill();
+    g.font = "150px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("⚗️", 128, 140);
+    desktop.app.dock.setIcon(c.toDataURL("image/png")).catch(() => {});
+    const badge = () => { const n = document.querySelector("#tDue .t-big"); if (n && desktop.app.dock.setBadge) desktop.app.dock.setBadge(/^\d+$/.test(n.textContent) && n.textContent !== "0" ? n.textContent : "").catch(() => {}); };
+    setTimeout(badge, 3000); setInterval(badge, 60000);
+    return;
+  }
+  const sec = document.getElementById("deskSec"), btn = document.getElementById("deskBtn"), note = document.getElementById("deskNote");
+  const show = st => {
+    if (st === "available") { sec.hidden = false; btn.textContent = "Install as desktop app"; btn.dataset.act = "request"; }
+    else if (st === "installed") { sec.hidden = false; note.textContent = "Installed on this computer."; if (desktop.install.open) { btn.hidden = false; btn.textContent = "Open the app"; btn.dataset.act = "open"; } else btn.hidden = true; }
+    else if (st === "failed") note.textContent = "The install didn't work. Try again from the artifact's menu in the Claude desktop app.";
+  };
+  btn.addEventListener("click", () => { desktop.install[btn.dataset.act]().then(show, () => {}); });
+  show(await desktop.install.state().catch(() => "unavailable"));
+})();
 </script>
