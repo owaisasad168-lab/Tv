@@ -403,7 +403,13 @@ body { background:
     <div id="reactions" hidden style="display:grid;gap:14px">
       <input type="search" id="rxSearch" placeholder="Search reactions, e.g. NaBH4, nitrile, reflux" aria-label="Search reactions">
       <div class="chips" id="rxGroups"></div>
-      <div class="panel"><div class="list" id="rxList"></div></div>
+      <div class="row" id="rxView" style="align-items:center">
+        <div class="chips"><button type="button" class="chip" data-v="list">List</button><button type="button" class="chip" data-v="flash">Flashcards</button></div>
+        <button type="button" class="linkbtn" data-act="shuffle">Shuffle</button>
+        <button type="button" class="linkbtn" data-act="reset">Flip all back</button>
+      </div>
+      <div class="panel" id="rxPanel"><div class="list" id="rxList"></div></div>
+      <div class="flash-grid" id="rxFlash" hidden></div>
     </div>
   </section>
 
@@ -1603,11 +1609,39 @@ function renderGlossary() {
 }
 
 let rxGroup = "All";
+let rxFV = store.get("chemq-rxview", "list"); if (!["list", "flash"].includes(rxFV)) rxFV = "list";
+let rxOrder = null;
+$("rxView").addEventListener("click", e => {
+  const v = e.target.closest("[data-v]"), a = e.target.closest("[data-act]");
+  if (v) { rxFV = v.dataset.v; store.set("chemq-rxview", rxFV); renderReactions(); return; }
+  if (a && a.dataset.act === "shuffle") { rxOrder = new Map(shuffle(RX.map((_, i) => i)).map((x, i) => [x, i])); renderReactions(); return; }
+  if (a && a.dataset.act === "reset") $("rxFlash").querySelectorAll(".flash.flipped").forEach(c => { c.classList.remove("flipped"); c.setAttribute("aria-pressed", "false"); });
+});
+$("rxFlash").addEventListener("click", e => { const c = e.target.closest(".flash"); if (c) flipCard(c); });
+$("rxFlash").addEventListener("keydown", e => {
+  const c = e.target.closest(".flash"); if (!c || e.target !== c) return;
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flipCard(c); }
+});
 function renderReactions() {
   $("rxGroups").innerHTML = ["All", ...RX_GROUPS].map(g =>
     `<button type="button" class="chip" data-g="${esc(g)}" aria-pressed="${g === rxGroup}">${esc(g)}</button>`).join("");
   const q = norm($("rxSearch").value || "");
   const items = RX.filter(r => (rxGroup === "All" || r[0] === rxGroup) && (!q || norm(r.slice(0, 7).join(" ")).includes(q)));
+  {
+    const flash = rxFV === "flash";
+    [...$("rxView").querySelectorAll("[data-v]")].forEach(b => b.setAttribute("aria-pressed", b.dataset.v === rxFV));
+    $("rxView").querySelectorAll("[data-act]").forEach(b => { b.hidden = !flash; });
+    $("rxPanel").hidden = flash; $("rxFlash").hidden = !flash;
+    if (flash) {
+      let list = items;
+      if (rxOrder) list = items.slice().sort((a, b) => rxOrder.get(RX.indexOf(a)) - rxOrder.get(RX.indexOf(b)));
+      $("rxFlash").innerHTML = list.length ? list.map(it => `
+        <div class="flash" role="button" tabindex="0" aria-pressed="false" aria-label="Flashcard: ${esc(it[1])}. Tap to flip.">
+          <div class="fc-inner"><div class="fc-face fc-front">${`<span class="label">${esc(it[0])} · ${esc(it[3])}</span><span class="fc-term">${esc(it[1])}</span><span class="hint">Tap to see reagents, conditions and equation</span>`}</div><div class="fc-face fc-back">${`<span class="label">${esc(it[1])}</span><span><b>Reagents &amp; conditions:</b> ${esc(it[2])}</span><span style="font-family:var(--font-mono);font-size:.88rem;overflow-wrap:anywhere">${esc(it[5])}</span>${it[6] ? `<span class="muted">${esc(it[6])}</span>` : ""}`}</div></div>
+        </div>`).join("") : `<p class="muted">No reactions match.</p>`;
+      return;
+    }
+  }
   $("rxList").innerHTML = items.length ? items.map(([g, name, rc, type, t, eq, tip]) => `
     <div class="item">
       <span class="label">${esc(g)} · ${esc(type)}</span>

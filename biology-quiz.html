@@ -403,7 +403,13 @@ body { background:
     <div id="processes" hidden style="display:grid;gap:14px">
       <input type="search" id="procSearch" placeholder="Search processes, e.g. synapse, Calvin, PCR" aria-label="Search processes">
       <div class="chips" id="procMods"></div>
-      <div class="panel"><div class="list" id="procList"></div></div>
+      <div class="row" id="procView" style="align-items:center">
+        <div class="chips"><button type="button" class="chip" data-v="list">List</button><button type="button" class="chip" data-v="flash">Flashcards</button></div>
+        <button type="button" class="linkbtn" data-act="shuffle">Shuffle</button>
+        <button type="button" class="linkbtn" data-act="reset">Flip all back</button>
+      </div>
+      <div class="panel" id="procPanel"><div class="list" id="procList"></div></div>
+      <div class="flash-grid" id="procFlash" hidden></div>
     </div>
   </section>
 
@@ -1720,11 +1726,39 @@ function renderGlossary() {
 }
 
 let procMod = "All";
+let procFV = store.get("bioa-procview", "list"); if (!["list", "flash"].includes(procFV)) procFV = "list";
+let procOrder = null;
+$("procView").addEventListener("click", e => {
+  const v = e.target.closest("[data-v]"), a = e.target.closest("[data-act]");
+  if (v) { procFV = v.dataset.v; store.set("bioa-procview", procFV); renderProcesses(); return; }
+  if (a && a.dataset.act === "shuffle") { procOrder = new Map(shuffle(PROCS.map((_, i) => i)).map((x, i) => [x, i])); renderProcesses(); return; }
+  if (a && a.dataset.act === "reset") $("procFlash").querySelectorAll(".flash.flipped").forEach(c => { c.classList.remove("flipped"); c.setAttribute("aria-pressed", "false"); });
+});
+$("procFlash").addEventListener("click", e => { const c = e.target.closest(".flash"); if (c) flipCard(c); });
+$("procFlash").addEventListener("keydown", e => {
+  const c = e.target.closest(".flash"); if (!c || e.target !== c) return;
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flipCard(c); }
+});
 function renderProcesses() {
   $("procMods").innerHTML = ["All", ...MOD_KEYS.filter(m => PROCS.some(p => p[0][0] === m))].map(m =>
     `<button type="button" class="chip" data-pm="${m}" aria-pressed="${m === procMod}">${m === "All" ? "All" : esc(MODULES[m])}</button>`).join("");
   const q = norm($("procSearch").value || "");
   const items = PROCS.filter(p => (procMod === "All" || p[0][0] === procMod) && (!q || norm(p[1] + " " + p[2].join(" ")).includes(q)));
+  {
+    const flash = procFV === "flash";
+    [...$("procView").querySelectorAll("[data-v]")].forEach(b => b.setAttribute("aria-pressed", b.dataset.v === procFV));
+    $("procView").querySelectorAll("[data-act]").forEach(b => { b.hidden = !flash; });
+    $("procPanel").hidden = flash; $("procFlash").hidden = !flash;
+    if (flash) {
+      let list = items;
+      if (procOrder) list = items.slice().sort((a, b) => procOrder.get(PROCS.indexOf(a)) - procOrder.get(PROCS.indexOf(b)));
+      $("procFlash").innerHTML = list.length ? list.map(it => `
+        <div class="flash" role="button" tabindex="0" aria-pressed="false" aria-label="Flashcard: ${esc(it[1])}. Tap to flip.">
+          <div class="fc-inner"><div class="fc-face fc-front">${`<span class="label">${esc(SUBS[it[0]])}</span><span class="fc-term">${esc(it[1])}</span><span class="hint">Tap to see the steps</span>`}</div><div class="fc-face fc-back">${`<span class="label">${esc(it[1])}</span><ol class="steps">${it[2].map(s => `<li>${esc(s)}</li>`).join("")}</ol>${it[3] ? `<span class="muted">${esc(it[3])}</span>` : ""}`}</div></div>
+        </div>`).join("") : `<p class="muted">No processs match.</p>`;
+      return;
+    }
+  }
   $("procList").innerHTML = items.length ? items.map(([sub, name, steps, tip]) => `
     <div class="item">
       <span class="label">${esc(SUBS[sub])}</span>
