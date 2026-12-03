@@ -181,6 +181,10 @@ details.topics[open] > summary .edit::after { content: " ▲"; } details.topics:
 .timer { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom)); right: 16px; z-index: 50; font: 600 .95rem var(--font-mono); padding: 8px 14px; border-radius: 999px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0,0,0,.12); cursor: pointer; }
 .timer.warn { color: var(--warn); border-color: var(--warn); } .timer.over { color: var(--bad); border-color: var(--bad); } .timer.paused { opacity: .6; }
 #modeInfo { font-size: .95rem; }
+.subtog { display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 4px 0; cursor: pointer; color: inherit; text-align: left; flex: 1; min-width: 0; }
+.subtog .arrow { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 999px; background: var(--bg); color: var(--accent); font-size: .8rem; transition: transform .15s; flex: 0 0 auto; }
+.subtog[aria-expanded="true"] .arrow { transform: rotate(90deg); }
+.subtog .subcount { font: 500 .75rem var(--font-mono); color: var(--muted); margin-left: auto; padding-right: 10px; }
 </style>
 
 <button class="timer" id="timer" type="button" hidden aria-live="off"></button>
@@ -1289,15 +1293,20 @@ function renderSetup() {
   renderProgress();
 }
 
+let openSubs = new Set(store.get("bioa-opensubs", []));
 function renderSubs() {
   const src = source();
   const active = MOD_KEYS.filter(m => mods.has(m));
   if (!active.length) { $("subList").innerHTML = `<p class="muted">Select a module to see its subtopics.</p>`; return; }
   $("subList").innerHTML = active.map(m => `
     <div class="subgroup">
-      <div class="topbar"><span class="label">${esc(MODULES[m])}</span>
+      <div class="topbar">
+        <button class="subtog" type="button" data-tog="${m}" aria-expanded="${openSubs.has(m)}">
+          <span class="arrow" aria-hidden="true">▸</span><span class="label">${esc(MODULES[m])}</span>
+          <span class="subcount">${subsOf(m).filter(s => !off.has(s) && src.some(q => q.sub === s)).length}/${subsOf(m).filter(s => src.some(q => q.sub === s)).length}</span>
+        </button>
         <button class="linkbtn" type="button" data-only="${m}">${subsOf(m).every(s => !off.has(s)) ? "Clear" : "All"}</button></div>
-      <div class="chips">${subsOf(m).map(s => {
+      <div class="chips" ${openSubs.has(m) ? "" : "hidden"}>${subsOf(m).map(s => {
         const n = src.filter(q => q.sub === s).length;
         if (!n) return "";
         const acc = subAcc(s, src);
@@ -1487,6 +1496,8 @@ $("toggleMods").addEventListener("click", () => {
   saveSel(); renderSetup();
 });
 $("subList").addEventListener("click", e => {
+  const t = e.target.closest("[data-tog]");
+  if (t) { const m = t.dataset.tog; openSubs.has(m) ? openSubs.delete(m) : openSubs.add(m); store.set("bioa-opensubs", [...openSubs]); renderSubs(); return; }
   const s = e.target.closest("[data-sub]");
   if (s) { const k = s.dataset.sub; off.has(k) ? off.delete(k) : off.add(k); saveSel(); renderSetup(); return; }
   const o = e.target.closest("[data-only]");
