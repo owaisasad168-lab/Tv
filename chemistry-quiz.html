@@ -180,6 +180,10 @@ textarea { min-height: 110px; }
       <button class="tab" role="tab" data-mode="rx" type="button">Reactions</button>
     </div>
     <p class="muted" id="modeInfo"></p>
+    <div class="panel" id="dailyPanel">
+      <div class="topbar"><span class="label">Daily questions</span><span class="pill" id="dayStreak"></span></div>
+      <div id="dailyBody" style="display:grid;gap:12px"></div>
+    </div>
 
     <div class="panel" id="modPanel">
       <div class="topbar">
@@ -1089,6 +1093,7 @@ function renderSetup() {
   const isQuizLike = mode === "quiz" || mode === "defs";
   $("modPanel").hidden = mode === "rx";
   $("srcPanel").hidden = mode !== "quiz";
+  $("dailyPanel").hidden = mode !== "quiz";
   $("subPanel").hidden = mode === "rx";
   $("lengthPanel").hidden = !isQuizLike;
   $("startRow").hidden = !isQuizLike;
@@ -1150,7 +1155,91 @@ function weakestSubs() {
     .slice(0, 3);
 }
 
+/* ---------- Daily questions ---------- */
+const DSIZES = [20, 30, 40, 50];
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const today = () => ymd(new Date());
+const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return ymd(d); };
+const QBYKEY = new Map(QUESTIONS.map(q => [keyOf(q), q]));
+let daily = store.get("chemq-daily", null);
+if (!daily || !Array.isArray(daily.keys)) daily = null;
+let dSize = store.get("chemq-dsize", 20); if (!DSIZES.includes(dSize)) dSize = 20;
+function fillDaily(keys, n) {
+  const have = new Set(keys), now = Date.now();
+  const P = QUESTIONS.filter(q => inSel(q) && srcOk(q) && !have.has(keyOf(q)));
+  const due = shuffle(P.filter(q => isDue(q, now))).sort((x, y) => boxOf(statOf(x)) - boxOf(statOf(y)));
+  const red = shuffle(P.filter(q => !isDue(q, now) && level(q) === "red"));
+  const fresh = shuffle(P.filter(q => !statOf(q)));
+  const rest = P.filter(q => statOf(q) && !isDue(q, now) && level(q) !== "red").sort((x, y) => (statOf(x).due || 0) - (statOf(y).due || 0));
+  for (const q of [...due, ...red, ...fresh, ...rest]) {
+    if (keys.length >= n) break;
+    const k = keyOf(q); if (!have.has(k)) { have.add(k); keys.push(k); }
+  }
+  return keys;
+}
+function ensureDaily() {
+  if (daily && daily.date === today()) return;
+  let carry = store.get("chemq-carry", []);
+  if (daily) carry = carry.concat(daily.keys.filter(k => !(k in daily.res)));
+  carry = [...new Set(carry)].filter(k => QBYKEY.has(k)).slice(0, dSize * 2);
+  daily = { date: today(), keys: fillDaily(carry.slice(), Math.max(dSize, carry.length)), res: {}, carried: carry.length };
+  store.set("chemq-carry", []); store.set("chemq-daily", daily);
+}
+function dayStreak() {
+  const s = store.get("chemq-dstreak", { last: null, n: 0 });
+  return s.last === today() || s.last === yesterday() ? s.n : 0;
+}
+function renderDaily() {
+  ensureDaily();
+  const total = daily.keys.length, vals = Object.values(daily.res);
+  const done = vals.length, right = vals.filter(Boolean).length, left = total - done;
+  const s = dayStreak();
+  $("dayStreak").textContent = s ? `🔥 ${s} day streak` : "No streak yet";
+  const finished = left === 0;
+  $("dailyBody").innerHTML = `
+    <div class="progress"><div style="width:${total ? (done / total) * 100 : 0}%"></div></div>
+    <div>${finished ? `<b>Done for today.</b> ${right}/${total} correct.${total - right ? ` The ${total - right} you got wrong will be in tomorrow's set.` : ""}` :
+      `<b>${done} of ${total} done</b>${done ? ` · ${right} correct` : ""}.${daily.carried ? ` Includes ${daily.carried} from yesterday to try again.` : ""}`}</div>
+    <div class="chips">${DSIZES.map(n => `<button type="button" class="chip" data-dsize="${n}" aria-pressed="${n === dSize}">${n} a day</button>`).join("")}</div>
+    <div class="row">
+      <button class="btn" type="button" id="dayStart" ${finished ? "disabled" : ""}>${finished ? "Come back tomorrow" : done ? `Continue (${left} left)` : "Start today's questions"}</button>
+      ${done ? "" : `<button class="btn secondary" type="button" id="dayRebuild">Rebuild from my topics</button>`}
+    </div>
+    <span class="muted" style="font-size:.88rem">Built from the modules, subtopics and question source you select below. It mixes questions you got wrong yesterday, then ones due for review, then new ones. A new set is made each day.</span>`;
+}
+$("dailyBody").addEventListener("click", e => {
+  const sz = e.target.closest("[data-dsize]");
+  if (sz) {
+    dSize = Number(sz.dataset.dsize); store.set("chemq-dsize", dSize);
+    ensureDaily();
+    if (daily.keys.length < dSize) { fillDaily(daily.keys, dSize); store.set("chemq-daily", daily); }
+    renderDaily(); return;
+  }
+  if (e.target.closest("#dayRebuild")) {
+    daily.keys = fillDaily(daily.keys.slice(0, daily.carried || 0), Math.max(dSize, daily.carried || 0));
+    store.set("chemq-daily", daily); renderDaily(); return;
+  }
+  if (e.target.closest("#dayStart")) {
+    ensureDaily();
+    const list = daily.keys.filter(k => !(k in daily.res)).map(k => QBYKEY.get(k)).filter(Boolean);
+    if (!list.length) return;
+    startQuiz(list); state.weak = true; state.daily = true;
+  }
+});
+function recordDaily(q, right) {
+  if (!state.daily || !daily || daily.date !== today()) return;
+  const k = keyOf(q);
+  if (!(k in daily.res)) { daily.res[k] = right; store.set("chemq-daily", daily); }
+  const c = store.get("chemq-carry", []).filter(x => x !== k);
+  if (!right) c.push(k);
+  store.set("chemq-carry", c);
+  if (Object.keys(daily.res).length >= daily.keys.length) {
+    const s = store.get("chemq-dstreak", { last: null, n: 0 });
+    if (s.last !== today()) { s.n = s.last === yesterday() ? s.n + 1 : 1; s.last = today(); store.set("chemq-dstreak", s); }
+  }
+}
 function renderSR() {
+  if (mode === "quiz") renderDaily();
   const items = pool(), now = Date.now();
   const n = { red: 0, amber: 0, green: 0, new: 0 };
   items.forEach(q => n[level(q)]++);
@@ -1323,6 +1412,7 @@ function choose(k) {
   const st = record(q, right);
   state.answers.push({ q, picked, right });
   if (!right) requeue(q);
+  recordDaily(q, right);
   const weakMsg = !right ? "Saved to your weak spots." :
     (wasWeak && st.streak < 2) ? "Weak spot: get it right once more to clear it." :
     (wasWeak && st.streak >= 2) ? "Weak spot cleared." : "";
@@ -1339,7 +1429,7 @@ function choose(k) {
     (right ? "" : `<span>The answer is: <b>${esc(q.answer)}</b></span>`) +
     (q.explain ? `<span>${esc(q.explain)}</span>` : "") +
     (weakMsg ? `<span class="streak">${weakMsg}</span>` : "") +
-    `<span class="streak">${lvlPill(q)} Next review ${whenText(st.due)}${!right && state.review ? " · it will come back later in this session" : ""}.</span></div>` +
+    `<span class="streak">${lvlPill(q)} Next review ${whenText(st.due)}${!right && state.review ? " · it will come back later in this session" : ""}${!right && state.daily ? " · it will be in tomorrow's daily set" : ""}.</span></div>` +
     (q.ms ? `<div class="ms"><span class="label">Mark scheme wording</span><span>${esc(q.ms)}</span></div>` : "");
   fb.hidden = false;
   $("liveScore").textContent = `${state.correct} correct`;
@@ -1486,7 +1576,7 @@ function finish() {
   const total = state.answers.length;
   const pct = total ? Math.round((state.correct / total) * 100) : 0;
   const isQuiz = state.kind === "quiz";
-  $("resLabel").textContent = isQuiz ? "Multiple choice result" : "Definitions result";
+  $("resLabel").textContent = state.daily ? "Daily questions result" : isQuiz ? "Multiple choice result" : "Definitions result";
   $("bigScore").textContent = pct + "%";
   const msg = pct >= 80 ? "Excellent. You know this well." :
               pct >= 60 ? "Good. Tighten up the ones below." :
