@@ -309,6 +309,7 @@ a.spec-link { font-size: inherit; font-weight: inherit; }
 .fontbtn { padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; font-size: 1rem; }
 .fontbtn[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.sync-bar { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 60; display: flex; gap: 12px; align-items: center; background: var(--ink); color: var(--bg); padding: 10px 14px; border-radius: 14px; box-shadow: 0 12px 30px -10px rgba(0,0,0,.5); width: max-content; max-width: calc(100% - 32px); }
 </style>
 
 <div class="timer" id="timer" hidden>
@@ -350,7 +351,7 @@ a.spec-link { font-size: inherit; font-weight: inherit; }
       </div>
       <div class="look-sec"><span class="label">Font</span><div class="look-row" id="lkFont"></div></div>
       <div class="look-sec"><span class="label">Text size</span><div class="chips" id="lkSize"></div></div>
-      <div class="look-sec"><button type="button" class="linkbtn" id="lkReset">Reset everything to default</button></div>
+      <div class="look-sec"><p class="hint" id="syncNote">Your progress is saved on this device.</p><button type="button" class="linkbtn" id="lkReset">Reset everything to default</button></div>
     </div>
     <div class="panel exam-card" id="examCard" hidden>
       <div class="topbar"><span class="label">Exam countdown</span><button class="linkbtn" type="button" id="examClose">Close</button></div>
@@ -570,6 +571,90 @@ a.spec-link { font-size: inherit; font-weight: inherit; }
 </main>
 
 <script>
+/* ---------- Saving: on this device and to your Claude account ---------- */
+const LS = (() => {
+  const P = "bioa-", mem = new Map(); let ok = true;
+  try { localStorage.setItem("__t", "1"); localStorage.removeItem("__t"); } catch { ok = false; }
+  const dirty = new Set(); let timer = null, col = null, busy = false;
+  const note = t => { const n = document.getElementById("syncNote"); if (n) n.textContent = t; };
+  const raw = k => { if (mem.has(k)) return mem.get(k); if (ok) { try { return localStorage.getItem(k); } catch {} } return null; };
+  const put = (k, v) => { mem.set(k, v); if (ok) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { if (!col) throw e; } } };
+  const synced = k => k.startsWith(P) && !k.startsWith(P + "sync-");
+  function queue(k) { if (!synced(k)) return; dirty.add(k); put(P + "sync-dirty", "1"); clearTimeout(timer); timer = setTimeout(flush, 1500); }
+  async function flush() {
+    if (!col || busy || !dirty.size) return; busy = true;
+    try {
+      while (dirty.size) {
+        const k = dirty.values().next().value; dirty.delete(k);
+        const v = raw(k), t = Date.now();
+        if (v === null) await col.doc(k).delete();
+        else if (v.length > 250000) { note("Some items (big pictures) are too large to back up, so they're saved on this device only."); continue; }
+        else await col.doc(k).set({ v, t });
+        put(P + "sync-t", String(t));
+      }
+      put(P + "sync-dirty", null); note("✓ Your progress is saved to your Claude account.");
+    } catch (e) { note("Couldn't reach your account just now. Progress is still saved on this device and will sync later."); }
+    busy = false; if (dirty.size) { clearTimeout(timer); timer = setTimeout(flush, 5000); }
+  }
+  function localKeys() {
+    const ks = new Set([...mem.keys()].filter(k => mem.get(k) !== null));
+    if (ok) { try { for (let i = 0; i < localStorage.length; i++) ks.add(localStorage.key(i)); } catch {} }
+    return [...ks].filter(k => synced(k) && raw(k) !== null);
+  }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); });
+  return {
+    getItem: raw,
+    setItem(k, v) { put(k, String(v)); queue(k); },
+    removeItem(k) { put(k, null); queue(k); },
+    key: i => localKeys()[i] ?? null,
+    get length() { return localKeys().length; },
+    _attach(c, cloud) {
+      col = c;
+      const localT = Number(raw(P + "sync-t") || 0), isDirty = raw(P + "sync-dirty") === "1";
+      const cloudT = Math.max(0, ...Object.values(cloud).map(x => x.t || 0));
+      if (!isDirty && cloudT > localT) {
+        Object.entries(cloud).forEach(([k, x]) => put(k, x.v)); put(P + "sync-t", String(cloudT));
+        note("✓ Your progress is saved to your Claude account.");
+        return true;
+      }
+      if (isDirty || localT > cloudT || (!cloudT && localKeys().length)) localKeys().forEach(k => dirty.add(k));
+      if (dirty.size) flush(); else note("✓ Your progress is saved to your Claude account.");
+      return false;
+    },
+    _cloudNewer: cloud => !raw(P + "sync-dirty") && Math.max(0, ...Object.values(cloud).map(x => x.t || 0)) > Number(raw(P + "sync-t") || 0)
+  };
+})();
+(function () {
+  let booted = false;
+  function boot() {
+    if (booted) return;
+    if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", boot, { once: true }); return; }
+    booted = true;
+    const s = document.createElement("script"); s.textContent = document.getElementById("appjs").textContent; document.body.appendChild(s);
+  }
+  if (!window.claude || typeof window.claude.use !== "function") { boot(); return; }
+  const wait = setTimeout(boot, 6000);
+  (async () => {
+    try {
+      const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]);
+      const uid = user ? await user.id() : null;
+      if (!db || !uid) throw 0;
+      const col = db.collection("data/users/" + uid), snap = await col.get(), cloud = {};
+      snap.docs.forEach(d => { const x = d.data(); if (x && typeof x.v === "string") cloud[d.id] = x; });
+      if (booted) {
+        if (LS._cloudNewer(cloud)) {
+          const bar = document.createElement("div");
+          bar.className = "sync-bar"; bar.innerHTML = `<span>Saved progress found in your account.</span><button type="button" class="btn small">Load it</button>`;
+          bar.querySelector("button").onclick = () => { LS._attach(col, cloud); location.reload(); };
+          document.body.appendChild(bar);
+        } else LS._attach(col, cloud);
+      } else LS._attach(col, cloud);
+    } catch {}
+    clearTimeout(wait); boot();
+  })();
+})();
+</script>
+<script type="text/plain" id="appjs">
 const MODULES = {
   P: "M1 Practical skills",
   C: "M2 Foundations",
@@ -1326,7 +1411,7 @@ MCQ.push(
 ["G5", "Ecosystems can provide resources in a sustainable way.\n\nWhich option describes the meaning of sustainable in the above sentence?\n\n[June 2025 Paper 2, Q15]", ["Use of a resource in such a way that it will not run out.", "Cost-effective use of a resource by humans.", "Managing a resource so biodiversity is maintained.", "Preventing human access to a resource so that it remains at its current level."], "Answer from the OCR mark scheme.", ""]
 );
 /* ---------- Your own items (stored on this device) ---------- */
-const MINE = (() => { try { const v = JSON.parse(localStorage.getItem("bioa-mine") || "{}"); return { mcq: v.mcq || [], defs: v.defs || [], proc: v.proc || [] }; } catch { return { mcq: [], defs: [], proc: [] }; } })();
+const MINE = (() => { try { const v = JSON.parse(LS.getItem("bioa-mine") || "{}"); return { mcq: v.mcq || [], defs: v.defs || [], proc: v.proc || [] }; } catch { return { mcq: [], defs: [], proc: [] }; } })();
 const IMG = {};
 MINE.mcq.forEach(m => { if (!SUBS[m.sub]) return; const t = m.q + " [Your question]"; MCQ.push([m.sub, t, [m.a, ...m.w], m.ex || "Your own question.", ""]); if (m.img) IMG["q:" + t] = m.img; });
 MINE.defs.forEach(d => { if (!SUBS[d.sub]) return; let def = d.def; const keys = d.keys.filter(Boolean);
@@ -1356,8 +1441,8 @@ const PAPERS = [...new Set(WQ.map(w => w[1]))];
 
 const $ = id => document.getElementById(id);
 const store = {
-  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+  get(k, d) { try { const v = LS.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { LS.setItem(k, JSON.stringify(v)); } catch {} }
 };
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
@@ -1510,7 +1595,7 @@ let look = store.get("bioa-look", {}); if (!look || typeof look !== "object") lo
 const fontLoaded = {};
 function loadFont(k) { const fam = FONTS[k] && FONTS[k][1]; if (!fam || fontLoaded[k]) return; fontLoaded[k] = 1;
   const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=" + fam + "&display=swap"; document.head.appendChild(l); }
-function saveLook() { try { localStorage.setItem("bioa-look", JSON.stringify(look)); } catch { alert("Could not save: storage is full. Try a smaller photo."); } applyLook(); }
+function saveLook() { try { LS.setItem("bioa-look", JSON.stringify(look)); } catch { alert("Could not save: storage is full. Try a smaller photo."); } applyLook(); }
 function applyLook() {
   const r = document.documentElement, st = r.style;
   if (look.mode === "light" || look.mode === "dark") r.dataset.theme = look.mode; else delete r.dataset.theme;
@@ -1642,7 +1727,7 @@ function renderMine() {
     : `<p class="muted">Nothing added yet.</p>`;
 }
 function saveMine() {
-  try { localStorage.setItem("bioa-mine", JSON.stringify(MINE)); return true; }
+  try { LS.setItem("bioa-mine", JSON.stringify(MINE)); return true; }
   catch { alert("Could not save: this device's storage is full. Try a smaller picture or delete some items."); return false; }
 }
 function shrinkImg(file) {
@@ -2180,7 +2265,7 @@ $("weakSubList").addEventListener("click", e => {
 $("resetBtn").addEventListener("click", () => {
   if (!confirm("Clear all your saved progress and weak spots on this device?")) return;
   stats = {}; store.set("bioa-stats", stats);
-  ["quiz", "defs"].forEach(m => { try { localStorage.removeItem("bioa-best-" + m); } catch {} });
+  ["quiz", "defs"].forEach(m => { try { LS.removeItem("bioa-best-" + m); } catch {} });
   renderSetup();
 });
 
