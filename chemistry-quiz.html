@@ -532,7 +532,6 @@ a.spec-link { font-size: inherit; font-weight: inherit; }
       <span class="pill" id="wMarks"></span>
     </div>
     <span class="label" id="wTopic" style="color:var(--accent)"></span>
-    <div class="pp-links" id="wLinks"></div>
     <div id="wQ" class="ppimg"></div>
     <label class="hint" for="wInput">Tap the page to zoom in or out. Write your answer (optional), then compare it with the mark scheme.</label>
     <textarea id="wInput" placeholder="Your answer…"></textarea>
@@ -2201,7 +2200,6 @@ if (ppPaper !== "All" && !PAPERS.includes(ppPaper)) ppPaper = "All";
 const paperNo = lab => lab.match(/Paper (\d)/)[1];
 const ppVisible = () => WRITTEN.filter(w => inSel(w) && (ppPaper === "All" || w.lab === ppPaper || ppPaper === "P" + paperNo(w.lab)))
   .sort((a, b) => paperNo(a.lab) - paperNo(b.lab) || a.id - b.id);
-const pdfLinks = key => `<a href="papers/${key}-qp.pdf" target="_blank" rel="noopener">Question paper ↗</a><a href="papers/${key}-ms.pdf" target="_blank" rel="noopener">Mark scheme ↗</a>`;
 function renderPP() {
   const chip = (v, t) => `<button type="button" class="chip" data-paper="${esc(v)}" aria-pressed="${v === ppPaper}">${esc(t)}</button>`;
   $("ppPapers").innerHTML = `<div class="chips">${chip("All", "All papers")}</div>` + [...new Set(PAPERS.map(paperNo))].sort().map(n =>
@@ -2210,7 +2208,7 @@ function renderPP() {
   const done = items.filter(statOf).length;
   $("ppInfo").textContent = items.length ? `${items.length} question${items.length === 1 ? "" : "s"} · ${done} attempted. Questions are shown as images of the paper; tap one to start.` : "No written questions match. Select more modules, subtopics or papers.";
   $("ppItems").innerHTML = items.map((w, i) => {
-    const head = i === 0 || items[i - 1].key !== w.key ? `<div class="pp-head"><b>${esc(w.lab)}</b>${pdfLinks(w.key)}</div>` : "";
+    const head = i === 0 || items[i - 1].key !== w.key ? `<div class="pp-head"><b>${esc(w.lab)}</b></div>` : "";
     const st = statOf(w);
     const last = st && st.last !== undefined ? `<span class="acc ${st.last / w.marks < 0.6 ? "lo" : st.last / w.marks < 0.8 ? "mid" : "hi"}">${st.last}/${w.marks}</span>` : "";
     return head + `<div class="item pp-item"><div><span class="label">${esc(SUBS[w.sub] || "")}</span><div><b>${esc(w.lab)}, Q${w.n}</b> · ${w.marks} marks ${last}</div></div>
@@ -2243,7 +2241,6 @@ function openWritten(w) {
   $("wCounter").textContent = `${w.lab}, Q${w.n}` + (i >= 0 ? ` · ${i + 1} of ${list.length}` : "");
   $("wMarks").textContent = `${w.marks} marks`;
   $("wTopic").textContent = `${MODULES[w.mod]} · ${SUBS[w.sub]}`;
-  $("wLinks").innerHTML = pdfLinks(w.key);
   $("wInput").value = ""; $("wInput").disabled = false;
   $("wAnswer").hidden = true; $("wRevealRow").hidden = false;
   putImg($("wQ"), w.key, "q" + w.n);
