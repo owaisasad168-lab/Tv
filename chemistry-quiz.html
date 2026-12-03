@@ -150,6 +150,13 @@ textarea { min-height: 110px; }
 .acc.lo { color: var(--bad); }
 .acc.mid { color: var(--warn); }
 .acc.hi { color: var(--good); }
+.lvl { display: inline-block; font-family: var(--font-mono); font-size: .72rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; vertical-align: middle; letter-spacing: 0; text-transform: none; }
+.lvl.red { color: var(--bad); } .lvl.amber { color: var(--warn); } .lvl.green { color: var(--good); } .lvl.new { color: var(--muted, #888); }
+.mbar { display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: var(--bg); }
+.mbar span { display: block; height: 100%; }
+.mkey { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .85rem; }
+.mkey i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.item.l-red { border-left: 4px solid var(--bad); } .item.l-amber { border-left: 4px solid var(--warn); } .item.l-green { border-left: 4px solid var(--good); }
 .chip[aria-pressed="true"] .acc { background: var(--surface); }
 .ws-row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; border-top: 1px solid var(--line); padding-top: 8px; }
 .btn.small { padding: 7px 12px; font-size: .88rem; }
@@ -208,6 +215,7 @@ textarea { min-height: 110px; }
 
     <div class="panel" id="progressPanel">
       <span class="label">Your progress · saved on this device</span>
+      <div id="srBox" style="display:grid;gap:10px"></div>
       <div class="weak-row">
         <div style="display:grid;gap:2px">
           <span class="weak-count" id="weakCount">0</span>
@@ -1019,11 +1027,39 @@ const saveSel = () => { store.set("chemq-mods", [...mods]); store.set("chemq-off
 const keyOf = q => (q.wkey ? "w:" + q.wkey : q.term ? "d:" + q.term : "q:" + q.text);
 const statOf = q => stats[keyOf(q)];
 const isWeak = q => { const s = statOf(q); return !!s && s.miss > 0 && s.streak < 2; };
+/* ---------- Active recall (spaced repetition) ---------- */
+const DAY = 864e5;
+const GAPS = [0, 1, 3, 7, 16, 35];
+const LV = { red: "Needs work", amber: "Getting there", green: "Secure", new: "Not tried" };
+function boxOf(st) { return st.box === undefined ? Math.min(st.streak || 0, 5) : st.box; }
+function level(q) {
+  const st = statOf(q); if (!st) return "new";
+  const b = boxOf(st); return b === 0 ? "red" : b <= 2 ? "amber" : "green";
+}
+function isDue(q, now = Date.now()) {
+  const st = statOf(q); if (!st) return false;
+  return st.due === undefined ? isWeak(q) : st.due <= now;
+}
+function schedule(st, right) {
+  const missFactor = 1 + 0.5 * Math.min(st.miss, 4);
+  const prev = st.box === undefined ? (st.a === 1 ? 0 : Math.max(boxOf(st) - 1, 0)) : st.box;
+  if (right) { st.box = Math.min(prev + 1, 5); st.due = Date.now() + (GAPS[st.box] * DAY) / missFactor; }
+  else { st.box = 0; st.due = Date.now() + (st.miss > 2 ? 10 : 30) * 6e4; }
+}
+function whenText(t) {
+  const d = t - Date.now();
+  if (d <= 0) return "now";
+  if (d < 36e5) return `in ${Math.max(1, Math.round(d / 6e4))} min`;
+  if (d < DAY) return `in ${Math.round(d / 36e5)} h`;
+  const n = Math.round(d / DAY); return `in ${n} day${n === 1 ? "" : "s"}`;
+}
+const lvlPill = q => { const l = level(q); return `<span class="lvl ${l}">${LV[l]}</span>`; };
 function record(q, right) {
   const k = keyOf(q);
   const st = stats[k] || (stats[k] = { a: 0, c: 0, miss: 0, streak: 0 });
   st.a++;
   if (right) { st.c++; st.streak++; } else { st.miss++; st.streak = 0; }
+  schedule(st, right);
   store.set("chemq-stats", stats);
   return st;
 }
@@ -1114,7 +1150,24 @@ function weakestSubs() {
     .slice(0, 3);
 }
 
+function renderSR() {
+  const items = pool(), now = Date.now();
+  const n = { red: 0, amber: 0, green: 0, new: 0 };
+  items.forEach(q => n[level(q)]++);
+  const due = items.filter(q => isDue(q, now)).length;
+  const tried = items.length - n.new;
+  const next = items.map(statOf).filter(s => s && s.due > now).map(s => s.due).sort((a, b) => a - b)[0];
+  const seg = k => items.length && n[k] ? `<span style="width:${(n[k] / items.length) * 100}%;background:var(--${k === "red" ? "bad" : k === "amber" ? "warn" : "good"})"></span>` : "";
+  $("srBox").innerHTML = `
+    <div class="mbar" aria-hidden="true">${seg("green")}${seg("amber")}${seg("red")}</div>
+    <div class="mkey"><span><i style="background:var(--good)"></i>Secure ${n.green}</span><span><i style="background:var(--warn)"></i>Getting there ${n.amber}</span><span><i style="background:var(--bad)"></i>Needs work ${n.red}</span><span class="muted">Not tried ${n.new}</span></div>
+    <div class="row" style="align-items:center">
+      <button class="btn" type="button" id="srBtn" ${due ? "" : "disabled"}>Active recall: review ${due} due</button>
+      <span class="muted" style="font-size:.88rem">${due ? "Wrong answers come back later in the session." : tried ? (next ? "Nothing due. Next review " + whenText(next) + "." : "Nothing due.") : "Answer some questions to start your review schedule."}</span>
+    </div>`;
+}
 function renderProgress() {
+  renderSR();
   const weak = pool().filter(isWeak).length;
   $("weakCount").textContent = weak;
   $("weakNote").textContent = weak
@@ -1137,8 +1190,8 @@ function renderGlossary() {
   const q = norm($("glossSearch").value || "");
   const items = DEFINITIONS.filter(d => inSel(d) && (!q || norm(d.term + " " + defPlain(d.def)).includes(q)));
   $("glossList").innerHTML = items.length ? items.map(d => `
-    <div class="item">
-      <span class="label">${esc(SUBS[d.sub])}</span>
+    <div class="item l-${level(d)}">
+      <span class="label">${esc(SUBS[d.sub])} ${lvlPill(d)}</span>
       <span class="gloss-term">${esc(d.term)}</span>
       <span>${defHTML(d.def)}</span>
     </div>`).join("") : `<p class="muted">No definitions match. Try another word or select more subtopics.</p>`;
@@ -1213,6 +1266,19 @@ function begin(list, weak) {
   state.weak = !!weak;
 }
 $("startBtn").addEventListener("click", () => begin(cap(shuffle(pool()))));
+$("srBox").addEventListener("click", e => {
+  if (!e.target.closest("#srBtn")) return;
+  const now = Date.now();
+  const due = shuffle(pool().filter(q => isDue(q, now))).sort((x, y) => boxOf(statOf(x)) - boxOf(statOf(y)) || statOf(x).due - statOf(y).due);
+  begin(cap(due), true);
+  state.review = true; state.requeued = new Set();
+});
+function requeue(q) {
+  if (!state.review || state.requeued.has(q.id)) return;
+  state.requeued.add(q.id);
+  const at = Math.min(state.i + 4, state.list.length);
+  state.list.splice(at, 0, state.kind === "quiz" ? { ...QUESTIONS[q.id], shuffled: shuffle(q.options) } : q);
+}
 $("weakBtn").addEventListener("click", () => {
   const w = shuffle(pool().filter(isWeak)).sort((x, y) => statOf(x).streak - statOf(y).streak);
   begin(cap(w), true);
@@ -1238,7 +1304,7 @@ function renderQuestion() {
   $("qCounter").textContent = `Question ${state.i + 1} of ${total}`;
   $("liveScore").textContent = `${state.correct} correct`;
   $("progressFill").style.width = `${(state.i / total) * 100}%`;
-  $("qTopic").textContent = `${MODULES[q.mod]} · ${SUBS[q.sub]}`;
+  $("qTopic").innerHTML = `${esc(MODULES[q.mod])} · ${esc(SUBS[q.sub])} ${lvlPill(q)}`;
   $("qText").textContent = q.text;
   $("options").innerHTML = q.shuffled.map((o, k) =>
     `<button type="button" class="opt" data-k="${k}"><span class="key">${"ABCD"[k]}</span><span>${esc(o)}</span></button>`).join("");
@@ -1256,6 +1322,7 @@ function choose(k) {
   const wasWeak = isWeak(q);
   const st = record(q, right);
   state.answers.push({ q, picked, right });
+  if (!right) requeue(q);
   const weakMsg = !right ? "Saved to your weak spots." :
     (wasWeak && st.streak < 2) ? "Weak spot: get it right once more to clear it." :
     (wasWeak && st.streak >= 2) ? "Weak spot cleared." : "";
@@ -1271,7 +1338,8 @@ function choose(k) {
     `<div class="feedback ${right ? "good" : "bad"}"><strong>${right ? "Correct" : "Not quite"}</strong>` +
     (right ? "" : `<span>The answer is: <b>${esc(q.answer)}</b></span>`) +
     (q.explain ? `<span>${esc(q.explain)}</span>` : "") +
-    (weakMsg ? `<span class="streak">${weakMsg}</span>` : "") + `</div>` +
+    (weakMsg ? `<span class="streak">${weakMsg}</span>` : "") +
+    `<span class="streak">${lvlPill(q)} Next review ${whenText(st.due)}${!right && state.review ? " · it will come back later in this session" : ""}.</span></div>` +
     (q.ms ? `<div class="ms"><span class="label">Mark scheme wording</span><span>${esc(q.ms)}</span></div>` : "");
   fb.hidden = false;
   $("liveScore").textContent = `${state.correct} correct`;
@@ -1301,7 +1369,7 @@ function renderDef() {
   $("dCounter").textContent = `Definition ${state.i + 1} of ${total}`;
   $("dScore").textContent = `${state.correct} secure`;
   $("dProgress").style.width = `${(state.i / total) * 100}%`;
-  $("dTopic").textContent = `${MODULES[d.mod]} · ${SUBS[d.sub]}`;
+  $("dTopic").innerHTML = `${esc(MODULES[d.mod])} · ${esc(SUBS[d.sub])} ${lvlPill(d)}`;
   $("dTerm").textContent = d.term;
   $("dInput").value = "";
   $("dInput").disabled = false;
@@ -1337,6 +1405,7 @@ function markDef(right) {
   if (right) state.correct++;
   record(d, right);
   state.answers.push({ q: d, right });
+  if (!right) requeue(d);
   if (state.i + 1 < state.list.length) { state.i++; renderDef(); } else finish();
 }
 $("dGot").addEventListener("click", () => markDef(true));
@@ -1441,16 +1510,16 @@ function finish() {
   $("retryBtn").hidden = !missed.length;
   $("missedLabel").textContent = isQuiz ? "Questions to revise" : "Definitions to learn";
   $("missedList").innerHTML = missed.map(a => isQuiz ? `
-    <div class="item">
-      <span class="label">${esc(SUBS[a.q.sub])}</span>
+    <div class="item l-${level(a.q)}">
+      <span class="label">${esc(SUBS[a.q.sub])} ${lvlPill(a.q)}</span>
       <strong>${esc(a.q.text)}</strong>
       <span class="yours">Your answer: ${esc(a.picked)}</span>
       <span class="right">Correct: ${esc(a.q.answer)}</span>
       ${a.q.explain ? `<span class="muted">${esc(a.q.explain)}</span>` : ""}
       ${a.q.ms ? `<span style="color:var(--ms)">Mark scheme: ${esc(a.q.ms)}</span>` : ""}
     </div>` : `
-    <div class="item">
-      <span class="label">${esc(SUBS[a.q.sub])}</span>
+    <div class="item l-${level(a.q)}">
+      <span class="label">${esc(SUBS[a.q.sub])} ${lvlPill(a.q)}</span>
       <span class="gloss-term">${esc(a.q.term)}</span>
       <span>${defHTML(a.q.def)}</span>
     </div>`).join("");
