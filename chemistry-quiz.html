@@ -183,6 +183,10 @@ textarea { min-height: 110px; }
       <div id="subList" style="display:grid;gap:14px"></div>
     </div>
 
+    <div class="panel" id="srcPanel">
+      <span class="label">Question source</span>
+      <div class="chips" id="srcChips"></div>
+    </div>
     <div class="panel" id="lengthPanel">
       <span class="label">How many</span>
       <div class="chips" id="lengthChips"></div>
@@ -983,7 +987,11 @@ function record(q, right) {
   store.set("chemq-stats", stats);
   return st;
 }
-const source = () => (mode === "defs" || mode === "gloss" ? DEFINITIONS : QUESTIONS);
+const SRCS = { all: "All questions", notes: "From notes", pp: "Past papers only" };
+let qsrc = store.get("chemq-src", "all"); if (!SRCS[qsrc]) qsrc = "all";
+const isPP = q => q.explain === "Answer from the OCR mark scheme.";
+const srcOk = q => qsrc === "all" || (qsrc === "pp") === isPP(q);
+const source = () => (mode === "defs" || mode === "gloss" ? DEFINITIONS : QUESTIONS.filter(srcOk));
 const inSel = x => mods.has(x.mod) && !off.has(x.sub);
 const pool = () => source().filter(inSel);
 function subAcc(sub, src) {
@@ -1003,6 +1011,7 @@ function renderSetup() {
   }[mode];
   const isQuizLike = mode === "quiz" || mode === "defs";
   $("modPanel").hidden = mode === "rx";
+  $("srcPanel").hidden = mode !== "quiz";
   $("subPanel").hidden = mode === "rx";
   $("lengthPanel").hidden = !isQuizLike;
   $("startRow").hidden = !isQuizLike;
@@ -1021,6 +1030,8 @@ function renderSetup() {
 
   if (mode === "gloss") { renderGlossary(); return; }
   if (mode === "rx") { renderReactions(); return; }
+  $("srcChips").innerHTML = Object.keys(SRCS).map(k =>
+    `<button type="button" class="chip" data-src="${k}" aria-pressed="${k === qsrc}">${SRCS[k]} <span class="n">${QUESTIONS.filter(q => k === "all" || (k === "pp") === isPP(q)).length}</span></button>`).join("");
   $("lengthChips").innerHTML = LENGTHS.map(l =>
     `<button type="button" class="chip" data-len="${l}" aria-pressed="${l === length}">${l === "All" ? "All available" : l}</button>`).join("");
   const p = pool().length;
@@ -1142,6 +1153,10 @@ $("lengthChips").addEventListener("click", e => {
   const b = e.target.closest("[data-len]"); if (!b) return;
   length = b.dataset.len === "All" ? "All" : Number(b.dataset.len);
   store.set("chemq-length", length); renderSetup();
+});
+$("srcChips").addEventListener("click", e => {
+  const b = e.target.closest("[data-src]"); if (!b) return;
+  qsrc = b.dataset.src; store.set("chemq-src", qsrc); renderSetup();
 });
 $("glossSearch").addEventListener("input", renderGlossary);
 $("rxSearch").addEventListener("input", renderReactions);

@@ -183,6 +183,10 @@ textarea { min-height: 110px; }
       <div id="subList" style="display:grid;gap:14px"></div>
     </div>
 
+    <div class="panel" id="srcPanel">
+      <span class="label">Question source</span>
+      <div class="chips" id="srcChips"></div>
+    </div>
     <div class="panel" id="lengthPanel">
       <span class="label">How many</span>
       <div class="chips" id="lengthChips"></div>
@@ -306,7 +310,7 @@ const SUBS = {
   X1: "Exchange surfaces & ventilation", X2: "Transport in animals", X3: "Transport in plants",
   D1: "Disease & immunity", D2: "Biodiversity", D3: "Classification & evolution",
   H1: "Homeostasis & temperature", H2: "Excretion: liver & kidney", H3: "Neuronal communication", H4: "Hormonal communication", H5: "Plant responses", H6: "Animal responses & muscle", H7: "Photosynthesis", H8: "Respiration",
-  G1: "Cellular control", G2: "Inheritance & genetic diagrams", G3: "Evolution & speciation", G4: "Manipulating genomes", G5: "Ecosystems & populations"
+  G1: "Cellular control", G2: "Inheritance & genetic diagrams", G3: "Evolution & speciation", G4: "Manipulating genomes", G5: "Ecosystems, populations & sustainability"
 };
 
 /* Multiple choice: [subtopic, question, [correct, wrong, wrong, wrong], explanation, mark-scheme note] */
@@ -875,6 +879,49 @@ const PROCS = [
 ["G4","DNA profiling",["DNA is extracted from a sample","DNA is amplified by PCR if the sample is small","Restriction enzymes cut DNA into fragments around STRs","Fragments are separated by gel electrophoresis","Fragments are transferred to a membrane and labelled with probes","The pattern of bands is compared between samples"],""]
 ];
 
+/* ---------- Extra content: M6.2 cloning & biotechnology, M6.3 ecosystems, populations & sustainability ---------- */
+MCQ.push(
+["G5","What is an ecosystem?",["All the organisms in an area and the abiotic factors they interact with","All the organisms of one species in an area","The role of a species within its habitat","The place where an organism lives"],"Ecosystems are dynamic and can be any size, e.g. a rock pool or a playing field.","Mention both biotic and abiotic components."],
+["G5","Which of these is an abiotic factor?",["Soil pH","Predation","Competition for food","Disease"],"Abiotic factors are non-living: light, temperature, water, pH, edaphic (soil) factors.",""],
+["G5","Why is biomass transfer between trophic levels inefficient?",["Energy is lost as heat in respiration, and some biomass is uneaten, indigestible or excreted","Producers only absorb green light","Decomposers take all the energy","Consumers do not respire"],"Typically only about 10% is transferred to the next level.",""],
+["G5","How is the efficiency of biomass transfer between trophic levels calculated?",["(biomass at the higher level ÷ biomass at the lower level) × 100","(biomass at the lower level ÷ biomass at the higher level) × 100","Biomass at the higher level − biomass at the lower level","Net production ÷ respiratory loss"],"",""],
+["G5","What is net primary production (NPP)?",["Gross primary production minus energy lost in plant respiration","Total energy fixed by photosynthesis","Energy passed to primary consumers","Energy lost as heat"],"NPP = GPP − R. NPP is the energy available for plant growth and to primary consumers.",""],
+["G5","How can farmers increase the efficiency of energy transfer to humans?",["Remove pests and competitors, and reduce livestock movement and heat loss","Increase the number of trophic levels","Plant crops further apart","Allow animals to roam freely"],"Herbicides, pesticides, fertilisers and keeping livestock indoors all reduce energy losses.",""],
+["G5","What do nitrogen-fixing bacteria such as Rhizobium do?",["Convert atmospheric N2 into ammonia/ammonium ions","Convert nitrate into N2","Convert ammonium into nitrite","Decompose proteins into amino acids"],"Rhizobium lives in root nodules of legumes in a mutualistic relationship.",""],
+["G5","Which bacteria convert nitrite (NO2−) into nitrate (NO3−)?",["Nitrobacter","Nitrosomonas","Rhizobium","Azotobacter"],"Nitrification: Nitrosomonas converts NH4+ to NO2−; Nitrobacter converts NO2− to NO3−. Both need aerobic conditions.",""],
+["G5","What is denitrification?",["Anaerobic bacteria converting nitrate back into nitrogen gas","Conversion of ammonia into nitrate","Fixing nitrogen gas into ammonia","Decomposition of urea"],"Happens in waterlogged, anaerobic soils.",""],
+["G5","What is ammonification?",["Decomposers converting nitrogen compounds in dead organisms and waste into ammonium ions","Conversion of nitrate to nitrogen gas","Uptake of nitrate by plant roots","Conversion of nitrite to nitrate"],"Saprobionts (decomposers) carry this out.",""],
+["G5","Which process removes carbon dioxide from the atmosphere?",["Photosynthesis","Respiration","Combustion","Decomposition"],"CO2 is returned by respiration, combustion and decomposition; it is also locked in fossil fuels and limestone.",""],
+["G5","What is succession?",["The progressive change in a community over time","The sudden extinction of a species","The movement of organisms between habitats","Seasonal change in a population's size"],"Primary succession starts on bare ground; secondary succession starts on soil left after a disturbance.",""],
+["G5","What is a pioneer species?",["The first species to colonise bare ground, e.g. lichens","The species present at the climax community","A species introduced by humans","A top predator"],"Pioneers tolerate harsh conditions and break down rock to form a basic soil.",""],
+["G5","What is deflected succession?",["Human activity stops succession, giving a plagioclimax","Succession that reaches the climax community","Succession on bare rock","Succession after a fire"],"Examples: grazing, mowing or burning keeps grassland or heathland as a plagioclimax.",""],
+["G5","What is the carrying capacity of an environment?",["The maximum population size that an environment can support","The number of species in an area","The rate of population growth","The total biomass of producers"],"Limited by factors such as food, space, water and predation.",""],
+["G5","In a predator–prey relationship, what usually happens after the prey population rises?",["The predator population rises shortly afterwards","The predator population falls immediately","The prey population keeps rising forever","Both populations stay constant"],"More prey means more food for predators; increased predation then reduces the prey, and the cycle repeats with a lag.",""],
+["G5","What is interspecific competition?",["Competition between individuals of different species","Competition between individuals of the same species","Predation of one species by another","Mutualism between two species"],"Intraspecific competition is between members of the same species.",""],
+["G5","What is the mark-release-recapture estimate of population size?",["(number in first sample × number in second sample) ÷ number marked in second sample","(number in first sample + number in second sample) ÷ 2","number marked in second sample × 2","number in first sample ÷ number in second sample"],"Assumes marks are not lost, marking does not affect survival, and no migration, births or deaths between samples.",""],
+["G5","What is the difference between conservation and preservation?",["Conservation actively manages an ecosystem sustainably; preservation protects it from human interference","They mean the same thing","Preservation involves managed harvesting; conservation forbids it","Conservation only applies to animals"],"Conservation can include reclamation and coppicing; preservation keeps areas untouched.",""],
+["G5","What is coppicing?",["Cutting a tree near the base so new shoots grow, allowing sustainable timber harvest","Felling every tree in an area at once","Planting a single species of tree","Removing all undergrowth"],"Rotational coppicing gives a range of habitats and increases biodiversity.",""],
+["G5","Which is a method of making fishing sustainable?",["Using nets with a minimum mesh size and setting fishing quotas","Using the smallest possible mesh size","Fishing in breeding grounds","Removing all predators of the fish"],"Larger mesh lets young fish escape so they can breed.",""],
+["G4","What is the main use of a natural clone formed by vegetative propagation?",["Producing genetically identical plants from parts such as runners, bulbs or tubers","Increasing genetic variation","Producing seeds","Fusing gametes"],"E.g. strawberry runners, potato tubers, elm suckers.",""],
+["G4","Why is micropropagation (tissue culture) carried out in aseptic conditions?",["To stop microorganisms contaminating and outcompeting the explants","To increase the mutation rate","Because plant cells need sterile oxygen","To stop the cells differentiating"],"Explants are sterilised and grown on agar containing nutrients and plant hormones (auxin and cytokinin).",""],
+["G4","What is a disadvantage of artificial cloning of crops?",["All plants are genetically identical, so they are all vulnerable to the same disease","It is slow","Plants are not true to type","It needs pollinators"],"Lack of genetic variation also limits adaptation to changing conditions.",""],
+["G4","What is artificial embryo twinning?",["Splitting an early embryo into separate cells that each develop into an identical animal","Transferring a nucleus into an enucleated egg","Fusing two embryos together","Fertilising two eggs at the same time"],"The embryos are implanted into surrogate mothers.",""],
+["G4","In somatic cell nuclear transfer (SCNT), where does the nucleus come from?",["A body (somatic) cell of the animal to be cloned","The egg cell of a surrogate","A sperm cell","A bacterial cell"],"The nucleus is put into an enucleated egg cell, then an electric shock stimulates division. Dolly the sheep was produced this way.",""],
+["G4","What happens during the lag phase of a closed (batch) microbial culture?",["Cells adapt to the medium, making enzymes, so numbers rise slowly","Numbers increase exponentially","Death rate exceeds reproduction","Numbers stay constant because nutrients run out"],"Phases: lag, log (exponential), stationary, death (decline).",""],
+["G4","What is the difference between batch and continuous fermentation?",["Batch runs for a set time in a closed vessel; continuous adds nutrients and removes product throughout","Batch is always faster","Continuous uses no microorganisms","Batch is used only for primary metabolites"],"Continuous culture keeps microbes in the log phase, ideal for primary metabolites; batch suits secondary metabolites such as penicillin.",""],
+["G4","Why are immobilised enzymes used in industry?",["They can be reused and don't contaminate the product","They are always faster than free enzymes","They never denature","They are cheaper to set up"],"Disadvantages: higher set-up cost and sometimes reduced activity.",""],
+["G4","What is a secondary metabolite?",["A substance not needed for normal growth, often made in the stationary phase, e.g. penicillin","A substance made during normal growth, e.g. ethanol","A waste product made only in the lag phase","An enzyme for respiration"],"Primary metabolites (e.g. amino acids, ethanol) are made during the log phase.",""]
+);
+DEFS.push(
+["G5","Ecosystem","{{all the organisms}} in a particular area and their interactions with the {{abiotic (non-living)}} factors",["organisms|community","abiotic|non living|non-living"]],
+["G5","Net primary production","{{gross primary production}} minus {{energy lost in respiration}}",["gross primary production|gpp","respiration"]],
+["G5","Carrying capacity","the {{maximum population size}} that an environment can {{support}}",["maximum population|max population|largest population","support|sustain"]],
+["G5","Succession","the {{progressive change}} in a {{community}} over time",["change over time|progressive change|changes over time","community"]],
+["G5","Climax community","the {{final, stable}} community at the end of succession",["final|stable","community"]],
+["G5","Sustainable management","using resources to {{meet current needs}} {{without reducing availability for future generations}}",["current needs|needs of today|present needs","future"]],
+["G4","Clone","an organism or cell that is {{genetically identical}} to the {{parent}} it came from",["genetically identical|identical genes|same genes|same dna","parent|original"]],
+["G4","Biotechnology","the use of {{living organisms}} or their parts to {{make products}} or carry out processes for humans",["organisms|living|microorganisms","product|produce|make"]]
+);
 /* ---------- OCR past-paper multiple choice (text-only Section A questions) ---------- */
 MCQ.push(
 ["P5", "Which of the following statements, A to D, about differential staining is not true?\n\n[Nov 2020 Paper 1, Q1]", ["Differential staining is a common feature of electron microscopy.", "Differential staining can distinguish between different organelles.", "Differential staining can distinguish between types of cell.", "Differential staining can distinguish between types of organism."], "Answer from the OCR mark scheme.", ""],
@@ -1057,7 +1104,11 @@ function record(q, right) {
   store.set("bioa-stats", stats);
   return st;
 }
-const source = () => (mode === "defs" || mode === "gloss" ? DEFINITIONS : QUESTIONS);
+const SRCS = { all: "All questions", notes: "From notes", pp: "Past papers only" };
+let qsrc = store.get("bioa-src", "all"); if (!SRCS[qsrc]) qsrc = "all";
+const isPP = q => q.explain === "Answer from the OCR mark scheme.";
+const srcOk = q => qsrc === "all" || (qsrc === "pp") === isPP(q);
+const source = () => (mode === "defs" || mode === "gloss" ? DEFINITIONS : QUESTIONS.filter(srcOk));
 const inSel = x => mods.has(x.mod) && !off.has(x.sub);
 const pool = () => source().filter(inSel);
 function subAcc(sub, src) {
@@ -1077,6 +1128,7 @@ function renderSetup() {
   }[mode];
   const isQuizLike = mode === "quiz" || mode === "defs";
   $("modPanel").hidden = mode === "proc";
+  $("srcPanel").hidden = mode !== "quiz";
   $("subPanel").hidden = mode === "proc";
   $("lengthPanel").hidden = !isQuizLike;
   $("startRow").hidden = !isQuizLike;
@@ -1095,6 +1147,8 @@ function renderSetup() {
 
   if (mode === "gloss") { renderGlossary(); return; }
   if (mode === "proc") { renderProcesses(); return; }
+  $("srcChips").innerHTML = Object.keys(SRCS).map(k =>
+    `<button type="button" class="chip" data-src="${k}" aria-pressed="${k === qsrc}">${SRCS[k]} <span class="n">${QUESTIONS.filter(q => k === "all" || (k === "pp") === isPP(q)).length}</span></button>`).join("");
   $("lengthChips").innerHTML = LENGTHS.map(l =>
     `<button type="button" class="chip" data-len="${l}" aria-pressed="${l === length}">${l === "All" ? "All available" : l}</button>`).join("");
   const p = pool().length;
@@ -1215,6 +1269,10 @@ $("lengthChips").addEventListener("click", e => {
   const b = e.target.closest("[data-len]"); if (!b) return;
   length = b.dataset.len === "All" ? "All" : Number(b.dataset.len);
   store.set("bioa-length", length); renderSetup();
+});
+$("srcChips").addEventListener("click", e => {
+  const b = e.target.closest("[data-src]"); if (!b) return;
+  qsrc = b.dataset.src; store.set("bioa-src", qsrc); renderSetup();
 });
 $("glossSearch").addEventListener("input", renderGlossary);
 $("procSearch").addEventListener("input", renderProcesses);
