@@ -1829,16 +1829,23 @@ function kwScore(g, ans) {
   return r;
 }
 let KW = null, kwKeyBound = false, kwCdIv = 0;
+const KW_LENS = [...new Set(KW_A.map(a => a[0].length))].sort((a, b) => a - b);
+const kwLen = () => { const L = store.get("chemq-kwlen", "any"); return L === "any" || KW_LENS.includes(+L) ? L : "any"; };
+const kwPool = () => { const L = kwLen(); return L === "any" ? KW_A : KW_A.filter(a => a[0].length === +L); };
+const kwDailyAns = () => { const p = kwPool(), d = kwIdx(); return p[((d % p.length) + p.length) % p.length]; };
+let KW_KEY = "chemq-kw";
 function tWord(el) {
-  const day = kwIdx(), st = store.get("chemq-kw", {}), ans = KW_A[((day % KW_A.length) + KW_A.length) % KW_A.length];
+  const L = kwLen(); KW_KEY = "chemq-kw" + (L === "any" ? "" : "-" + L);
+  const day = kwIdx(), st = store.get(KW_KEY, {}), ans = kwDailyAns();
   kwPlay(el, ans, st.day === day && st.ans === ans[0] ? st : { day, ans: ans[0], g: [], done: false, won: false, hint: false }, true);
 }
 function kwPlay(el, ans, s, daily) {
   KW = { el, ans: ans[0], clue: ans[1], s, daily, cur: "", hard: store.get("chemq-kwhard", false), anim: -1 };
-  el.innerHTML = `<p class="hint">Guess the ${daily ? "daily" : "practice"} Chemistry word in 6 tries. It has <b>${ans[0].length} letters</b>. Type any letters you like. 🟢 right spot · 🟡 in the word, wrong spot · ⚪ not in the word.</p>
-    <div class="topbar"><span class="pill">${daily ? "Daily #" + (kwIdx() + 1) : "Practice"}</span><label class="hint"><input type="checkbox" id="kwHard" ${KW.hard ? "checked" : ""} ${s.g.length && !s.done ? "disabled" : ""}> Hard mode</label><button type="button" class="linkbtn" id="kwClue">💡 Clue</button></div>
+  el.innerHTML = `<p class="hint">Guess the ${daily ? "daily" : "practice"} Chemistry word in 6 tries. It has <b>${ans[0].length} letters</b>. Type any letters you like, and pick a word length if you want. 🟢 right spot · 🟡 in the word, wrong spot · ⚪ not in the word.</p>
+    <div class="topbar"><span class="pill">${daily ? "Daily #" + (kwIdx() + 1) : "Practice"}</span><select id="kwLen" aria-label="Word length"><option value="any">Any length</option>${KW_LENS.map(n => `<option value="${n}" ${String(kwLen()) === String(n) ? "selected" : ""}>${n} letters (${KW_A.filter(a => a[0].length === n).length})</option>`).join("")}</select><label class="hint"><input type="checkbox" id="kwHard" ${KW.hard ? "checked" : ""} ${s.g.length && !s.done ? "disabled" : ""}> Hard mode</label><button type="button" class="linkbtn" id="kwClue">💡 Clue</button></div>
     <p class="hint" id="kwClueT" ${s.hint || s.done ? "" : "hidden"}>💡 ${esc(ans[1])}</p>
     <div class="kw-board${ans[0].length > 9 ? " long" : ""}" id="kwB" style="--n:${ans[0].length}"></div><p class="kw-msg" id="kwMsg"></p><div class="kw-keys" id="kwK"></div><div id="kwEnd"></div>`;
+  el.querySelector("#kwLen").onchange = e => { store.set("chemq-kwlen", e.target.value); e.target.blur(); if (KW.daily) tWord(el); else kwPlay(el, pick(kwPool()), { g: [], done: false, won: false, hint: false }, false); };
   el.querySelector("#kwHard").onchange = e => { KW.hard = e.target.checked; store.set("chemq-kwhard", KW.hard); e.target.blur(); };
   el.querySelector("#kwClue").onclick = () => { if (!KW.s.done) { KW.s.hint = true; kwSave(); } el.querySelector("#kwClueT").hidden = false; };
   el.querySelector("#kwK").onmousedown = e => e.preventDefault();
@@ -1849,7 +1856,7 @@ function kwPlay(el, ans, s, daily) {
     if (k) { if (k === "↵" && e.target.closest && e.target.closest("button") && !e.target.closest("#kwK")) return; e.preventDefault(); kwKey(k); } }); }
   kwDraw();
 }
-function kwSave() { if (KW.daily) store.set("chemq-kw", KW.s); }
+function kwSave() { if (KW.daily) store.set(KW_KEY, KW.s); }
 function kwDraw() {
   const g = KW, rows = [];
   for (let r = 0; r < 6; r++) {
@@ -1884,7 +1891,7 @@ function kwKey(k) {
 }
 function kwStats(won, n) {
   const st = store.get("chemq-kwstats", { played: 0, wins: 0, streak: 0, best: 0, dist: [0, 0, 0, 0, 0, 0], last: null }), day = kwIdx();
-  st.played++; if (won) { st.wins++; st.dist[n - 1]++; st.streak = st.last === day - 1 ? st.streak + 1 : 1; st.best = Math.max(st.best, st.streak); st.last = day; } else st.streak = 0;
+  st.played++; if (won) { st.wins++; st.dist[n - 1]++; st.streak = st.last === day ? st.streak : st.last === day - 1 ? st.streak + 1 : 1; st.best = Math.max(st.best, st.streak); st.last = day; } else st.streak = 0;
   store.set("chemq-kwstats", st); logDay(won);
 }
 function kwEnd() {
@@ -1899,7 +1906,7 @@ function kwEnd() {
     <p class="hint" style="text-align:center">Next word in <b id="kwCd"></b></p>` : ""}
     <div class="row" style="justify-content:center"><button type="button" class="btn small" id="kwShare">Copy result</button><button type="button" class="btn small" id="kwPr">Practice word</button>${g.daily ? "" : `<button type="button" class="linkbtn" id="kwDay">Back to daily</button>`}</div></div>`;
   g.el.querySelector("#kwShare").onclick = async e => { try { await navigator.clipboard.writeText(share); e.target.textContent = "Copied!"; } catch { prompt("Copy your result:", share); } };
-  g.el.querySelector("#kwPr").onclick = () => { const today = KW_A[((kwIdx() % KW_A.length) + KW_A.length) % KW_A.length]; let a; do a = pick(KW_A); while (a === today && KW_A.length > 1); kwPlay(g.el, a, { g: [], done: false, won: false, hint: false }, false); };
+  g.el.querySelector("#kwPr").onclick = () => { const today = kwDailyAns(), pool = kwPool(); let a; do a = pick(pool); while (a === today && pool.length > 1); kwPlay(g.el, a, { g: [], done: false, won: false, hint: false }, false); };
   const back = g.el.querySelector("#kwDay"); if (back) back.onclick = () => tWord(g.el);
   clearInterval(kwCdIv);
   const cd = g.el.querySelector("#kwCd"); if (cd) { const tick = () => { if (!document.body.contains(cd)) return clearInterval(kwCdIv); const d = new Date(), m = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1) - d; cd.textContent = [m / 36e5, m / 6e4 % 60, m / 1e3 % 60].map(x => String(Math.floor(x)).padStart(2, "0")).join(":"); }; tick(); kwCdIv = setInterval(tick, 1000); }
