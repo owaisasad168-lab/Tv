@@ -291,6 +291,14 @@ details.mech summary { cursor: pointer; font-weight: 600; color: var(--accent); 
 .mech-svg .ra { stroke: currentColor; stroke-width: 2; }
 .mech-svg .mk2, .mech-svg .lp { fill: currentColor; }
 .mech-eq { white-space: pre; font-family: var(--font-mono); font-size: .82rem; overflow-x: auto; }
+.pp-group { display: grid; gap: 6px; }
+.pp-head { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; padding: 10px 2px 2px; border-top: 1px solid var(--line); }
+.pp-head:first-child { border-top: 0; padding-top: 0; }
+.pp-head b { font-family: var(--font-display); flex-basis: 100%; }
+.pp-links { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.pp-links a, .pp-head a, a.spec-link { color: var(--accent); font-weight: 600; font-size: .88rem; text-decoration: none; }
+.pp-links a:hover, .pp-head a:hover, a.spec-link:hover { text-decoration: underline; }
+a.spec-link { font-size: inherit; font-weight: inherit; }
 </style>
 
 <div class="timer" id="timer" hidden>
@@ -308,7 +316,7 @@ details.mech summary { cursor: pointer; font-weight: 600; color: var(--accent); 
   <section id="setup">
     <header class="hello">
       <div class="avatar" aria-hidden="true">🧬</div>
-      <div class="hello-text"><span class="hello-sub" id="greet">Hello</span><h1>Biology revision</h1><span class="label">OCR A Level Biology A · H420</span></div>
+      <div class="hello-text"><span class="hello-sub" id="greet">Hello</span><h1>Biology revision</h1><a class="label spec-link" href="https://www.ocr.org.uk/qualifications/as-and-a-level/biology-a-h020-h420-from-2015/" target="_blank" rel="noopener">OCR A Level Biology A · H420 · Specification ↗</a></div>
       <button class="exam-chip" id="examChip" type="button" aria-expanded="false"></button>
       <button class="theme-btn" id="themeBtn" type="button" aria-expanded="false" aria-label="Change colour theme">🎨</button>
     </header>
@@ -407,8 +415,7 @@ details.mech summary { cursor: pointer; font-weight: 600; color: var(--accent); 
 
     <div id="ppList" hidden style="display:grid;gap:14px">
       <div class="panel">
-        <span class="label">Paper</span>
-        <div class="chips" id="ppPapers"></div>
+        <div id="ppPapers" style="display:grid;gap:12px"></div>
       </div>
       <p class="muted" id="ppInfo"></p>
       <div id="ppItems" style="display:grid;gap:10px"></div>
@@ -500,6 +507,7 @@ details.mech summary { cursor: pointer; font-weight: 600; color: var(--accent); 
       <span class="pill" id="wMarks"></span>
     </div>
     <span class="label" id="wTopic" style="color:var(--accent)"></span>
+    <div class="pp-links" id="wLinks"></div>
     <div id="wQ" class="ppimg"></div>
     <label class="hint" for="wInput">Tap the page to zoom in or out. Write your answer (optional), then compare it with the mark scheme.</label>
     <textarea id="wInput" placeholder="Your answer…"></textarea>
@@ -2186,17 +2194,22 @@ $("dQuit").addEventListener("click", () => { if (state.answers.length) finish();
 /* ---------- Written past-paper questions ---------- */
 let ppPaper = store.get("bioa-pp-paper", "All");
 if (ppPaper !== "All" && !PAPERS.includes(ppPaper)) ppPaper = "All";
-const ppVisible = () => WRITTEN.filter(w => inSel(w) && (ppPaper === "All" || w.lab === ppPaper));
+const paperNo = lab => lab.match(/Paper (\d)/)[1];
+const ppVisible = () => WRITTEN.filter(w => inSel(w) && (ppPaper === "All" || w.lab === ppPaper || ppPaper === "P" + paperNo(w.lab)))
+  .sort((a, b) => paperNo(a.lab) - paperNo(b.lab) || a.id - b.id);
+const pdfLinks = key => `<a href="papers/${key}-qp.pdf" target="_blank" rel="noopener">Question paper ↗</a><a href="papers/${key}-ms.pdf" target="_blank" rel="noopener">Mark scheme ↗</a>`;
 function renderPP() {
-  $("ppPapers").innerHTML = ["All", ...PAPERS].map(p =>
-    `<button type="button" class="chip" data-paper="${esc(p)}" aria-pressed="${p === ppPaper}">${p === "All" ? "All papers" : esc(p)}</button>`).join("");
+  const chip = (v, t) => `<button type="button" class="chip" data-paper="${esc(v)}" aria-pressed="${v === ppPaper}">${esc(t)}</button>`;
+  $("ppPapers").innerHTML = `<div class="chips">${chip("All", "All papers")}</div>` + [...new Set(PAPERS.map(paperNo))].sort().map(n =>
+    `<div class="pp-group"><span class="label">Paper ${n}</span><div class="chips">${chip("P" + n, "All Paper " + n)}${PAPERS.filter(p => paperNo(p) === n).map(p => chip(p, p.replace(/ Paper \d/, ""))).join("")}</div></div>`).join("");
   const items = ppVisible();
   const done = items.filter(statOf).length;
   $("ppInfo").textContent = items.length ? `${items.length} question${items.length === 1 ? "" : "s"} · ${done} attempted. Questions are shown as images of the paper; tap one to start.` : "No written questions match. Select more modules, subtopics or papers.";
-  $("ppItems").innerHTML = items.map(w => {
+  $("ppItems").innerHTML = items.map((w, i) => {
+    const head = i === 0 || items[i - 1].key !== w.key ? `<div class="pp-head"><b>${esc(w.lab)}</b>${pdfLinks(w.key)}</div>` : "";
     const st = statOf(w);
     const last = st && st.last !== undefined ? `<span class="acc ${st.last / w.marks < 0.6 ? "lo" : st.last / w.marks < 0.8 ? "mid" : "hi"}">${st.last}/${w.marks}</span>` : "";
-    return `<div class="item pp-item"><div><span class="label">${esc(SUBS[w.sub] || "")}</span><div><b>${esc(w.lab)}, Q${w.n}</b> · ${w.marks} marks ${last}</div></div>
+    return head + `<div class="item pp-item"><div><span class="label">${esc(SUBS[w.sub] || "")}</span><div><b>${esc(w.lab)}, Q${w.n}</b> · ${w.marks} marks ${last}</div></div>
       <button class="btn secondary small" type="button" data-w="${w.id}">${st ? "Redo" : "Start"}</button></div>`;
   }).join("");
 }
@@ -2226,6 +2239,7 @@ function openWritten(w) {
   $("wCounter").textContent = `${w.lab}, Q${w.n}` + (i >= 0 ? ` · ${i + 1} of ${list.length}` : "");
   $("wMarks").textContent = `${w.marks} marks`;
   $("wTopic").textContent = `${MODULES[w.mod]} · ${SUBS[w.sub]}`;
+  $("wLinks").innerHTML = pdfLinks(w.key);
   $("wInput").value = ""; $("wInput").disabled = false;
   $("wAnswer").hidden = true; $("wRevealRow").hidden = false;
   putImg($("wQ"), w.key, "q" + w.n);
