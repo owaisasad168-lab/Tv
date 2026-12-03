@@ -1,10 +1,10 @@
-<title>A-Level Biology Quiz</title>
+<title>OCR A Biology Revision</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
 <style>
-/* Layout: one centred column (max 680px) that flips between three views: setup, question, results. */
+/* Layout: one centred column (max 700px) switching between setup, quiz, definitions test and results; glossary and processes live inside setup. */
 :root {
   --bg: #eef3f1;
   --surface: #ffffff;
@@ -13,10 +13,14 @@
   --line: #d3dfdb;
   --accent: #2f4fd1;          /* methylene-blue stain */
   --accent-soft: #e3e8fb;
+  --ms: #6b3fa0;              /* haematoxylin purple for mark-scheme notes */
+  --ms-soft: #f0e8f8;
   --good: #1d7f47;
   --good-soft: #def3e6;
   --bad: #b8323a;
   --bad-soft: #f8e1e2;
+  --warn: #9a6b00;
+  --mark: #fde8a6;
   --font-display: "Sora", "Segoe UI", system-ui, sans-serif;
   --font-body: "Inter", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
@@ -24,40 +28,34 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0f1a18; --surface: #172422; --ink: #e4eeeb; --muted: #93a8a2; --line: #2a3b38;
-    --accent: #8ea3ff; --accent-soft: #1f2a52; --good: #5fd08f; --good-soft: #163626;
-    --bad: #ff8a90; --bad-soft: #3d1c1f; color-scheme: dark;
+    --accent: #8ea3ff; --accent-soft: #1f2a52; --ms: #c9a6f2; --ms-soft: #2a1f3a;
+    --good: #5fd08f; --good-soft: #163626; --bad: #ff8a90; --bad-soft: #3d1c1f; --warn: #e8b84a; --mark: #5a4a1a;
+    color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0f1a18; --surface: #172422; --ink: #e4eeeb; --muted: #93a8a2; --line: #2a3b38;
-  --accent: #8ea3ff; --accent-soft: #1f2a52; --good: #5fd08f; --good-soft: #163626;
-  --bad: #ff8a90; --bad-soft: #3d1c1f; color-scheme: dark;
+    --accent: #8ea3ff; --accent-soft: #1f2a52; --ms: #c9a6f2; --ms-soft: #2a1f3a;
+    --good: #5fd08f; --good-soft: #163626; --bad: #ff8a90; --bad-soft: #3d1c1f; --warn: #e8b84a; --mark: #5a4a1a;
+  color-scheme: dark;
 }
 * { box-sizing: border-box; }
-body {
-  background: var(--bg); color: var(--ink); font-family: var(--font-body);
-  font-size: 16px; line-height: 1.55;
-}
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.55; }
 .wrap {
-  max-width: 680px; margin: 0 auto;
-  padding-block: 28px 56px;
+  max-width: 700px; margin: 0 auto; padding-block: 28px 56px;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
-  display: grid; gap: 22px;
 }
+section { display: grid; gap: 20px; }
 h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
 h1 { font-size: clamp(1.7rem, 5vw, 2.3rem); line-height: 1.15; }
-h2 { font-size: 1.3rem; line-height: 1.35; }
+h2 { font-size: 1.25rem; line-height: 1.4; }
 p { margin: 0; }
-.label {
-  font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase;
-  letter-spacing: 0.08em; color: var(--muted);
-}
+mark { background: var(--mark); color: inherit; padding: 0 2px; border-radius: 3px; }
+.label { font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
 .muted { color: var(--muted); }
-.panel {
-  background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
-  padding: 20px; display: grid; gap: 14px;
-}
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; gap: 12px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
   font: 500 0.9rem var(--font-body); color: var(--ink); background: transparent;
@@ -66,24 +64,21 @@ p { margin: 0; }
 }
 .chip .n { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); }
 .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-.chip[aria-pressed="true"] .n { color: var(--surface); opacity: 0.8; }
-.btn {
-  font: 600 1rem var(--font-body); border-radius: 10px; padding: 12px 20px; cursor: pointer;
-  border: 1px solid var(--accent); background: var(--accent); color: var(--surface);
-}
+.chip[aria-pressed="true"] .n { color: var(--surface); opacity: .8; }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 5px; }
+.tab { font: 600 0.9rem var(--font-body); padding: 10px 6px; border-radius: 8px; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--accent); color: var(--surface); }
+.btn { font: 600 1rem var(--font-body); border-radius: 10px; padding: 12px 20px; cursor: pointer; border: 1px solid var(--accent); background: var(--accent); color: var(--surface); }
 .btn.secondary { background: transparent; color: var(--accent); }
-.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn.good { background: var(--good); border-color: var(--good); }
+.btn.bad { background: transparent; border-color: var(--bad); color: var(--bad); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
 .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-
-/* Question view */
+button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .progress { height: 6px; background: var(--line); border-radius: 999px; overflow: hidden; }
 .progress > div { height: 100%; background: var(--accent); width: 0; transition: width .25s ease; }
-.score-pill {
-  font-family: var(--font-mono); font-size: 0.85rem; padding: 4px 10px; border-radius: 999px;
-  background: var(--accent-soft); color: var(--accent); font-variant-numeric: tabular-nums;
-}
+.pill { font-family: var(--font-mono); font-size: 0.85rem; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-variant-numeric: tabular-nums; }
 .options { display: grid; gap: 10px; }
 .opt {
   display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: center; text-align: left;
@@ -91,219 +86,810 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; cursor: pointer;
 }
 .opt:hover:not(:disabled) { border-color: var(--accent); }
-.opt .key {
-  width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center;
-  font-family: var(--font-mono); font-size: 0.85rem; background: var(--bg); color: var(--muted);
-}
+.opt .key { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; font-family: var(--font-mono); font-size: .85rem; background: var(--bg); color: var(--muted); }
 .opt span:last-child { min-width: 0; }
 .opt:disabled { cursor: default; }
 .opt.correct { border-color: var(--good); background: var(--good-soft); }
 .opt.correct .key { background: var(--good); color: var(--surface); }
 .opt.wrong { border-color: var(--bad); background: var(--bad-soft); }
 .opt.wrong .key { background: var(--bad); color: var(--surface); }
-.opt.faded { opacity: 0.55; }
+.opt.faded { opacity: .55; }
 .feedback { border-radius: 12px; padding: 14px 16px; display: grid; gap: 6px; border: 1px solid; }
 .feedback.good { background: var(--good-soft); border-color: var(--good); }
 .feedback.bad { background: var(--bad-soft); border-color: var(--bad); }
 .feedback strong { font-family: var(--font-display); }
 .feedback.good strong { color: var(--good); }
 .feedback.bad strong { color: var(--bad); }
-.hint { font-size: 0.8rem; color: var(--muted); }
-
-/* Results */
+.ms { border-radius: 12px; padding: 12px 16px; background: var(--ms-soft); border-left: 4px solid var(--ms); display: grid; gap: 4px; }
+.ms .label { color: var(--ms); }
+.hint { font-size: .8rem; color: var(--muted); }
+textarea, input[type="search"] {
+  width: 100%; font: 400 1rem var(--font-body); color: var(--ink); background: var(--surface);
+  border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; resize: vertical;
+}
+textarea { min-height: 110px; }
+.checklist { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.checklist li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; }
+.checklist .tick { font-family: var(--font-mono); font-weight: 700; }
+.checklist .hit .tick { color: var(--good); }
+.checklist .miss .tick { color: var(--bad); }
 .big-score { font-family: var(--font-display); font-size: clamp(3rem, 14vw, 4.5rem); line-height: 1; font-variant-numeric: tabular-nums; }
 .breakdown { display: grid; gap: 8px; }
-.bar-row { display: grid; grid-template-columns: minmax(0, 11rem) 1fr 3.2rem; gap: 10px; align-items: center; font-size: 0.9rem; }
+.bar-row { display: grid; grid-template-columns: minmax(0, 13rem) 1fr 3.2rem; gap: 10px; align-items: center; font-size: .9rem; }
 .bar-row .track { height: 8px; background: var(--line); border-radius: 999px; overflow: hidden; }
 .bar-row .fill { height: 100%; background: var(--accent); }
-.bar-row .pct { font-family: var(--font-mono); font-size: 0.8rem; text-align: right; font-variant-numeric: tabular-nums; }
-.missed { display: grid; gap: 12px; }
-.missed-item { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 4px; }
-.missed-item .yours { color: var(--bad); }
-.missed-item .right { color: var(--good); font-weight: 600; }
-@media (max-width: 460px) {
+.bar-row .pct { font-family: var(--font-mono); font-size: .8rem; text-align: right; font-variant-numeric: tabular-nums; }
+.list { display: grid; gap: 12px; }
+.item { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 4px; }
+.item:first-child { border-top: 0; padding-top: 0; }
+.yours { color: var(--bad); }
+.right { color: var(--good); font-weight: 600; }
+.weak-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.weak-count { font-family: var(--font-display); font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.linkbtn { font: 500 .85rem var(--font-body); background: none; border: 0; padding: 0; color: var(--muted); text-decoration: underline; cursor: pointer; justify-self: start; }
+.streak { font-size: .85rem; color: var(--muted); }
+.gloss-term { font-family: var(--font-display); font-weight: 600; }
+@media (max-width: 480px) {
   .bar-row { grid-template-columns: 1fr 3rem; }
   .bar-row .track { grid-column: 1 / -1; grid-row: 2; }
+  .tab { font-size: .82rem; }
+  .tabs { grid-template-columns: repeat(2, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.subgroup { display: grid; gap: 8px; }
+.chip.sub { font-size: .85rem; padding: 6px 12px; }
+.acc { font-family: var(--font-mono); font-size: .72rem; padding: 1px 6px; border-radius: 999px; background: var(--bg); }
+.acc.lo { color: var(--bad); }
+.acc.mid { color: var(--warn); }
+.acc.hi { color: var(--good); }
+.chip[aria-pressed="true"] .acc { background: var(--surface); }
+.ws-row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; border-top: 1px solid var(--line); padding-top: 8px; }
+.btn.small { padding: 7px 12px; font-size: .88rem; }
+.steps { margin: 4px 0 0; padding-left: 1.3rem; display: grid; gap: 4px; }
+.linkbtn { font: 500 .85rem var(--font-body); background: none; border: 0; padding: 0; color: var(--muted); text-decoration: underline; cursor: pointer; justify-self: start; }
 </style>
 
 <main class="wrap">
-  <!-- SETUP -->
-  <section id="setup" class="wrap" style="padding:0">
+  <section id="setup">
     <div style="display:grid;gap:8px">
-      <span class="label">AQA-style revision · multiple choice</span>
-      <h1>A-Level Biology Quiz</h1>
-      <p class="muted">Pick your topics, answer each question, and read the explanation straight after. At the end you can retry just the ones you got wrong.</p>
+      <span class="label">OCR A Level Biology A · H420</span>
+      <h1>OCR A Biology Revision</h1>
+      <p class="muted">Questions, definitions and processes built from your module notes. Every answer comes with the wording examiners look for.</p>
     </div>
 
-    <div class="panel">
+    <div class="tabs" role="tablist" id="modeTabs">
+      <button class="tab" role="tab" data-mode="quiz" type="button">Multiple choice</button>
+      <button class="tab" role="tab" data-mode="defs" type="button">Definitions test</button>
+      <button class="tab" role="tab" data-mode="gloss" type="button">Glossary</button>
+      <button class="tab" role="tab" data-mode="proc" type="button">Processes</button>
+    </div>
+    <p class="muted" id="modeInfo"></p>
+
+    <div class="panel" id="modPanel">
       <div class="topbar">
-        <span class="label">Topics</span>
-        <button class="chip" id="toggleAll" type="button">Select all</button>
+        <span class="label">Modules</span>
+        <button class="chip" id="toggleMods" type="button">Select all</button>
       </div>
-      <div class="chips" id="topicChips"></div>
+      <div class="chips" id="modChips"></div>
     </div>
 
-    <div class="panel">
-      <span class="label">How many questions</span>
+    <div class="panel" id="subPanel">
+      <div class="topbar">
+        <span class="label">Subtopics · tap to include or leave out</span>
+        <button class="chip" id="weakestBtn" type="button">Pick my weakest</button>
+      </div>
+      <p class="hint" id="subHint">The percentage on a subtopic is your accuracy so far.</p>
+      <div id="subList" style="display:grid;gap:14px"></div>
+    </div>
+
+    <div class="panel" id="lengthPanel">
+      <span class="label">How many</span>
       <div class="chips" id="lengthChips"></div>
     </div>
 
-    <div class="row">
-      <button class="btn" id="startBtn" type="button">Start quiz</button>
+    <div class="row" id="startRow">
+      <button class="btn" id="startBtn" type="button">Start</button>
       <span class="muted" id="poolInfo"></span>
     </div>
     <p class="hint" id="bestInfo"></p>
+
+    <div class="panel" id="progressPanel">
+      <span class="label">Your progress · saved on this device</span>
+      <div class="weak-row">
+        <div style="display:grid;gap:2px">
+          <span class="weak-count" id="weakCount">0</span>
+          <span class="muted" id="weakNote"></span>
+        </div>
+        <button class="btn secondary" id="weakBtn" type="button">Practise my weak spots</button>
+      </div>
+      <div id="weakSubs" style="display:grid;gap:8px">
+        <span class="label">Your weakest subtopics</span>
+        <div id="weakSubList" style="display:grid;gap:8px"></div>
+      </div>
+      <button class="linkbtn" id="resetBtn" type="button">Reset my progress</button>
+    </div>
+
+    <div id="glossary" hidden style="display:grid;gap:14px">
+      <input type="search" id="glossSearch" placeholder="Search definitions, e.g. osmosis, antigen, allele" aria-label="Search definitions">
+      <div class="panel"><div class="list" id="glossList"></div></div>
+    </div>
+
+    <div id="processes" hidden style="display:grid;gap:14px">
+      <input type="search" id="procSearch" placeholder="Search processes, e.g. synapse, Calvin, PCR" aria-label="Search processes">
+      <div class="chips" id="procMods"></div>
+      <div class="panel"><div class="list" id="procList"></div></div>
+    </div>
   </section>
 
-  <!-- QUIZ -->
-  <section id="quiz" hidden style="display:grid;gap:18px">
+  <section id="quiz" hidden>
     <div class="topbar">
-      <span class="label" id="qCounter">Question 1 of 10</span>
-      <span class="score-pill" id="liveScore">0 correct</span>
+      <span class="label" id="qCounter"></span>
+      <span class="pill" id="liveScore">0 correct</span>
     </div>
     <div class="progress"><div id="progressFill"></div></div>
     <span class="label" id="qTopic" style="color:var(--accent)"></span>
     <h2 id="qText"></h2>
     <div class="options" id="options"></div>
-    <div id="feedback" hidden></div>
+    <div id="feedback" hidden style="display:grid;gap:12px"></div>
     <div class="row" style="justify-content:space-between">
       <button class="btn secondary" id="quitBtn" type="button">End quiz</button>
       <button class="btn" id="nextBtn" type="button" hidden>Next question</button>
     </div>
-    <p class="hint">Keyboard: press A–D or 1–4 to answer, Enter for the next question.</p>
+    <p class="hint">Keyboard: A–D or 1–4 to answer, Enter for the next question.</p>
   </section>
 
-  <!-- RESULTS -->
-  <section id="results" hidden style="display:grid;gap:22px">
+  <section id="defs" hidden>
+    <div class="topbar">
+      <span class="label" id="dCounter"></span>
+      <span class="pill" id="dScore">0 secure</span>
+    </div>
+    <div class="progress"><div id="dProgress"></div></div>
+    <span class="label" id="dTopic" style="color:var(--accent)"></span>
+    <h2 id="dTerm"></h2>
+    <label class="hint" for="dInput">Write the definition as you would in the exam. Typing is optional, but it lets the app check your marking points.</label>
+    <textarea id="dInput" placeholder="Type your definition here…"></textarea>
+    <div class="row" id="dRevealRow">
+      <button class="btn" id="dReveal" type="button">Check against mark scheme</button>
+      <button class="btn secondary" id="dQuit" type="button">End test</button>
+    </div>
+    <div id="dAnswer" hidden style="display:grid;gap:14px">
+      <div class="ms">
+        <span class="label">Mark scheme definition</span>
+        <p id="dModel"></p>
+      </div>
+      <div class="panel" id="dCheckPanel">
+        <span class="label">Marking points</span>
+        <ul class="checklist" id="dChecklist"></ul>
+        <p class="hint" id="dCheckNote"></p>
+      </div>
+      <div class="row">
+        <button class="btn good" id="dGot" type="button">I'd get full marks</button>
+        <button class="btn bad" id="dMissed" type="button">I missed a point</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="results" hidden>
     <div style="display:grid;gap:6px">
-      <span class="label">Your result</span>
+      <span class="label" id="resLabel">Your result</span>
       <div class="big-score" id="bigScore">0%</div>
       <p id="scoreLine" class="muted"></p>
     </div>
     <div class="panel">
-      <span class="label">By topic</span>
+      <span class="label">By subtopic</span>
       <div class="breakdown" id="breakdown"></div>
     </div>
     <div class="row">
       <button class="btn" id="retryBtn" type="button">Retry the ones I got wrong</button>
-      <button class="btn secondary" id="newBtn" type="button">New quiz</button>
+      <button class="btn secondary" id="newBtn" type="button">Back to start</button>
     </div>
     <div class="panel" id="missedPanel">
-      <span class="label">Questions to revise</span>
-      <div class="missed" id="missedList"></div>
+      <span class="label" id="missedLabel">To revise</span>
+      <div class="list" id="missedList"></div>
     </div>
   </section>
 </main>
 
 <script>
-const BANK = [
-  // ---------- Biological molecules ----------
-  ["Biological molecules","Which type of bond joins two amino acids together?",["Peptide bond","Glycosidic bond","Ester bond","Phosphodiester bond"],"Amino acids join in a condensation reaction between the amine group of one and the carboxyl group of the other, forming a peptide bond and releasing water."],
-  ["Biological molecules","Two α-glucose molecules join to form maltose. What type of reaction is this?",["Condensation","Hydrolysis","Oxidation","Phosphorylation"],"Forming a glycosidic bond removes a molecule of water, so it is a condensation reaction. Breaking it again needs water: hydrolysis."],
-  ["Biological molecules","A sample gives a negative result with Benedict's reagent. It is then boiled with dilute HCl, neutralised, and retested, giving a brick-red precipitate. What does the sample contain?",["A non-reducing sugar such as sucrose","A reducing sugar such as glucose","Starch","Protein"],"Acid hydrolysis breaks the glycosidic bond in a non-reducing sugar, releasing reducing monosaccharides that then give a positive Benedict's test."],
-  ["Biological molecules","Which reagent and result show that protein is present?",["Biuret reagent turns purple","Iodine turns blue-black","Benedict's turns brick-red","Ethanol gives a milky emulsion"],"Biuret reagent reacts with peptide bonds and changes from blue to purple/lilac."],
-  ["Biological molecules","Which feature of cellulose makes it suited to its role in plant cell walls?",["β-glucose chains held together in microfibrils by many hydrogen bonds","Highly branched α-glucose chains for rapid hydrolysis","A coiled helix that is compact for storage","Ester bonds that make it insoluble"],"In cellulose alternate β-glucose molecules are inverted, giving straight chains. Many hydrogen bonds between parallel chains form strong microfibrils."],
-  ["Biological molecules","Why is glycogen well suited as a storage molecule in animals?",["It is highly branched, so it can be hydrolysed rapidly to release glucose","It is made of β-glucose so enzymes cannot easily break it down","It is soluble so it affects water potential","It contains 1,4 glycosidic bonds only, making it straight"],"Glycogen has many 1,6 branches, giving many ends for enzymes to act on simultaneously. It is also insoluble and compact."],
-  ["Biological molecules","A triglyceride is formed from glycerol and three fatty acids. Which bonds are formed?",["Three ester bonds","Three glycosidic bonds","Three peptide bonds","Three hydrogen bonds"],"Each fatty acid joins to glycerol by a condensation reaction that forms an ester bond, so three water molecules are released."],
-  ["Biological molecules","Which part of a phospholipid is hydrophilic?",["The phosphate head","The two fatty acid tails","The glycerol–fatty acid ester bonds","The whole molecule"],"The phosphate group is charged, so it attracts water. The fatty acid tails are non-polar and hydrophobic, which is why phospholipids form a bilayer."],
-  ["Biological molecules","Which of these determines the primary structure of a protein?",["The sequence of amino acids","Hydrogen bonds forming α-helices","Disulfide bridges between R groups","The number of polypeptide chains"],"Primary structure is just the order of amino acids in the polypeptide chain. Hydrogen bonds give secondary structure; disulfide, ionic and hydrogen bonds between R groups give tertiary."],
-  ["Biological molecules","A competitive inhibitor is added to an enzyme reaction. What happens if substrate concentration is then greatly increased?",["The rate rises back towards the maximum, as substrate outcompetes the inhibitor","The rate stays the same, as the active site shape has changed","The rate falls further","The enzyme is denatured"],"Competitive inhibitors bind the active site because they are similar in shape to the substrate. More substrate means more successful collisions with active sites, so the effect is reduced."],
-  ["Biological molecules","How does a non-competitive inhibitor reduce the rate of an enzyme reaction?",["It binds at a site other than the active site, changing the shape of the active site","It binds to the active site, blocking the substrate","It breaks peptide bonds in the enzyme","It increases the activation energy of the substrate directly"],"Binding at the allosteric site alters the tertiary structure, so the active site is no longer complementary to the substrate. Adding more substrate does not reverse this."],
-  ["Biological molecules","Water has a high specific heat capacity. What causes this?",["Hydrogen bonds between water molecules absorb a lot of energy","Water is a non-polar molecule","Covalent bonds within water molecules break easily","Water is a good solvent"],"Much of the energy is used to break hydrogen bonds before the molecules can move faster, so temperature changes slowly. This keeps aquatic habitats and cells thermally stable."],
-  ["Biological molecules","Which base is found in RNA but not in DNA?",["Uracil","Thymine","Adenine","Cytosine"],"RNA uses uracil in place of thymine. RNA also has ribose rather than deoxyribose."],
-  ["Biological molecules","During DNA replication, what is the role of DNA polymerase?",["It joins adjacent nucleotides by forming phosphodiester bonds","It breaks hydrogen bonds between the two strands","It pairs free nucleotides with complementary bases","It removes introns from the template strand"],"DNA helicase unwinds and separates the strands. Free nucleotides pair by complementary base pairing, then DNA polymerase catalyses condensation reactions joining them."],
-  ["Biological molecules","How many hydrogen bonds form between cytosine and guanine?",["3","2","1","4"],"C–G pairs have three hydrogen bonds, while A–T pairs have two. DNA with more C–G pairs is more stable."],
-  ["Biological molecules","Why is replication of DNA described as semi-conservative?",["Each new molecule contains one original strand and one new strand","Half the DNA is conserved and half is degraded","Only half of the genes are copied","Both original strands stay together in one molecule"],"Meselson and Stahl showed this using heavy (¹⁵N) and light (¹⁴N) nitrogen. After one generation all DNA had intermediate density."],
-  ["Biological molecules","Which enzyme catalyses the hydrolysis of ATP?",["ATP hydrolase","ATP synthase","DNA helicase","RuBisCO"],"ATP hydrolase breaks ATP into ADP and inorganic phosphate, releasing a small, manageable amount of energy. ATP synthase makes ATP."],
+const MODULES = {
+  P: "M1 Practical skills",
+  C: "M2 Foundations",
+  X: "M3 Exchange & transport",
+  D: "M4 Biodiversity, evolution & disease",
+  H: "M5 Communication, homeostasis & energy",
+  G: "M6.1 Genetics & evolution"
+};
+const SUBS = {
+  P1: "Planning & variables", P2: "Data, graphs & maths", P3: "Statistical tests", P4: "Uncertainty & evaluation", P5: "PAG techniques",
+  C1: "Cells & microscopy", C2: "Biological molecules", C3: "Nucleic acids & protein synthesis", C4: "Enzymes", C5: "Membranes & transport", C6: "Cell division & stem cells",
+  X1: "Exchange surfaces & ventilation", X2: "Transport in animals", X3: "Transport in plants",
+  D1: "Disease & immunity", D2: "Biodiversity", D3: "Classification & evolution",
+  H1: "Homeostasis & temperature", H2: "Excretion: liver & kidney", H3: "Neuronal communication", H4: "Hormonal communication", H5: "Plant responses", H6: "Animal responses & muscle", H7: "Photosynthesis", H8: "Respiration",
+  G1: "Cellular control", G2: "Inheritance & genetic diagrams", G3: "Evolution & speciation", G4: "Manipulating genomes"
+};
 
-  // ---------- Cells ----------
-  ["Cells","Which feature is found in prokaryotic cells but NOT in eukaryotic cells?",["A murein (peptidoglycan) cell wall","80S ribosomes","A nucleus","Mitochondria"],"Prokaryotes have murein cell walls, 70S ribosomes, circular DNA not associated with histones and no membrane-bound organelles."],
-  ["Cells","Why does a transmission electron microscope have a higher resolution than a light microscope?",["Electrons have a much shorter wavelength than light","Electrons are focused by glass lenses","The specimen is alive","It uses a larger magnification"],"Resolution is limited by wavelength. Electron beams have a far shorter wavelength, so two points closer together can be distinguished."],
-  ["Cells","An image of a cell is 25 mm long. The actual cell is 50 µm long. What is the magnification?",["×500","×50","×2000","×0.5"],"Magnification = image size ÷ actual size. Convert to the same units first: 25 mm = 25 000 µm, and 25 000 ÷ 50 = 500."],
-  ["Cells","In cell fractionation, why is the solution kept isotonic?",["To stop organelles bursting or shrinking by osmosis","To reduce enzyme activity","To keep the pH constant","To separate organelles by density"],"Isotonic means the same water potential as the tissue. Ice-cold reduces enzyme activity; a buffer keeps the pH constant."],
-  ["Cells","During ultracentrifugation, which organelles form the pellet first, at the lowest speed?",["Nuclei","Mitochondria","Ribosomes","Lysosomes"],"Nuclei are the largest and densest organelles, so they sediment first. The supernatant is spun at higher speeds to collect smaller organelles."],
-  ["Cells","In which stage of mitosis do sister chromatids separate and move to opposite poles?",["Anaphase","Metaphase","Prophase","Telophase"],"In anaphase the centromeres divide and spindle fibres shorten, pulling the chromatids apart. In metaphase chromosomes line up at the equator."],
-  ["Cells","A root tip squash shows 30 cells in mitosis out of 200 cells counted. What is the mitotic index?",["0.15","0.30","6.67","0.85"],"Mitotic index = number of cells in mitosis ÷ total number of cells = 30 ÷ 200 = 0.15."],
-  ["Cells","What is the role of cholesterol in the cell-surface membrane?",["It restricts the movement of phospholipids, regulating fluidity","It acts as a channel protein for ions","It acts as a receptor for hormones","It forms the hydrophilic heads of the bilayer"],"Cholesterol binds to the fatty acid tails, making the membrane less fluid and more stable, especially at higher temperatures."],
-  ["Cells","Which statement describes facilitated diffusion?",["Passive movement of molecules through channel or carrier proteins down a concentration gradient","Movement against a concentration gradient using ATP","Movement of water across a partially permeable membrane","Bulk transport using vesicles"],"Facilitated diffusion does not use ATP. It allows charged or large polar molecules, which cannot cross the phospholipid bilayer, to pass through proteins."],
-  ["Cells","Glucose is absorbed from the ileum by co-transport. Which ion moves with it?",["Sodium ions (Na⁺)","Potassium ions (K⁺)","Calcium ions (Ca²⁺)","Chloride ions (Cl⁻)"],"Na⁺ is actively pumped out of the epithelial cell into the blood, keeping Na⁺ low inside. Na⁺ then diffuses in from the lumen through a co-transporter, carrying glucose with it."],
-  ["Cells","A plant cell is placed in a solution with a more negative water potential than the cell. What happens?",["Water leaves the cell by osmosis and the cell may become plasmolysed","Water enters the cell and it becomes turgid","The cell bursts","Nothing changes, because the cell wall prevents water movement"],"Water moves from a higher (less negative) water potential to a lower (more negative) one, so it leaves the cell. The membrane pulls away from the cell wall."],
-  ["Cells","Which cells secrete antibodies?",["Plasma cells","Helper T cells","Phagocytes","Memory T cells"],"B cells that are activated divide by mitosis to form plasma cells, which secrete antibodies, and memory B cells."],
-  ["Cells","Antibodies are made of four polypeptide chains. What level of protein structure does this show?",["Quaternary","Tertiary","Secondary","Primary"],"Quaternary structure is more than one polypeptide chain. Antibodies have two heavy and two light chains joined by disulfide bridges."],
-  ["Cells","Which cells does HIV infect and destroy?",["Helper T cells","Plasma cells","Red blood cells","Memory B cells"],"HIV binds to CD4 receptors on helper T cells. Without them, B cells and cytotoxic T cells are not activated properly, so the immune system fails (AIDS)."],
-  ["Cells","A person receives a vaccine. What type of immunity results?",["Active artificial immunity","Passive artificial immunity","Active natural immunity","Passive natural immunity"],"The person's own immune system makes antibodies and memory cells (active), but the antigen was given deliberately (artificial)."],
-  ["Cells","During phagocytosis, how is the pathogen destroyed?",["Lysosomes fuse with the phagosome and release lysozymes that hydrolyse the pathogen","Antibodies inside the phagocyte digest the pathogen","The pathogen is destroyed by osmotic lysis","Helper T cells release enzymes into the phagocyte"],"The phagocyte engulfs the pathogen into a phagosome. Lysosomes fuse with it and their hydrolytic enzymes break down the pathogen."],
+/* Multiple choice: [subtopic, question, [correct, wrong, wrong, wrong], explanation, mark-scheme note] */
+const MCQ = [
+// ---------- P1 Planning & variables ----------
+["P1","In a 'describe how' question, which answer about controlling temperature would score?",["Use a thermostatically controlled water bath at 35 °C","Keep the temperature the same","Do all the tests in the same room","Measure the temperature with a thermometer"],"A control variable answer must say HOW it is kept constant.","'Keep the temperature the same' scores nothing on its own. Never list the IV or DV as a control variable."],
+["P1","What is the purpose of a control experiment?",["To show that the change in the dependent variable is caused by the independent variable and not another factor","To keep all the other variables constant","To make the results more accurate","To check the results are repeatable"],"Example: a tube with boiled enzyme shows the reaction needs active enzyme.","A control experiment is not the same as a control variable."],
+["P1","A tube containing boiled enzyme is set up alongside the test tubes. What is it?",["A control experiment, showing the reaction needs active enzyme","A control variable","The independent variable","A repeat"],"Boiling denatures the enzyme, so any change seen must be caused by something other than enzyme activity.",""],
+["P1","Which statement is a hypothesis rather than a prediction?",["Increasing temperature increases kinetic energy, so more enzyme–substrate complexes form per second","The tube at 40 °C will produce the most oxygen in 5 minutes","Temperature is the independent variable","Oxygen volume will be recorded every 30 seconds"],"A hypothesis is a testable explanation; a prediction is the specific outcome expected if the hypothesis is correct.",""],
+["P1","Why are repeats carried out?",["To identify anomalies and calculate a mean, so the results are more repeatable","To make the results more accurate","To reduce the uncertainty of the apparatus","To remove systematic error"],"Repeats do not change the accuracy of each reading or the equipment's uncertainty.","Never write 'repeat to make it more accurate'."],
+["P1","A student tests only pH 4 and pH 9. Which improvement best helps find the optimum pH?",["Use more pH values at smaller intervals around the expected optimum","Repeat each pH five times","Use a more accurate thermometer","Use a larger volume of enzyme"],"More values in the range give a clearer peak.",""],
+["P1","Which risk-assessment statement would score?",["Hydrogen peroxide is an irritant, so wear eye protection","Be careful with the chemicals","Wear safety equipment","Hydrogen peroxide is dangerous"],"A mark needs a named hazard and a specific precaution.",""],
+["P1","Which is an ethical consideration in fieldwork?",["Return organisms to the same habitat unharmed and minimise trampling","Wear goggles","Use a buffer solution","Use a 0.25 m² quadrat"],"Ethics is about the welfare of organisms and the environment, not personal safety.",""],
+["P1","In an investigation of light intensity on the rate of photosynthesis, which is the independent variable?",["Light intensity (distance of the lamp from the plant)","Rate of oxygen production","Temperature of the water","Species of pondweed"],"The IV is the factor you deliberately change.",""],
+["P1","Which change makes an investigation more valid?",["Controlling all other variables that could affect the dependent variable","Doing more repeats","Using a narrower range of the independent variable","Recording results in a table"],"Valid = it measures what it is supposed to measure, so other variables must be controlled.",""],
 
-  // ---------- Exchange & transport ----------
-  ["Exchange & transport","Why is the countercurrent system in fish gills efficient?",["A diffusion gradient for oxygen is maintained across the whole length of the gill lamellae","Water and blood flow in the same direction so they equilibrate quickly","It increases the thickness of the exchange surface","It allows CO₂ to enter the blood more easily"],"Blood and water flow in opposite directions, so the water always has a higher O₂ concentration than the blood it meets. Much more oxygen is absorbed than with parallel flow."],
-  ["Exchange & transport","Which of these happens during inspiration in humans?",["External intercostal muscles and the diaphragm contract","Internal intercostal muscles contract and the diaphragm relaxes","Volume of the thorax decreases","Pressure in the lungs rises above atmospheric pressure"],"The ribcage moves up and out and the diaphragm flattens, increasing thoracic volume. Pressure falls below atmospheric, so air moves in."],
-  ["Exchange & transport","What is the Bohr effect?",["Higher CO₂ concentration lowers haemoglobin's affinity for O₂, shifting the curve to the right","Higher CO₂ concentration increases haemoglobin's affinity for O₂","Fetal haemoglobin has a lower affinity for O₂","Haemoglobin loads O₂ more readily in respiring tissues"],"CO₂ lowers blood pH, changing the shape of haemoglobin. It unloads O₂ more readily where CO₂ is high, in actively respiring tissues."],
-  ["Exchange & transport","Why does fetal haemoglobin have a dissociation curve to the left of adult haemoglobin?",["It has a higher affinity for oxygen, so it can load O₂ from the mother's blood in the placenta","It has a lower affinity so it unloads O₂ more easily in fetal tissues","The fetus has more red blood cells","Fetal blood has a higher CO₂ concentration"],"At the placenta, partial pressure of O₂ is low. A higher affinity lets fetal haemoglobin take O₂ from maternal haemoglobin."],
-  ["Exchange & transport","How is tissue fluid formed at the arteriole end of a capillary?",["High hydrostatic pressure forces fluid out of the capillary","Water moves out by osmosis because of low plasma protein concentration","Red blood cells are pushed through capillary walls","Active transport of water out of the capillary"],"Hydrostatic pressure is higher than the water potential effect at the arteriole end. At the venule end, hydrostatic pressure has fallen and water returns by osmosis."],
-  ["Exchange & transport","According to the cohesion-tension theory, what pulls water up the xylem?",["Evaporation of water from leaves, creating tension in a continuous column held by hydrogen bonds","Active transport of water into the xylem by root cells","Root pressure alone","Translocation of sucrose in the phloem"],"Transpiration lowers the water potential in the leaf. Hydrogen bonds between water molecules (cohesion) mean the whole column is pulled up."],
-  ["Exchange & transport","In the mass flow hypothesis, how does sucrose enter the phloem sieve tubes at a source?",["By active transport (co-transport with H⁺) from companion cells","By simple diffusion from the xylem","By osmosis","It is made inside the sieve tubes"],"Loading sucrose lowers the water potential in the sieve tube, so water enters from the xylem by osmosis. This raises hydrostatic pressure and pushes the sap towards the sink."],
-  ["Exchange & transport","What is the role of endopeptidases in digestion?",["They hydrolyse peptide bonds between amino acids in the middle of a polypeptide","They remove single amino acids from the ends of polypeptides","They hydrolyse dipeptides into amino acids","They emulsify lipids"],"Endopeptidases create more ends for exopeptidases to work on. Membrane-bound dipeptidases then break dipeptides into amino acids."],
-  ["Exchange & transport","What role do micelles play in lipid absorption?",["They carry fatty acids and monoglycerides to the epithelial cells of the ileum","They hydrolyse triglycerides","They are absorbed directly into the blood capillaries","They are the same as chylomicrons"],"Micelles are formed from bile salts with fatty acids and monoglycerides. They release these at the cell surface, where they diffuse in and are made into triglycerides again."],
-  ["Exchange & transport","During the cardiac cycle, what causes the atrioventricular valves to close?",["Pressure in the ventricles becomes higher than in the atria","Pressure in the aorta becomes higher than in the ventricles","The atria contract","The semilunar valves open"],"Valves open and close because of pressure differences. When ventricles contract, ventricular pressure exceeds atrial pressure and the AV valves shut."],
-  ["Exchange & transport","Stroke volume is 70 cm³ and heart rate is 72 beats per minute. What is the cardiac output?",["5040 cm³ min⁻¹","142 cm³ min⁻¹","1.03 cm³ min⁻¹","504 cm³ min⁻¹"],"Cardiac output = stroke volume × heart rate = 70 × 72 = 5040 cm³ per minute."],
-  ["Exchange & transport","How do gases enter and leave an insect's body?",["Through spiracles into a network of tracheae and tracheoles","Through gills","By diffusion across the whole body surface only","Through lungs"],"Oxygen diffuses through spiracles along tracheae and tracheoles directly to respiring tissues. Spiracles can close to reduce water loss."],
+// ---------- P2 Data, graphs & maths ----------
+["P2","Which graph should show the number of stomata on leaves of five different plant species?",["Bar chart","Line graph","Histogram","Scatter graph"],"The independent variable is categoric.",""],
+["P2","Which graph should show the distribution of leaf lengths in a population?",["Histogram","Bar chart","Pie chart","Line graph"],"Continuous data grouped into classes, with no gaps between bars.",""],
+["P2","Which table heading is correct?",["Time / s","Time (in seconds) written in each cell","s","Time taken, s, seconds"],"Use quantity / unit in the heading; units do not go in each cell.",""],
+["P2","A reaction takes 25 s to reach the end point. What is the rate?",["0.040 s⁻¹","25 s⁻¹","0.40 s⁻¹","4.0 s⁻¹"],"Rate = 1 ÷ time = 1 ÷ 25 = 0.040 s⁻¹.","Rate is proportional to 1/time when the same amount of change is measured each time."],
+["P2","A potato cylinder's mass falls from 2.50 g to 2.20 g. What is the percentage change in mass?",["−12 %","−13.6 %","+12 %","−0.30 %"],"(2.20 − 2.50) ÷ 2.50 × 100 = −12 %.","Always divide by the original value, and keep the sign."],
+["P2","Why calculate percentage change in mass rather than change in mass?",["The cylinders had different starting masses, so percentage change allows a fair comparison","It is more accurate","It removes the need for repeats","It gives a positive value"],"",""],
+["P2","How is the initial rate found from a curved graph of product against time?",["Draw a tangent to the curve at time 0 and calculate its gradient","Divide the final value by the total time","Read the value at the end of the curve","Draw a line of best fit through all the points"],"The initial rate is used because the substrate concentration is known and not yet limiting.",""],
+["P2","What is 0.004567 written to 2 significant figures?",["0.0046","0.0045","0.00","0.004567"],"The first significant figure is the first non-zero digit.",""],
+["P2","An image is 30 mm long at a magnification of ×1500. What is the actual length?",["20 µm","45 µm","0.020 µm","200 µm"],"Actual = image ÷ magnification = 30 000 µm ÷ 1500 = 20 µm.","Convert to the same units first: 1 mm = 1000 µm."],
+["P2","A cell is 50 µm long. A drawing of it is 100 mm long. What is the magnification?",["×2000","×2","×200","×20 000"],"100 mm = 100 000 µm. 100 000 ÷ 50 = 2000.",""],
+["P2","Which is correct when plotting a line graph?",["Put the independent variable on the x-axis and use at least half the grid","Put the dependent variable on the x-axis","Always start both axes at zero","Draw thick dots so the points are easy to see"],"Plot with small crosses or dots in circles; label axes with quantity and unit.",""],
 
-  // ---------- Genetics & variation ----------
-  ["Genetics & variation","What does it mean that the genetic code is degenerate?",["More than one codon can code for the same amino acid","Each codon codes for more than one amino acid","Codons overlap","The code is different in every organism"],"There are 64 codons but only 20 amino acids. This is why some substitution mutations do not change the amino acid sequence."],
-  ["Genetics & variation","What happens during splicing of pre-mRNA?",["Introns are removed and exons joined together","Exons are removed and introns joined together","tRNA attaches amino acids","The mRNA is translated at the ribosome"],"In eukaryotes, transcription produces pre-mRNA containing introns. Splicing removes them, leaving mRNA with only coding exons."],
-  ["Genetics & variation","In translation, which molecule carries the anticodon?",["tRNA","mRNA","rRNA","DNA"],"Each tRNA has an anticodon complementary to an mRNA codon and carries a specific amino acid."],
-  ["Genetics & variation","At what stage of meiosis does crossing over take place?",["Prophase I","Metaphase II","Anaphase I","Telophase II"],"Homologous chromosomes pair up and chromatids exchange alleles at chiasmata. This, with independent segregation, produces genetic variation."],
-  ["Genetics & variation","Humans have a diploid number of 46. How many different combinations of chromosomes can result from independent segregation alone?",["2²³","2⁴⁶","23²","46²"],"The number of combinations is 2ⁿ, where n is the number of homologous pairs. Humans have 23 pairs, so 2²³ ≈ 8.4 million."],
-  ["Genetics & variation","Why does a deletion mutation usually have a bigger effect than a substitution?",["It causes a frameshift, altering every codon after the mutation","It always produces a stop codon","It changes only one amino acid","It cannot be repaired"],"Deleting one base shifts the reading frame, so all following triplets change. A substitution affects one codon at most, and may not change the amino acid at all."],
-  ["Genetics & variation","In a population, 9% of people show a recessive phenotype. Using Hardy–Weinberg, what proportion are heterozygous carriers?",["0.42","0.09","0.49","0.21"],"q² = 0.09 so q = 0.3 and p = 0.7. Carriers = 2pq = 2 × 0.7 × 0.3 = 0.42."],
-  ["Genetics & variation","Two organisms heterozygous for two unlinked genes (AaBb × AaBb) are crossed. What phenotypic ratio is expected?",["9 : 3 : 3 : 1","3 : 1","1 : 1 : 1 : 1","1 : 2 : 1"],"With independent assortment, a dihybrid cross of double heterozygotes gives 9 : 3 : 3 : 1. Linkage or epistasis would change this ratio."],
-  ["Genetics & variation","Which statistical test compares observed and expected ratios in a genetic cross?",["Chi-squared test","Student's t-test","Spearman's rank correlation","Standard deviation"],"Chi-squared tests whether the difference between observed and expected categorical data is due to chance."],
-  ["Genetics & variation","Why are males more likely than females to show an X-linked recessive condition?",["Males have only one X chromosome, so one recessive allele is expressed","The Y chromosome carries a dominant allele","Males have two X chromosomes","Females cannot inherit X-linked alleles"],"Males (XY) have no second X to carry a dominant allele that masks the recessive one."],
-  ["Genetics & variation","Two genes are autosomally linked. What would you expect in the offspring of a test cross?",["More parental phenotypes and fewer recombinant phenotypes than expected","Equal numbers of all phenotypes","Only recombinant phenotypes","A 9 : 3 : 3 : 1 ratio"],"Linked genes are on the same chromosome and tend to be inherited together. Only crossing over produces recombinants, so they are less frequent."],
-  ["Genetics & variation","How does allopatric speciation occur?",["Populations are geographically separated, so gene flow stops and different selection pressures act","Populations in the same area become reproductively isolated","A single mutation creates a new species","Individuals choose not to mate due to behaviour in the same habitat"],"Geographical isolation prevents interbreeding. Different mutations and selection change allele frequencies until the populations can no longer produce fertile offspring together."],
-  ["Genetics & variation","Which type of stem cell can differentiate into any cell, including placental cells?",["Totipotent","Pluripotent","Multipotent","Unipotent"],"Totipotent cells occur only for a limited time in early mammalian embryos. Pluripotent cells can form any body cell but not placenta."],
-  ["Genetics & variation","Increased methylation of a gene's DNA usually has which effect?",["The gene is silenced, because transcription factors cannot bind","Transcription of the gene increases","The base sequence changes","Histones become less tightly wound"],"Methylation is an epigenetic change. It prevents transcription without changing the base sequence. Hypermethylation of tumour suppressor genes can lead to cancer."],
-  ["Genetics & variation","In PCR, what happens at about 95 °C?",["The hydrogen bonds break and DNA strands separate","Primers anneal to the strands","DNA polymerase extends the new strands","Restriction enzymes cut the DNA"],"95 °C separates the strands. Around 55 °C primers anneal, and around 72 °C Taq polymerase adds nucleotides."],
-  ["Genetics & variation","What do restriction endonucleases produce that helps insert DNA into a plasmid?",["Sticky ends with unpaired bases","Promoter regions","Introns","Primers"],"Cutting at a recognition sequence leaves single-stranded sticky ends. The plasmid cut with the same enzyme has complementary ends, which DNA ligase joins."],
+// ---------- P3 Statistical tests ----------
+["P3","Which test compares the means of two independent samples?",["Unpaired Student's t-test","Paired t-test","Chi-squared test","Spearman's rank correlation"],"Example: mean leaf length in sun vs shade.",""],
+["P3","The same students' heart rates are measured before and after exercise. Which test compares them?",["Paired t-test","Unpaired t-test","Chi-squared test","Spearman's rank correlation"],"Each value in one group is linked to a value in the other.",""],
+["P3","Which test compares observed and expected numbers in categories, such as a genetic cross?",["Chi-squared test","Student's t-test","Spearman's rank correlation","Standard deviation"],"",""],
+["P3","Which test looks for a correlation between two variables when the data are not normally distributed?",["Spearman's rank correlation coefficient","Pearson's correlation coefficient","Unpaired t-test","Chi-squared test"],"Pearson's is used for normally distributed data with a linear relationship.",""],
+["P3","How many degrees of freedom are used for an unpaired t-test with samples of 10 and 12?",["20","22","21","11"],"df = n₁ + n₂ − 2 = 10 + 12 − 2 = 20.",""],
+["P3","How many degrees of freedom are used for a chi-squared test with 4 phenotype categories?",["3","4","2","8"],"df = number of categories − 1.",""],
+["P3","A calculated t value is greater than the critical value at p = 0.05. What do you conclude?",["Reject the null hypothesis: there is a significant difference between the means","Accept the null hypothesis: the difference is due to chance","The experiment is invalid","The data are correlated"],"","Say: there is less than a 5% probability that the difference is due to chance."],
+["P3","A calculated χ² value is smaller than the critical value at p = 0.05. What do you conclude?",["Accept the null hypothesis: there is no significant difference between observed and expected results","Reject the null hypothesis","The genes are linked","The results show a significant difference"],"Any difference between observed and expected is due to chance.",""],
+["P3","What does a standard deviation show?",["The spread of the data around the mean","Whether two means are significantly different","The correlation between two variables","The accuracy of the data"],"Overlapping mean ± SD ranges suggest the difference may not be significant.",""],
+["P3","Which is the correct null hypothesis for a Spearman's rank test on light intensity and plant height?",["There is no correlation between light intensity and plant height","There is a correlation between light intensity and plant height","Light intensity causes plants to grow taller","There is no difference between the means"],"",""],
+["P3","A strong positive correlation is found between two variables. What can you conclude?",["The variables are correlated, but this does not prove one causes the other","One variable causes the other","There is no relationship","The null hypothesis is accepted"],"A third factor could cause both.","Never say a correlation 'proves' anything."],
 
-  // ---------- Energy transfers ----------
-  ["Energy transfers","Where does the light-dependent reaction of photosynthesis take place?",["Thylakoid membranes of the chloroplast","Stroma of the chloroplast","Mitochondrial matrix","Cytoplasm"],"The thylakoids contain chlorophyll, electron carriers and ATP synthase. The light-independent reaction (Calvin cycle) is in the stroma."],
-  ["Energy transfers","In the Calvin cycle, what does RuBisCO catalyse?",["The reaction of CO₂ with RuBP to form two molecules of GP","Reduction of GP to triose phosphate","Photolysis of water","Synthesis of ATP"],"RuBisCO fixes carbon dioxide. GP is then reduced to TP using ATP and reduced NADP from the light-dependent reaction."],
-  ["Energy transfers","Which products of the light-dependent reaction are used in the light-independent reaction?",["ATP and reduced NADP","Oxygen and glucose","CO₂ and water","NAD and FAD"],"ATP provides energy and reduced NADP provides hydrogen to reduce GP to triose phosphate."],
-  ["Energy transfers","Where does glycolysis take place?",["Cytoplasm","Mitochondrial matrix","Inner mitochondrial membrane","Stroma"],"Glycolysis happens in the cytoplasm in both aerobic and anaerobic respiration. It produces 2 pyruvate, a net 2 ATP and 2 reduced NAD per glucose."],
-  ["Energy transfers","What is the final electron acceptor in oxidative phosphorylation?",["Oxygen","NAD","Pyruvate","FAD"],"Oxygen accepts electrons and protons to form water. Without it, the electron transfer chain stops."],
-  ["Energy transfers","Why is lactate produced during anaerobic respiration in mammals?",["To regenerate NAD so glycolysis can continue","To produce more ATP than aerobic respiration","To store oxygen","To remove carbon dioxide"],"Pyruvate is reduced to lactate using reduced NAD. This regenerates NAD, so glycolysis can keep producing a small amount of ATP."],
-  ["Energy transfers","How is net primary production (NPP) calculated?",["Gross primary production minus respiratory losses","Gross primary production plus respiratory losses","Energy in food minus energy in faeces","Biomass of producers divided by area"],"NPP = GPP − R. NPP is the chemical energy store available for plant growth and for the next trophic level."],
-  ["Energy transfers","Which process converts ammonium ions into nitrates?",["Nitrification by nitrifying bacteria","Denitrification","Nitrogen fixation","Ammonification by saprobionts"],"Nitrifying bacteria oxidise ammonium to nitrites and then nitrates in aerobic conditions. Denitrifying bacteria convert nitrates back to N₂ in anaerobic conditions."],
-  ["Energy transfers","Where in the mitochondrion does the Krebs cycle take place?",["Matrix","Inner membrane (cristae)","Intermembrane space","Outer membrane"],"The link reaction and Krebs cycle are in the matrix. Oxidative phosphorylation is on the inner membrane."],
+// ---------- P4 Uncertainty & evaluation ----------
+["P4","A measuring cylinder has 0.2 cm³ graduations. What is the uncertainty of one reading?",["±0.1 cm³","±0.2 cm³","±0.05 cm³","±0.4 cm³"],"Uncertainty = ± half the smallest division.",""],
+["P4","A length of 25 mm is measured with a ruler with ±0.5 mm uncertainty. What is the percentage uncertainty?",["2 %","0.5 %","5 %","20 %"],"0.5 ÷ 25 × 100 = 2 %.",""],
+["P4","How can percentage uncertainty be reduced?",["Measure a larger quantity, or use apparatus with a smaller scale division","Repeat the measurement","Calculate a mean","Use a larger range of the IV"],"",""],
+["P4","A thermometer always reads 2 °C too high. What type of error is this?",["Systematic error","Random error","Anomaly","Human error"],"It affects every reading in the same direction. Repeating does not remove it.",""],
+["P4","What should you do with an anomalous result when calculating a mean?",["Identify it, suggest a reason, and exclude it from the mean","Include it to be fair","Delete it from the table","Replace it with the expected value"],"Keep it in the table but exclude it from the calculation.",""],
+["P4","Which improvement would score marks?",["Use a colorimeter to measure the colour instead of judging the end point by eye","Be more careful","Avoid human error","Use more accurate equipment"],"Name the equipment or change and say which error it reduces.","'Human error' and 'be more careful' never score."],
+["P4","Different class groups get different results for the same practical. Which reason is most likely?",["They judged a subjective end point differently or used different equipment","The results were accurate","They used a control","The data were not normally distributed"],"This is about reproducibility.",""],
+["P4","What does 'accurate' mean?",["Close to the true value","Close to the other repeats","Has a small uncertainty","Has many decimal places"],"Precise means repeat readings are close together.",""],
 
-  // ---------- Control & response ----------
-  ["Control & response","What is the approximate resting potential of a neurone?",["−70 mV","+40 mV","0 mV","−20 mV"],"At rest, the inside is negative compared with outside. This is maintained by the sodium–potassium pump (3 Na⁺ out, 2 K⁺ in) and membrane being more permeable to K⁺."],
-  ["Control & response","What causes depolarisation during an action potential?",["Voltage-gated Na⁺ channels open and Na⁺ diffuses into the axon","K⁺ channels open and K⁺ diffuses out","The sodium–potassium pump moves Na⁺ in","Ca²⁺ ions leave the axon"],"Once threshold is reached, more Na⁺ channels open (positive feedback) and the inside becomes positive, around +40 mV."],
-  ["Control & response","Why do impulses travel faster along myelinated axons?",["Depolarisation happens only at the nodes of Ranvier, so the impulse jumps (saltatory conduction)","Myelin conducts electricity","The axon has a smaller diameter","There are more synapses"],"Myelin insulates the axon so ion exchange can only happen at the gaps, which makes conduction much faster."],
-  ["Control & response","At a cholinergic synapse, what triggers vesicles to release acetylcholine?",["Influx of Ca²⁺ ions into the presynaptic knob","Influx of Na⁺ ions into the postsynaptic neurone","Breakdown of acetylcholine by acetylcholinesterase","Efflux of K⁺ ions"],"An action potential opens voltage-gated calcium channels. Ca²⁺ diffuses in and causes vesicles to fuse with the presynaptic membrane."],
-  ["Control & response","During muscle contraction, what do calcium ions bind to?",["Troponin, causing tropomyosin to move and expose binding sites on actin","Myosin heads, causing them to bind to ATP","Tropomyosin directly, breaking it down","Actin, changing its shape"],"Once binding sites are exposed, myosin heads form cross-bridges with actin and pull the filaments past each other using ATP."],
-  ["Control & response","What is the effect of glucagon?",["It stimulates glycogenolysis and gluconeogenesis in the liver, raising blood glucose","It stimulates glycogenesis, lowering blood glucose","It increases uptake of glucose by muscle cells","It is secreted by β cells when blood glucose is high"],"Glucagon is secreted by α cells of the islets of Langerhans when blood glucose falls. It activates adenylate cyclase and cAMP in liver cells."],
-  ["Control & response","In the second messenger model, adrenaline binding to a liver cell causes production of which molecule?",["Cyclic AMP (cAMP)","Insulin","Glycogen","ADH"],"Adrenaline activates adenylate cyclase, which converts ATP to cAMP. cAMP activates protein kinase A, which leads to glycogen breakdown."],
-  ["Control & response","How does ADH reduce water loss in urine?",["It increases the number of aquaporins in the collecting duct walls, so more water is reabsorbed","It decreases permeability of the collecting duct","It stimulates active transport of water","It reduces the filtration rate in the glomerulus"],"ADH is released by the posterior pituitary when blood water potential is low. More water leaves the collecting duct by osmosis, giving concentrated urine."],
-  ["Control & response","What happens in the ascending limb of the loop of Henle?",["Na⁺ and Cl⁻ are actively transported out, but the wall is impermeable to water","Water leaves by osmosis","Glucose is reabsorbed","Ultrafiltration occurs"],"This lowers the water potential in the medulla, so water leaves the descending limb and collecting duct by osmosis."],
-  ["Control & response","Why do rod cells give low visual acuity?",["Many rods share one connection to a bipolar neurone (retinal convergence)","Rods contain iodopsin","Rods are only in the fovea","Rods need bright light to respond"],"Because several rods connect to one neurone, the brain cannot tell which rod was stimulated. But this summation makes rods very sensitive in dim light."],
-  ["Control & response","Which structure acts as the heart's pacemaker?",["Sinoatrial node (SAN)","Atrioventricular node (AVN)","Bundle of His","Purkyne tissue"],"The SAN sends waves of electrical activity across the atria. The AVN delays the impulse before it passes down the bundle of His."],
-  ["Control & response","In a shoot exposed to light from one side, how does IAA cause it to bend towards the light?",["IAA moves to the shaded side, causing cells there to elongate more","IAA moves to the lit side, causing those cells to elongate","IAA is destroyed on the shaded side","IAA inhibits elongation in all shoot cells"],"More cell elongation on the shaded side makes the shoot bend towards the light (positive phototropism). In roots, IAA inhibits elongation instead."],
-  ["Control & response","How does a Pacinian corpuscle respond to pressure?",["Stretch-mediated sodium channels open, producing a generator potential","Calcium channels open in the lamellae","Potassium ions flood into the neurone","Rhodopsin is broken down"],"Pressure deforms the lamellae and stretches the membrane, widening Na⁺ channels. If the generator potential reaches threshold, an action potential is sent."],
+// ---------- P5 PAG techniques ----------
+["P5","Which is a rule for scientific drawings?",["Use clear, continuous lines with no shading, and ruled label lines without arrowheads","Shade dark areas to show depth","Draw in pen so the lines are clear","Label with arrows pointing at each structure"],"Also: title, magnification, and draw what you see.",""],
+["P5","How is an eyepiece graticule calibrated?",["Line it up with a stage micrometer at each objective lens and work out the value of one eyepiece unit","Use the same calibration for every objective","Measure the eyepiece with a ruler","Count the cells across the field of view"],"Recalibrate for every objective lens.",""],
+["P5","Calibration: 40 eyepiece units = 100 µm on the stage micrometer. A cell is 12 eyepiece units long. What is its length?",["30 µm","48 µm","12 µm","300 µm"],"1 epu = 100 ÷ 40 = 2.5 µm. 12 × 2.5 = 30 µm.",""],
+["P5","How should quadrats be placed for random sampling?",["At coordinates from a random number generator on a grid","Where the most plants are growing","Thrown over the shoulder","Every 2 m along a line"],"Random sampling avoids bias. Along a line is systematic sampling (a transect).",""],
+["P5","Why are agar plates incubated at 25 °C rather than 37 °C in school?",["To reduce the risk of growing human pathogens","Bacteria do not grow at 37 °C","To speed up growth","To stop condensation"],"Also tape the lid with two strips, do not seal fully, to keep anaerobic pathogens from growing.",""],
+["P5","Which is an aseptic technique?",["Flame the neck of the culture bottle and work near a lit Bunsen burner","Open the Petri dish lid fully to inoculate","Incubate the plate lid-up","Use a cold, unsterilised loop"],"Rising air from the Bunsen carries microorganisms away.",""],
+["P5","Why is a shoot cut under water when setting up a potometer?",["To stop air entering the xylem and breaking the water column","To keep the leaves cool","To clean the stem","To increase transpiration"],"Also seal joints with petroleum jelly and dry the leaves.",""],
+["P5","What does a potometer actually measure?",["The rate of water uptake","The rate of transpiration exactly","The rate of photosynthesis","The volume of water lost by the leaves only"],"Some water absorbed is used in photosynthesis and to keep cells turgid.",""],
+["P5","In a colorimeter, why is a blank used first?",["To set the colorimeter to zero absorbance with the solvent alone","To calibrate the temperature","To check the filter colour","To measure the concentration directly"],"Use a filter of the complementary colour.",""],
+["P5","In gel electrophoresis, why does DNA move towards the anode?",["DNA has negatively charged phosphate groups","DNA is positively charged","Smaller fragments are heavier","The buffer pushes it"],"Smaller fragments move further through the gel.",""],
+["P5","How can Benedict's test be made quantitative?",["Use a colorimeter on the filtered solution and compare with a calibration curve of known glucose concentrations","Time how long the colour takes to appear by eye","Use more Benedict's reagent","Heat the tube for longer"],"More glucose → more precipitate → less blue supernatant → higher transmission.",""],
 
-  // ---------- Populations & ecosystems ----------
-  ["Populations & ecosystems","In mark–release–recapture, 40 snails are marked. Later, 50 are caught and 10 of them are marked. What is the estimated population size?",["200","100","2000","80"],"Population = (number in first sample × number in second sample) ÷ number marked in second sample = (40 × 50) ÷ 10 = 200."],
-  ["Populations & ecosystems","What is a pioneer species in succession?",["The first species to colonise bare, inhospitable ground","The dominant species in a climax community","A species introduced by humans","The final species to arrive"],"Pioneer species such as lichens survive harsh conditions. As they die they form soil, making the habitat less hostile for other species."],
-  ["Populations & ecosystems","Which method is most suitable for estimating the abundance of a plant species in a field?",["Randomly placed quadrats","Mark–release–recapture","A pitfall trap","A sweep net"],"Plants don't move, so quadrats (randomly placed using coordinates) work well. Mark–release–recapture is for motile animals."],
-  ["Populations & ecosystems","What is meant by a niche?",["The role of a species in its habitat, including its interactions with biotic and abiotic factors","The place where an organism lives","All the populations living in one area","The maximum population size an area can support"],"No two species can occupy exactly the same niche. The place where an organism lives is its habitat; the maximum population is the carrying capacity."]
+// ---------- C1 Cells & microscopy ----------
+["C1","Why does an electron microscope have higher resolution than a light microscope?",["Electrons have a much shorter wavelength than light","Electron microscopes use more powerful lenses","Electron microscopes stain specimens","Electron microscopes magnify more"],"","Do not confuse resolution with magnification."],
+["C1","How does a scanning electron microscope image differ from a transmission electron microscope image?",["SEM gives a 3D image of the surface; TEM gives a 2D image of internal structures","SEM has a higher resolution","TEM shows living cells","SEM images are in colour naturally"],"",""],
+["C1","What is an advantage of laser scanning confocal microscopy?",["It produces clear 3D images of thick specimens using fluorescent tags","It uses electrons","It has higher resolution than TEM","Specimens must be in a vacuum"],"",""],
+["C1","Why are specimens in an electron microscope dead?",["The specimen is in a vacuum","Electrons kill cells instantly","Stains are toxic","The microscope heats the specimen"],"",""],
+["C1","Which organelle modifies and packages proteins into vesicles?",["Golgi apparatus","Rough endoplasmic reticulum","Smooth endoplasmic reticulum","Lysosome"],"It also makes lysosomes.",""],
+["C1","What is the function of the smooth endoplasmic reticulum?",["Synthesis and transport of lipids and carbohydrates","Protein synthesis","Packaging proteins","Respiration"],"RER has ribosomes and makes and transports proteins.",""],
+["C1","Which feature is found in prokaryotic cells but not eukaryotic cells?",["70S ribosomes in the cytoplasm only, and a peptidoglycan cell wall","A nucleus","Mitochondria","80S ribosomes"],"Prokaryotes also have circular DNA, often plasmids, and no membrane-bound organelles.",""],
+["C1","What is the role of the cytoskeleton?",["Microtubules move vesicles and organelles, and form spindle fibres","It produces ATP","It controls what enters the cell","It stores genetic information"],"Microfilaments allow cell movement; cilia and flagella have a 9 + 2 microtubule arrangement.",""],
+["C1","What do lysosomes contain?",["Hydrolytic enzymes (lysozymes)","DNA","Chlorophyll","Ribosomes"],"",""],
+["C1","Why are stains used in light microscopy?",["To increase contrast so structures can be seen","To increase resolution","To kill the cells","To magnify the image"],"Differential staining shows different structures in different colours.",""],
+["C1","Which structure is absent from most plant cells?",["Centrioles","Cell wall","Vacuole","Golgi apparatus"],"",""],
+
+// ---------- C2 Biological molecules ----------
+["C2","Why does water have a high specific heat capacity?",["Hydrogen bonds between molecules need a lot of energy to break","Water molecules are non-polar","Water has covalent bonds between molecules","Water is a small molecule"],"This keeps aquatic habitats and body temperatures stable.",""],
+["C2","Which property of water allows a continuous column in the xylem?",["Cohesion from hydrogen bonds between water molecules","High specific heat capacity","Ice being less dense","Water being a solvent"],"",""],
+["C2","Which bond joins two monosaccharides?",["Glycosidic bond, formed by condensation","Peptide bond, formed by hydrolysis","Ester bond, formed by condensation","Glycosidic bond, formed by hydrolysis"],"Hydrolysis breaks the bond and uses water.",""],
+["C2","How does β-glucose differ from α-glucose?",["The OH group on carbon 1 is above the ring in β-glucose","β-glucose has six carbons, α-glucose has five","β-glucose has no OH on carbon 4","They have different molecular formulae"],"",""],
+["C2","Why is glycogen a good energy store in animals?",["It is highly branched, so it is hydrolysed rapidly, and it is compact and insoluble","It is a straight chain","It is soluble so it moves easily","It contains β-glucose"],"",""],
+["C2","Which feature makes cellulose strong?",["Straight β-glucose chains held together by many hydrogen bonds to form microfibrils","Branched chains with 1,6 glycosidic bonds","Coiled α-glucose chains","Ester bonds between chains"],"Alternate β-glucose molecules are inverted.",""],
+["C2","What is a triglyceride made from?",["One glycerol and three fatty acids joined by ester bonds","Three glycerol and one fatty acid","One glycerol, two fatty acids and a phosphate","Amino acids joined by peptide bonds"],"",""],
+["C2","Why do phospholipids form a bilayer in water?",["The phosphate heads are hydrophilic and the fatty acid tails are hydrophobic","Both ends are hydrophobic","Both ends are hydrophilic","They are held by peptide bonds"],"",""],
+["C2","Which bonds stabilise the tertiary structure of a protein?",["Hydrogen bonds, ionic bonds, disulfide bridges and hydrophobic interactions","Peptide bonds only","Glycosidic bonds","Ester bonds"],"Primary structure = sequence of amino acids, joined by peptide bonds.",""],
+["C2","Why is haemoglobin a conjugated protein?",["It has a haem prosthetic group","It has four polypeptide chains","It is globular","It is soluble"],"",""],
+["C2","How do you test for a non-reducing sugar?",["Boil with dilute HCl, neutralise with sodium hydrogencarbonate, then heat with Benedict's","Heat with Benedict's only","Add iodine solution","Add biuret reagent"],"The acid hydrolyses the glycosidic bond to release reducing sugars.",""],
+["C2","What is a positive biuret test?",["Blue to lilac/purple","Blue to brick red","Orange to blue-black","Cloudy white emulsion"],"",""],
+["C2","Which inorganic ion is needed for nerve impulse transmission and muscle contraction?",["Ca²⁺","NO₃⁻","PO₄³⁻","NH₄⁺"],"Nitrate is used to make amino acids; phosphate for DNA and ATP.",""],
+["C2","Which element is in proteins but not in carbohydrates or lipids?",["Nitrogen","Carbon","Oxygen","Hydrogen"],"Some amino acids also contain sulfur.",""],
+["C2","What is the role of cholesterol in membranes?",["It regulates membrane fluidity and stability","It acts as a channel protein","It is a receptor","It makes the membrane fully permeable"],"",""],
+
+// ---------- C3 Nucleic acids & protein synthesis ----------
+["C3","What are the three parts of a nucleotide?",["A pentose sugar, a phosphate group and a nitrogenous base","A hexose sugar, a phosphate and a base","Glycerol, a phosphate and a base","An amino acid, a sugar and a phosphate"],"Nucleotides are joined by phosphodiester bonds in condensation reactions.",""],
+["C3","Which bases are pyrimidines?",["Cytosine, thymine and uracil","Adenine and guanine","Adenine and thymine","Guanine and cytosine"],"Pyrimidines have a single ring; purines (A, G) have a double ring.",""],
+["C3","How many hydrogen bonds form between C and G?",["3","2","1","4"],"A–T has 2.",""],
+["C3","What does DNA helicase do?",["Unwinds the double helix by breaking hydrogen bonds between bases","Joins nucleotides with phosphodiester bonds","Joins Okazaki fragments","Adds RNA primers"],"",""],
+["C3","What does DNA polymerase do in replication?",["Joins adjacent nucleotides with phosphodiester bonds","Breaks hydrogen bonds","Unwinds the helix","Pairs bases with hydrogen bonds"],"It works in the 5′ to 3′ direction.",""],
+["C3","Why is DNA replication described as semi-conservative?",["Each new DNA molecule contains one original strand and one new strand","Half the DNA is copied","Both original strands stay together","Only half the genes are replicated"],"",""],
+["C3","In Meselson and Stahl's experiment, after one generation in ¹⁴N, DNA formed one intermediate band. What did this disprove?",["The conservative model","The semi-conservative model","The dispersive model","Complementary base pairing"],"After two generations there were intermediate and light bands, disproving the dispersive model.",""],
+["C3","Why is ATP a good immediate energy source?",["Hydrolysis releases a small, manageable amount of energy in one step","It stores large amounts of energy","It is insoluble","It cannot be broken down"],"ATP is also rapidly resynthesised and soluble.",""],
+["C3","Which enzyme hydrolyses ATP?",["ATP hydrolase","ATP synthase","DNA polymerase","RNA polymerase"],"ATP → ADP + Pi. ATP synthase makes ATP.",""],
+["C3","Why is the genetic code described as degenerate?",["Most amino acids are coded for by more than one codon","Each codon codes for more than one amino acid","Codons overlap","It is different in every organism"],"It is also non-overlapping and universal.",""],
+["C3","Which enzyme makes mRNA in transcription?",["RNA polymerase","DNA polymerase","DNA ligase","Reverse transcriptase"],"",""],
+["C3","What does a tRNA molecule carry?",["A specific amino acid, and an anticodon complementary to an mRNA codon","A codon and a polypeptide","A ribosome","An amino acid and a codon"],"",""],
+["C3","Which is a difference between DNA and RNA?",["RNA contains ribose and uracil; DNA contains deoxyribose and thymine","DNA is single-stranded","RNA contains thymine","DNA contains ribose"],"",""],
+
+// ---------- C4 Enzymes ----------
+["C4","What is the induced-fit model?",["The active site changes shape slightly as the substrate binds, putting strain on bonds and lowering activation energy","The active site is exactly complementary before binding","The substrate changes the enzyme permanently","The enzyme is used up in the reaction"],"",""],
+["C4","Which is the best mark-scheme description of denaturation by high temperature?",["Bonds in the tertiary structure break, so the active site changes shape and is no longer complementary to the substrate","The enzyme is killed","The active site melts","The enzyme changes shape by itself"],"","Enzymes are not alive, so they cannot be 'killed'."],
+["C4","Q₁₀ for an enzyme reaction is 2. What does this mean?",["The rate doubles for every 10 °C rise in temperature (below the optimum)","The rate halves for every 10 °C rise","The optimum temperature is 20 °C","The enzyme denatures at 10 °C"],"Q₁₀ = rate at (T + 10 °C) ÷ rate at T.",""],
+["C4","How can the effect of a competitive inhibitor be reduced?",["Increase the substrate concentration","Increase the inhibitor concentration","Lower the temperature","It cannot be reduced"],"The substrate out-competes the inhibitor for the active site.",""],
+["C4","How does a non-competitive inhibitor work?",["It binds to an allosteric site, changing the shape of the active site","It binds to the active site","It has a similar shape to the substrate","It breaks peptide bonds"],"Increasing substrate concentration does not overcome it.",""],
+["C4","What is end-product inhibition?",["The final product of a pathway inhibits an enzyme earlier in the pathway, regulating it","The product denatures the enzyme","The substrate inhibits the enzyme","Inhibition by poisons"],"It is usually reversible and non-competitive.",""],
+["C4","What is a coenzyme?",["An organic non-protein molecule, often from a vitamin, that helps an enzyme (e.g. NAD)","An inorganic ion such as Cl⁻","A permanently bound prosthetic group","A second enzyme"],"Cofactor = inorganic ion (e.g. Cl⁻ for amylase); prosthetic group = permanently bound (e.g. Zn²⁺ in carbonic anhydrase).",""],
+["C4","Which is an intracellular enzyme?",["Catalase","Amylase","Trypsin","Lipase in the small intestine"],"Catalase breaks down hydrogen peroxide inside cells.",""],
+["C4","Why does the rate stop increasing at high substrate concentrations?",["All active sites are occupied, so enzyme concentration is limiting","The enzyme is denatured","The substrate becomes an inhibitor","The products are used up"],"",""],
+["C4","Why are some enzymes made as inactive precursors (e.g. pepsinogen)?",["To prevent them digesting the cells that make them","To make them work faster","Because they are too large","To make them more specific"],"",""],
+["C4","How does a change in pH affect an enzyme?",["H⁺ ions disrupt ionic and hydrogen bonds in the tertiary structure, changing the active site","It increases kinetic energy","It breaks peptide bonds","It only affects the substrate"],"",""],
+
+// ---------- C5 Membranes & transport ----------
+["C5","Why is the membrane model called 'fluid mosaic'?",["Phospholipids move within the bilayer, and proteins are scattered through it like tiles","It is made of liquid","Proteins form a solid layer","Cholesterol makes it fluid"],"",""],
+["C5","What is the role of glycoproteins in the cell surface membrane?",["Cell signalling and recognition, acting as receptors","Transporting ions by active transport","Making the membrane fluid","Storing energy"],"",""],
+["C5","Why does beetroot pigment leak out more above about 45 °C?",["Membrane proteins denature and phospholipids gain kinetic energy, so the membrane is more permeable","Pigment molecules get smaller","The cell wall breaks down","The vacuole bursts from osmosis"],"",""],
+["C5","How does ethanol increase membrane permeability?",["It dissolves lipids in the membrane","It denatures DNA","It increases water potential","It closes channel proteins"],"",""],
+["C5","Which statement about facilitated diffusion is correct?",["It is passive and uses channel or carrier proteins","It uses ATP","It moves substances against the concentration gradient","It only moves water"],"",""],
+["C5","Which process moves substances against a concentration gradient?",["Active transport, using ATP and carrier proteins","Facilitated diffusion","Osmosis","Simple diffusion"],"",""],
+["C5","What is the water potential of pure water at standard conditions?",["0 kPa","−100 kPa","+100 kPa","1 kPa"],"Adding solutes makes it more negative.",""],
+["C5","An animal cell is placed in a solution with a higher (less negative) water potential. What happens?",["Water enters by osmosis and the cell may burst (lyse)","Water leaves and the cell shrinks (crenates)","The cell becomes plasmolysed","No change"],"Plant cells become turgid instead, because of the cell wall.",""],
+["C5","How is the water potential of a tissue found from a graph of % change in mass against solution concentration?",["Read the concentration where the line crosses 0 % change","Take the highest point","Take the lowest concentration","Use the gradient"],"At that point there is no net movement of water.",""],
+["C5","Which needs ATP?",["Endocytosis and exocytosis","Osmosis","Facilitated diffusion","Simple diffusion"],"",""],
+
+// ---------- C6 Cell division & stem cells ----------
+["C6","In which phase of the cell cycle does DNA replicate?",["S phase","G1","G2","Mitosis"],"",""],
+["C6","What is checked at the metaphase (spindle assembly) checkpoint?",["That all chromosomes are attached to spindle fibres","That DNA has replicated","That the cell is big enough","That there are enough nutrients"],"G1 checks size, nutrients and DNA damage; G2 checks DNA replication without errors.",""],
+["C6","What happens in anaphase of mitosis?",["Centromeres divide and sister chromatids are pulled to opposite poles","Chromosomes line up at the equator","The nuclear envelope reforms","Chromosomes condense"],"",""],
+["C6","In a root tip squash, why is the tip treated with hydrochloric acid?",["To break down the middle lamella so cells separate","To stain the chromosomes","To kill bacteria","To stop mitosis"],"Then stain (e.g. toluidine blue) and squash gently so cells form a single layer.",""],
+["C6","How is the mitotic index calculated?",["Number of cells in mitosis ÷ total number of cells","Number of cells in interphase ÷ cells in mitosis","Total cells ÷ cells in mitosis","Number of cells in anaphase ÷ cells in metaphase"],"",""],
+["C6","Where and when does crossing over happen?",["Between non-sister chromatids of homologous chromosomes in prophase I","Between sister chromatids in prophase II","In metaphase I at the equator","In anaphase II"],"",""],
+["C6","Which events in meiosis cause genetic variation?",["Crossing over and independent assortment","DNA replication only","Cytokinesis","Formation of the spindle"],"Independent assortment happens in metaphase I (and of chromatids in metaphase II).",""],
+["C6","Which type of stem cell can form any cell type, including placental cells?",["Totipotent","Pluripotent","Multipotent","Unipotent"],"Example: the zygote and early embryo cells.",""],
+["C6","Adult bone marrow stem cells can form different blood cells. What type are they?",["Multipotent","Totipotent","Pluripotent","Unipotent"],"",""],
+["C6","How is a red blood cell adapted?",["Biconcave shape and no nucleus, giving a large surface area and more space for haemoglobin","Many mitochondria","Lobed nucleus","Long cytoplasmic extensions"],"",""],
+["C6","What does the vascular cambium in plants do?",["Divides and differentiates to form xylem and phloem","Transports water","Carries out photosynthesis","Stores starch"],"",""],
+["C6","Which is an ethical issue with embryonic stem cells?",["Embryos are destroyed when the stem cells are removed","They cannot divide","They cause allergies","They are multipotent"],"",""],
 ];
 
-const TOPICS = [...new Set(BANK.map(q => q[0]))];
-const QUESTIONS = BANK.map(([topic, text, options, explain], id) => ({ id, topic, text, options, answer: options[0], explain }));
-const LENGTHS = [10, 20, 30, "All"];
+MCQ.push(
+// ---------- X1 Exchange surfaces & ventilation ----------
+["X1","What is the surface area to volume ratio of a cube with 2 cm sides?",["3 : 1","6 : 1","1 : 3","8 : 24"],"SA = 6 × 4 = 24 cm²; V = 8 cm³; 24 ÷ 8 = 3. For a cube, SA:V = 6 ÷ side.","Give ratios as x : 1."],
+["X1","Why do large multicellular organisms need specialised exchange surfaces?",["They have a small SA:V ratio, a long diffusion distance and a high metabolic rate","They have a large SA:V ratio","Their cells do not respire","Diffusion is faster in large organisms"],"",""],
+["X1","Which feature of the alveoli gives a short diffusion distance?",["The alveolar wall and capillary wall are each one squamous cell thick","Many alveoli","Surfactant","Elastic fibres"],"Always link the feature to the factor it affects and then to rate of diffusion.",""],
+["X1","What maintains a steep concentration gradient in the alveoli?",["Ventilation and a constant blood flow through the capillary network","Thick alveolar walls","Cartilage in the trachea","Goblet cells"],"",""],
+["X1","What is the role of the C-shaped cartilage rings in the trachea?",["They keep the trachea open and stop it collapsing during inspiration","They contract to narrow the airway","They secrete mucus","They exchange gases"],"",""],
+["X1","What is the role of goblet cells and cilia in the airways?",["Goblet cells secrete mucus to trap particles; cilia waft the mucus up to the throat","Cilia secrete mucus","Goblet cells exchange gases","Cilia contract to open the airways"],"",""],
+["X1","What happens during inspiration?",["External intercostal muscles and diaphragm contract, thorax volume increases, pressure falls below atmospheric, air moves in","Internal intercostals contract and the diaphragm relaxes","Lungs expand and suck air in","Pressure in the thorax rises"],"","Never write 'the lungs suck air in'. Explain using volume and pressure."],
+["X1","What does the soda lime in a spirometer do?",["Absorbs CO₂, so the volume of gas falls as oxygen is used","Absorbs oxygen","Adds oxygen","Absorbs water vapour only"],"The slope of the trace gives the oxygen uptake.",""],
+["X1","Tidal volume is 0.5 dm³ and breathing rate is 15 breaths min⁻¹. What is the ventilation rate?",["7.5 dm³ min⁻¹","30 dm³ min⁻¹","15.5 dm³ min⁻¹","0.033 dm³ min⁻¹"],"Ventilation rate = tidal volume × breathing rate.",""],
+["X1","Why is gas exchange in fish efficient?",["Counter-current flow keeps a concentration gradient along the entire gill lamella","Water and blood flow in the same direction","Gills have thick walls","Fish have alveoli"],"","Say 'a concentration gradient is maintained along the entire length of the lamella' and 'equilibrium is never reached'."],
+["X1","How do oxygen molecules reach respiring insect cells?",["Through spiracles into tracheae and tracheoles, diffusing directly to the cells","In haemoglobin in the blood","Through the exoskeleton","Through gills"],"Spiracles can close to reduce water loss.",""],
+["X1","What happens to tracheal fluid during intense insect activity?",["It is withdrawn into the tissues, increasing the surface area for gas exchange","It increases","It fills the spiracles","It carries oxygen in haemoglobin"],"Lactate lowers the water potential of cells, so water moves out of the tracheoles by osmosis.",""],
+["X1","Which volume cannot be measured with a spirometer?",["Residual volume","Tidal volume","Vital capacity","Inspiratory reserve volume"],"Air always remains in the lungs.",""],
+
+// ---------- X2 Transport in animals ----------
+["X2","What is a double circulatory system?",["Blood passes through the heart twice in one complete circuit of the body","Blood flows in two directions","There are two hearts","Blood is pumped into a body cavity"],"It allows blood to be returned to the heart to be pumped at high pressure to the body.",""],
+["X2","Why do artery walls contain elastic tissue?",["It stretches and recoils, maintaining high pressure and smoothing blood flow","To pump blood","To prevent backflow","To allow diffusion"],"",""],
+["X2","How are veins adapted?",["Valves prevent backflow; wide lumen and thin walls because blood pressure is low","Thick muscular walls to pump blood","Walls one cell thick","Elastic tissue to recoil"],"",""],
+["X2","How is tissue fluid formed at the arteriole end of a capillary?",["Hydrostatic pressure is greater than oncotic pressure, forcing fluid out","Oncotic pressure is greater than hydrostatic pressure","Water leaves by active transport","Proteins diffuse out"],"Plasma proteins are too large to leave, so they create oncotic pressure (about −3.3 kPa).",""],
+["X2","What happens to most tissue fluid at the venule end?",["It returns to the capillary by osmosis because oncotic pressure is now greater than hydrostatic pressure","It drains into lymph","It stays in the tissues","It is pumped back by the heart"],"Excess tissue fluid drains into lymph vessels.",""],
+["X2","Why is the left ventricle wall thicker than the right?",["It must pump blood at higher pressure around the whole body","It holds more blood","It receives deoxygenated blood","It has more valves"],"",""],
+["X2","What causes the atrioventricular valves to close?",["Ventricular pressure becomes higher than atrial pressure","Atrial pressure becomes higher than ventricular pressure","The valves contract","Nerve impulses"],"Valves open and close because of pressure differences.",""],
+["X2","What is the role of the atrioventricular node (AVN)?",["It delays the impulse so the atria finish contracting before the ventricles","It starts each heartbeat","It conducts impulses to the apex","It stops impulses passing between atria"],"The SAN is the pacemaker; the Purkyne fibres carry the impulse to the apex.",""],
+["X2","Why do the ventricles contract from the apex upwards?",["Purkyne fibres carry the impulse to the apex first, so blood is pushed up into the arteries","The SAN is at the apex","The AVN is at the base","Valves open from the bottom"],"",""],
+["X2","The time between R peaks on an ECG is 0.8 s. What is the heart rate?",["75 beats min⁻¹","80 beats min⁻¹","48 beats min⁻¹","125 beats min⁻¹"],"60 ÷ 0.8 = 75.",""],
+["X2","What does a resting heart rate above 100 beats min⁻¹ indicate on an ECG?",["Tachycardia","Bradycardia","Fibrillation","Ectopic heartbeat"],"Bradycardia is below 60 beats min⁻¹.",""],
+["X2","Why is the oxygen dissociation curve for haemoglobin S-shaped?",["Cooperative binding: once one O₂ binds, Hb changes shape so other O₂ molecules bind more easily","Hb has only one binding site","Oxygen dissolves in plasma","CO₂ blocks binding"],"",""],
+["X2","What is the Bohr effect?",["Higher CO₂ concentration shifts the curve right, so Hb releases O₂ more readily in respiring tissues","Higher CO₂ shifts the curve left","Fetal Hb has a higher affinity for O₂","CO binds to Hb"],"",""],
+["X2","Why does fetal haemoglobin have a higher affinity for oxygen than adult haemoglobin?",["So it can take O₂ from the mother's Hb at the low pO₂ in the placenta","So it releases O₂ easily","Because the fetus does not respire","To carry more CO₂"],"Its curve is to the left of the adult curve.",""],
+["X2","How is most carbon dioxide carried in the blood?",["As hydrogencarbonate ions in the plasma, formed by carbonic anhydrase in red blood cells","Bound to haem","Dissolved in plasma","As carbaminohaemoglobin only"],"The chloride shift (Cl⁻ in, HCO₃⁻ out) keeps the red blood cell neutral.",""],
+["X2","Stroke volume is 70 cm³ and heart rate is 72 beats min⁻¹. What is cardiac output?",["5040 cm³ min⁻¹","142 cm³ min⁻¹","0.97 cm³ min⁻¹","504 cm³ min⁻¹"],"Cardiac output = stroke volume × heart rate.",""],
+
+// ---------- X3 Transport in plants ----------
+["X3","How are xylem vessels adapted for transporting water?",["Dead cells with no end walls, lignified walls and pits, forming a continuous tube","Living cells with sieve plates","Companion cells supply ATP","Thin cellulose walls only"],"",""],
+["X3","What is the role of companion cells?",["They provide ATP for active loading of sucrose into sieve tube elements","They transport water","They form the sieve plates","They store starch"],"They have many mitochondria and are connected by plasmodesmata.",""],
+["X3","How does low humidity affect transpiration?",["It increases the rate, because the water potential gradient between leaf and air is steeper","It decreases the rate","No effect","It closes stomata"],"",""],
+["X3","How does wind increase the rate of transpiration?",["It removes the layer of humid air around the leaf, maintaining the water potential gradient","It opens stomata","It cools the leaf","It adds water vapour"],"",""],
+["X3","What is the role of the Casparian strip?",["It blocks the apoplast pathway, forcing water into the symplast at the endodermis","It speeds up the apoplast pathway","It carries sugar","It controls stomata"],"It is made of suberin, which is waterproof.",""],
+["X3","What causes root pressure?",["Active transport of mineral ions into the xylem lowers its water potential, so water enters by osmosis","Transpiration pull","Capillary action alone","Gravity"],"",""],
+["X3","What is the cohesion–tension theory?",["Water evaporates from leaves; hydrogen bonds hold water molecules together, so the column is pulled up the xylem","Water is pushed up by root pressure only","Water is pumped by companion cells","Sucrose pulls water up"],"Adhesion to xylem walls also helps.",""],
+["X3","Which observation supports cohesion–tension?",["Tree trunk diameter decreases at midday when transpiration is highest","Phloem sap contains sucrose","Roots absorb mineral ions","Leaves are green"],"Also: a cut xylem vessel draws air in rather than leaking water.",""],
+["X3","How do rolled leaves and sunken stomata help marram grass?",["They trap humid air, reducing the water potential gradient and the rate of transpiration","They increase photosynthesis","They store water","They absorb more light"],"",""],
+["X3","Which is an adaptation of a hydrophyte (e.g. water lily)?",["Stomata on the upper surface and air spaces (aerenchyma) for buoyancy","Thick waxy cuticle","Sunken stomata","Deep roots"],"",""],
+["X3","How is sucrose loaded into the phloem?",["H⁺ ions are actively pumped out of companion cells, then return with sucrose through cotransporter proteins","Sucrose diffuses in passively","Sucrose is pumped directly by ATP","Water carries sucrose in by osmosis"],"",""],
+["X3","Why does phloem sap move from source to sink?",["Sucrose loading lowers water potential at the source, water enters by osmosis and the high hydrostatic pressure causes mass flow","Gravity","Transpiration pull","Active transport along the whole sieve tube"],"",""],
+["X3","Which is evidence for translocation in the phloem?",["Aphid stylets inserted into sieve tubes collect sap containing sucrose","Xylem vessels are dead","Stomata close at night","Root pressure exists"],"Radioactive tracers and metabolic poisons are also evidence.",""],
+
+// ---------- D1 Disease & immunity ----------
+["D1","Which type of pathogen causes tuberculosis (TB)?",["Bacterium","Virus","Fungus","Protoctist"],"Bacterial meningitis and ring rot (potatoes) are also bacterial.",""],
+["D1","Which disease is caused by a protoctist?",["Malaria","Influenza","Ringworm","Tuberculosis"],"Potato/tomato late blight is also caused by a protoctist.",""],
+["D1","Which disease is caused by a fungus?",["Black sigatoka in bananas","Tobacco mosaic virus","Ring rot","Malaria"],"Ringworm in cattle and athlete's foot are also fungal.",""],
+["D1","How is malaria transmitted?",["Indirectly, by the female Anopheles mosquito acting as a vector","By droplets","By direct contact","In contaminated water"],"",""],
+["D1","Which is an active (induced) plant defence?",["Deposition of callose at sieve plates and plasmodesmata","Waxy cuticle","Bark","Cellulose cell wall"],"Plants also produce chemicals such as terpenoids, phenols and alkaloids.",""],
+["D1","What causes the redness and swelling of inflammation?",["Mast cells release histamine, causing vasodilation and more permeable capillaries","Antibodies bind to antigens","Neutrophils release lysozyme","Platelets form clots"],"",""],
+["D1","What is an opsonin?",["A protein that binds to a pathogen and makes it easier for phagocytes to engulf","An enzyme in lysosomes","A type of T cell","A cytokine"],"",""],
+["D1","What forms when a lysosome fuses with a phagosome?",["A phagolysosome","An antigen-presenting cell","A plasma cell","A memory cell"],"Lysozymes then hydrolyse the pathogen.",""],
+["D1","What do T helper cells release?",["Interleukins (cytokines) that stimulate B cells and T killer cells","Antibodies","Perforin","Histamine"],"",""],
+["D1","Which cells secrete antibodies?",["Plasma cells","T killer cells","Macrophages","T helper cells"],"Plasma cells come from B cells after clonal selection and expansion.",""],
+["D1","Which part of an antibody binds to an antigen?",["The variable region, which forms the antigen-binding site","The constant region","The hinge region","The disulfide bridges"],"",""],
+["D1","How does agglutination help destroy pathogens?",["Antibodies clump pathogens together so phagocytes can engulf many at once","It neutralises toxins","It lyses the pathogen","It makes more antibodies"],"Antibodies that neutralise toxins are called antitoxins.",""],
+["D1","Why is the secondary immune response faster and larger?",["Memory cells recognise the antigen and divide rapidly into plasma cells","Antibodies remain in the blood forever","The pathogen is weaker","Phagocytes are faster"],"",""],
+["D1","A baby receives antibodies in breast milk. What type of immunity is this?",["Natural passive","Natural active","Artificial passive","Artificial active"],"Vaccination = artificial active; injected antibodies = artificial passive.",""],
+["D1","What is herd immunity?",["When enough of a population is vaccinated, the pathogen cannot spread easily, protecting unvaccinated people","Immunity passed from mother to baby","Immunity from antibodies","When animals are immune"],"",""],
+["D1","Which is an example of an autoimmune disease?",["Rheumatoid arthritis","Tuberculosis","Malaria","Influenza"],"Lupus is another example.",""],
+["D1","Which practice reduces antibiotic resistance?",["Completing the course and reducing unnecessary prescriptions","Using antibiotics for viral infections","Stopping when symptoms disappear","Using one antibiotic for everything"],"Examples of resistant bacteria: MRSA and C. difficile.",""],
+
+// ---------- D2 Biodiversity ----------
+["D2","Which three levels is biodiversity considered at?",["Habitat, species and genetic","Kingdom, phylum and class","Producer, consumer and decomposer","Population, community and ecosystem"],"",""],
+["D2","What is species evenness?",["How close in numbers each species is in a community","The number of species present","The number of individuals","The number of habitats"],"Species richness = number of different species.",""],
+["D2","Two species have 10 individuals each. What is Simpson's index (D = 1 − Σ(n/N)²)?",["0.5","0.25","1.0","0"],"(10/20)² + (10/20)² = 0.5. D = 1 − 0.5 = 0.5.",""],
+["D2","What does a Simpson's index close to 1 indicate?",["High biodiversity and a stable ecosystem","Low biodiversity","One dominant species","A small sample"],"",""],
+["D2","How is genetic diversity measured?",["Proportion of polymorphic gene loci = polymorphic loci ÷ total loci","Number of species","Simpson's index","Number of alleles in one individual"],"",""],
+["D2","Which is stratified sampling?",["Dividing a habitat into areas and sampling each in proportion","Placing quadrats randomly","Sampling at regular intervals","Sampling only where organisms are seen"],"",""],
+["D2","Which is a pitfall trap used to sample?",["Ground-dwelling invertebrates","Flying insects","Aquatic plants","Organisms in trees"],"Sweep nets for long grass; pooters for small insects; kick sampling in streams.",""],
+["D2","Which is in situ conservation?",["Marine conservation zones","Seed banks","Zoos","Botanic gardens"],"",""],
+["D2","Which agreement controls international trade in endangered species?",["CITES","Rio Convention on Biological Diversity","Countryside Stewardship Scheme","Kyoto Protocol"],"",""],
+["D2","Which is an economic reason to maintain biodiversity?",["Many medicines come from wild plants and organisms","Organisms are beautiful","Keystone species support food webs","It is morally right"],"",""],
+
+// ---------- D3 Classification & evolution ----------
+["D3","What is the correct order of the taxonomic hierarchy?",["Domain, kingdom, phylum, class, order, family, genus, species","Kingdom, domain, phylum, class, order, family, genus, species","Domain, kingdom, class, phylum, order, family, genus, species","Domain, kingdom, phylum, class, family, order, genus, species"],"",""],
+["D3","How is a binomial name written?",["Genus capitalised, species lower case, both in italics (e.g. Homo sapiens)","Both capitalised","Species then genus","Family then species"],"",""],
+["D3","Which kingdom has cell walls made of chitin and feeds saprotrophically?",["Fungi","Plantae","Prokaryotae","Protoctista"],"",""],
+["D3","What evidence led to the three-domain system?",["Differences in rRNA sequences","Cell size","Fossil records","Body shape"],"Archaea and Bacteria have different rRNA, RNA polymerase and membrane lipids.",""],
+["D3","What is phylogeny?",["The evolutionary relationships between organisms","The naming of organisms","The study of fossils only","Classification by appearance"],"",""],
+["D3","Which is comparative biochemistry evidence for evolution?",["Similar amino acid sequences of cytochrome c in related species","Fossils in rock layers","Homologous limbs","Similar habitats"],"",""],
+["D3","Which type of variation is usually polygenic and affected by the environment?",["Continuous","Discontinuous","Interspecific","Mutational"],"",""],
+["D3","Which statement about natural selection would score?",["Individuals with an advantageous allele are more likely to survive and reproduce, passing on the allele","Organisms adapt to their environment","Organisms mutate in response to change","The fittest always survive"],"","Mutations are random. Say 'more likely to survive and reproduce', not just 'survive'."],
+["D3","Which is a behavioural adaptation?",["Possums playing dead","Thick fur","Producing venom","Long roots"],"Anatomical = structure; physiological = processes inside the body.",""],
+["D3","What is convergent evolution?",["Unrelated species evolve similar features because they live in similar environments","Related species become different","Species merge","Two species evolve together"],"Example: marsupial mole and placental mole.",""],
+["D3","How do bacteria become resistant to an antibiotic?",["A random mutation gives resistance; resistant bacteria survive and reproduce, so the allele frequency increases","The bacteria become immune","The antibiotic causes the mutation","Bacteria learn to resist"],"","Bacteria are 'resistant', never 'immune'."],
+
+// ---------- H1 Homeostasis & temperature ----------
+["H1","What is negative feedback?",["A change is detected and the response reverses it, returning the level to the norm","A change is detected and amplified","The response stops all change","Hormones are released continuously"],"","Do not say negative feedback 'stops' the change."],
+["H1","Which is an example of positive feedback?",["Oxytocin increasing contractions during childbirth","Control of blood glucose","Control of body temperature","Control of blood water potential"],"Blood clotting is another example.",""],
+["H1","How do ectotherms control their body temperature?",["Mainly by behaviour, such as basking in the sun or moving into shade","By shivering","By sweating","By vasoconstriction only"],"",""],
+["H1","Where is the thermoregulatory centre in mammals?",["The hypothalamus","The medulla oblongata","The cerebellum","The pituitary gland"],"It receives information from peripheral thermoreceptors in the skin and monitors blood temperature.",""],
+["H1","How does vasodilation help cool the body?",["Arterioles near the skin dilate, so more blood flows near the surface and heat is lost by radiation","Capillaries move closer to the skin","Blood vessels constrict","Sweat glands close"],"","Capillaries do not move. Say arterioles dilate or constrict."],
+["H1","Which response helps an endotherm warm up?",["Shivering, which increases respiration and releases heat","Sweating","Vasodilation","Hair erector muscles relaxing"],"Hairs are raised to trap an insulating layer of air.",""],
+
+// ---------- H2 Excretion: liver & kidney ----------
+["H2","What is excretion?",["The removal of metabolic waste from the body","The removal of undigested food","The secretion of hormones","The breakdown of toxins"],"",""],
+["H2","Which vessel carries blood from the intestines to the liver?",["The hepatic portal vein","The hepatic artery","The hepatic vein","The renal vein"],"",""],
+["H2","What is deamination?",["Removal of the amine group from excess amino acids, forming ammonia and a keto acid","Formation of urea from ammonia","Breakdown of alcohol","Storage of glycogen"],"Ammonia then enters the ornithine cycle to form urea.",""],
+["H2","How is alcohol detoxified in the liver?",["Alcohol dehydrogenase converts it to ethanal, then ethanal dehydrogenase converts it to ethanoate","Catalase breaks it down","It is converted to urea","It is stored as glycogen"],"This uses NAD; less NAD for fatty acid breakdown leads to fatty liver.",""],
+["H2","What causes the high hydrostatic pressure in the glomerulus?",["The afferent arteriole is wider than the efferent arteriole","The heart pumps directly into it","Podocytes contract","Active transport of water"],"",""],
+["H2","Which substance is not normally found in the glomerular filtrate?",["Plasma proteins","Glucose","Urea","Water"],"Proteins are too large to pass through the basement membrane.",""],
+["H2","How is glucose reabsorbed in the proximal convoluted tubule?",["Co-transport with Na⁺, after Na⁺ is actively pumped out of the cells into the blood","Simple diffusion","Osmosis","Ultrafiltration"],"PCT cells have microvilli and many mitochondria.",""],
+["H2","What does the ascending limb of the loop of Henle do?",["Actively transports Na⁺ and Cl⁻ out; it is impermeable to water","Lets water out by osmosis","Reabsorbs glucose","Secretes ADH"],"This lowers the water potential in the medulla.",""],
+["H2","Why do desert mammals have long loops of Henle?",["A longer loop creates a lower water potential in the medulla, so more water is reabsorbed and urine is more concentrated","To filter more blood","To make more urea","To reabsorb glucose"],"",""],
+["H2","Where is ADH released from?",["The posterior pituitary gland","The hypothalamus directly into the kidney","The adrenal cortex","The pancreas"],"It is made in the hypothalamus.",""],
+["H2","How does ADH increase water reabsorption?",["It causes vesicles containing aquaporins to fuse with collecting duct membranes, making them more permeable to water","It opens Na⁺ channels","It makes the PCT impermeable","It increases filtration"],"",""],
+["H2","How does haemodialysis work?",["Blood flows against dialysis fluid across a partially permeable membrane; urea diffuses out","Blood is filtered by a new kidney","Urea is actively pumped out","Glucose is removed"],"The fluid has the correct glucose and ion concentrations but no urea.",""],
+["H2","What do pregnancy tests detect?",["hCG in urine, using monoclonal antibodies","Oestrogen in blood","LH in saliva","Progesterone in urine"],"",""],
+
+// ---------- H3 Neuronal communication ----------
+["H3","Why is a sensory receptor called a transducer?",["It converts one form of energy into the electrical energy of a nerve impulse","It amplifies signals","It produces hormones","It transmits impulses to the brain"],"",""],
+["H3","How does a Pacinian corpuscle respond to pressure?",["The lamellae deform, opening stretch-mediated Na⁺ channels, so Na⁺ enters and a generator potential forms","K⁺ channels open","Ca²⁺ enters","The myelin sheath breaks"],"",""],
+["H3","Where is the cell body of a sensory neurone?",["In the middle of the neurone, outside the CNS","At the end, inside the CNS","In the effector","There is no cell body"],"Motor neurones have the cell body at one end, in the CNS.",""],
+["H3","Which best explains the resting potential?",["The Na⁺/K⁺ pump moves 3 Na⁺ out and 2 K⁺ in; K⁺ diffuse out through open channels while the membrane is less permeable to Na⁺","The pump creates the whole resting potential","There are no Na⁺ inside the axon","Na⁺ diffuse in through open channels"],"","The inside is about −70 mV. There are fewer Na⁺ inside, not none."],
+["H3","What causes depolarisation?",["Voltage-gated Na⁺ channels open and Na⁺ diffuse into the axon","K⁺ channels open and K⁺ diffuse out","The Na⁺/K⁺ pump speeds up","Cl⁻ ions enter"],"",""],
+["H3","What causes repolarisation?",["Na⁺ channels close and voltage-gated K⁺ channels open, so K⁺ diffuse out","Na⁺ channels open","Ca²⁺ enter","The pump stops"],"",""],
+["H3","How does the nervous system show a stronger stimulus?",["A higher frequency of action potentials","Larger action potentials","Faster action potentials","Longer action potentials"],"","Never say 'bigger' action potentials: they are all-or-nothing."],
+["H3","What is one role of the refractory period?",["It makes impulses travel in one direction and keeps them separate","It speeds up conduction","It increases the size of the action potential","It releases neurotransmitter"],"It also limits the frequency of impulses.",""],
+["H3","Why is conduction faster in myelinated neurones?",["Depolarisation only happens at nodes of Ranvier, so the impulse jumps between nodes (saltatory conduction)","Myelin conducts electricity","Myelinated axons are thinner","Na⁺ moves faster"],"Larger axon diameter and higher temperature also increase speed.",""],
+["H3","What triggers the release of acetylcholine at a synapse?",["Ca²⁺ ions diffuse into the presynaptic knob through voltage-gated channels","Na⁺ ions enter the postsynaptic neurone","ACh is broken down","K⁺ leave the presynaptic knob"],"Vesicles then fuse with the presynaptic membrane and release ACh by exocytosis.",""],
+["H3","What does acetylcholinesterase do?",["Hydrolyses acetylcholine into choline and ethanoic acid","Synthesises acetylcholine","Opens Ca²⁺ channels","Pumps Na⁺ out"],"This stops the response continuing; choline is reabsorbed.",""],
+["H3","How do inhibitory synapses work?",["They cause hyperpolarisation, e.g. by opening Cl⁻ channels (Cl⁻ in) and K⁺ channels (K⁺ out)","They release no neurotransmitter","They depolarise the membrane","They destroy receptors"],"",""],
+["H3","What is temporal summation?",["Repeated impulses from one presynaptic neurone release enough neurotransmitter to reach threshold","Several neurones release neurotransmitter onto one neurone","An impulse travels faster","Neurotransmitter is recycled"],"Spatial summation = several presynaptic neurones.",""],
+["H3","Why do synapses make impulses travel in one direction?",["Receptors are only on the postsynaptic membrane","Vesicles are only in the postsynaptic neurone","The cleft is narrow","Neurotransmitter is positive"],"",""],
+
+// ---------- H4 Hormonal communication ----------
+["H4","How do steroid hormones act on target cells?",["They diffuse through the membrane, bind to receptors inside and act as transcription factors","They bind to cell-surface receptors and activate cAMP","They are too large to enter","They open ion channels"],"Protein hormones bind to cell-surface receptors and use second messengers.",""],
+["H4","What is the second messenger when adrenaline binds to liver cells?",["Cyclic AMP (cAMP)","Adrenaline","Glucagon","ATP"],"Adrenaline → G protein → adenylyl cyclase → cAMP → protein kinase A → enzyme cascade.",""],
+["H4","Which hormones does the adrenal cortex secrete?",["Steroid hormones such as cortisol and aldosterone","Adrenaline and noradrenaline","Insulin and glucagon","ADH"],"The adrenal medulla secretes adrenaline and noradrenaline.",""],
+["H4","What do the exocrine cells of the pancreas secrete?",["Digestive enzymes into the pancreatic duct","Insulin into the blood","Glucagon into the blood","Bile"],"Acinar cells; enzymes include amylase, trypsinogen and lipase.",""],
+["H4","Which cells secrete insulin?",["β cells in the islets of Langerhans","α cells in the islets of Langerhans","Acinar cells","Hepatocytes"],"",""],
+["H4","How does insulin lower blood glucose?",["More glucose transporter proteins move into cell membranes, glucose enters cells, and glycogenesis is activated","It breaks down glycogen","It stimulates gluconeogenesis","It reduces respiration"],"",""],
+["H4","What does glucagon cause in liver cells?",["Glycogenolysis and gluconeogenesis","Glycogenesis","Lipogenesis","Glucose uptake"],"Only liver cells have glucagon receptors.",""],
+["H4","How does rising blood glucose trigger insulin release from β cells?",["More glucose is respired, ATP closes K⁺ channels, the membrane depolarises and Ca²⁺ channels open","Glucose binds to insulin vesicles","K⁺ channels open","Glucagon stimulates them"],"Ca²⁺ influx causes vesicles to release insulin by exocytosis.",""],
+["H4","What causes type 1 diabetes?",["An autoimmune response destroys β cells, so no insulin is made","Cells stop responding to insulin","Too much glucagon","Eating too much sugar"],"Type 2: cells become less responsive to insulin, or β cells secrete too little.",""],
+["H4","What is an advantage of insulin made by GM bacteria?",["It is identical to human insulin, so fewer allergic reactions and rejection","It is more concentrated","It lasts longer","It is a steroid"],"It is also cheaper and has fewer ethical objections than animal insulin.",""],
+
+// ---------- H5 Plant responses ----------
+["H5","How does auxin cause a shoot to bend towards light?",["Auxin moves to the shaded side, where it causes more cell elongation","Auxin moves to the light side and inhibits growth","Auxin is destroyed by light on the shaded side","Cells divide faster on the light side"],"In roots, auxin inhibits elongation.",""],
+["H5","What happens if the apical bud is removed?",["Lateral buds grow, because auxin from the apex no longer inhibits them","The plant stops growing","Lateral buds die","The stem grows longer"],"This is apical dominance.",""],
+["H5","What do gibberellins cause in germinating seeds?",["The aleurone layer produces amylase, which hydrolyses starch into maltose and glucose","Stomatal closure","Leaf fall","Fruit ripening"],"",""],
+["H5","Which hormone causes stomata to close in drought?",["Abscisic acid (ABA)","Auxin","Gibberellin","Ethene"],"",""],
+["H5","Which hormone promotes fruit ripening and leaf loss?",["Ethene","Gibberellin","Cytokinin","Auxin only"],"Falling auxin levels also cause abscission.",""],
+["H5","Which is a commercial use of auxins?",["Rooting powders and selective weedkillers","Ripening bananas","Malting barley","Seedless fruit only"],"",""],
+["H5","How do some plants survive freezing?",["Sugars and antifreeze proteins lower the freezing point of the cytoplasm","They close stomata","They produce auxin","They lose all their water"],"",""],
+["H5","Which is a chemical defence against herbivores?",["Producing tannins or alkaloids","Folding leaves when touched","Growing towards light","Opening stomata"],"Mimosa pudica folds its leaves in response to touch.",""],
+["H5","What is a valid evaluation point about the experiments on plant hormones?",["Concentrations of hormone applied were often much higher than natural levels","The results prove a cause","All species responded the same","Sample sizes were always large"],"",""],
+
+// ---------- H6 Animal responses & muscle ----------
+["H6","Which part of the brain coordinates movement and balance?",["Cerebellum","Cerebrum","Medulla oblongata","Hypothalamus"],"","'Movement' alone is too vague."],
+["H6","Where are the cardiovascular and ventilation centres?",["Medulla oblongata","Cerebellum","Cerebrum","Hypothalamus"],"",""],
+["H6","Which division of the nervous system controls 'rest and digest'?",["Parasympathetic","Sympathetic","Somatic","Central"],"",""],
+["H6","Why is the knee-jerk reflex unusual?",["There is no relay neurone: the sensory neurone synapses directly with the motor neurone","It involves the brain","It is learned","It uses hormones"],"",""],
+["H6","What is the survival value of reflexes?",["They are fast and involuntary, protecting the body from harm","They allow learning","They save energy","They are consciously controlled"],"",""],
+["H6","How does exercise increase heart rate?",["Chemoreceptors detect lower pH, the cardiovascular centre sends more impulses along the sympathetic nerve to the SAN","Baroreceptors detect high pressure","The vagus nerve sends more impulses","The heart stops being myogenic"],"",""],
+["H6","Which nerve slows the heart rate?",["The vagus nerve (parasympathetic)","The accelerator nerve","The sympathetic nerve","The phrenic nerve"],"",""],
+["H6","Which part of the sarcomere stays the same length during contraction?",["The A band","The I band","The H zone","The sarcomere"],"The I band and H zone shorten.",""],
+["H6","What does Ca²⁺ bind to when a muscle contracts?",["Troponin, which moves tropomyosin off the binding sites on actin","Tropomyosin","Myosin","Actin directly"],"","Swapping troponin and tropomyosin loses marks every year."],
+["H6","What is ATP used for in muscle contraction?",["Detaching the myosin head from actin and re-cocking the head","Releasing Ca²⁺ only","Forming tropomyosin","Moving troponin"],"",""],
+["H6","What is the role of creatine phosphate?",["It rapidly regenerates ATP from ADP","It binds to actin","It stores calcium","It is a neurotransmitter"],"",""],
+["H6","Which type of muscle is myogenic and has branched fibres?",["Cardiac muscle","Skeletal muscle","Smooth muscle","Involuntary muscle in the gut"],"",""],
+
+// ---------- H7 Photosynthesis ----------
+["H7","Where does the light-dependent stage happen?",["Thylakoid membranes","Stroma","Matrix","Cytoplasm"],"The light-independent stage happens in the stroma.",""],
+["H7","What is photolysis?",["The splitting of water by light: 2H₂O → 4H⁺ + 4e⁻ + O₂","The splitting of CO₂","The production of ATP","The excitation of electrons"],"",""],
+["H7","What are the products of the light-dependent stage used in the Calvin cycle?",["ATP and reduced NADP","Oxygen and water","Glucose and CO₂","RuBP and GP"],"",""],
+["H7","Which enzyme fixes CO₂ in the Calvin cycle?",["RuBisCO","ATP synthase","Carbonic anhydrase","NADP reductase"],"CO₂ + RuBP → 2 GP.",""],
+["H7","What is cyclic photophosphorylation?",["Electrons from PSI return to PSI, making ATP only, with no reduced NADP or O₂","Production of NADPH","Photolysis","CO₂ fixation"],"",""],
+["H7","What happens to GP and RuBP when light intensity is reduced?",["GP rises and RuBP falls","GP falls and RuBP rises","Both rise","Both fall"],"Less ATP and reduced NADP means GP is not converted to TP and RuBP is not regenerated.",""],
+["H7","What happens to GP and RuBP when CO₂ concentration falls?",["GP falls and RuBP rises","GP rises and RuBP falls","Both rise","Both fall"],"Less CO₂ is fixed, so RuBP builds up.",""],
+["H7","Why do plants have accessory pigments?",["They absorb different wavelengths of light, so more light energy is used","They split water","They store glucose","They fix CO₂"],"",""],
+["H7","How is light intensity related to distance from the lamp?",["Light intensity ∝ 1/d²","Light intensity ∝ d","Light intensity ∝ 1/d","Light intensity ∝ d²"],"",""],
+["H7","Which molecule is regenerated in the Calvin cycle?",["Ribulose bisphosphate (RuBP)","Glycerate 3-phosphate (GP)","Oxaloacetate","Pyruvate"],"5 out of every 6 TP molecules regenerate RuBP, using ATP.",""],
+
+// ---------- H8 Respiration ----------
+["H8","Where does glycolysis happen?",["Cytoplasm","Mitochondrial matrix","Inner mitochondrial membrane","Stroma"],"",""],
+["H8","What is the net yield of glycolysis per glucose?",["2 ATP, 2 reduced NAD and 2 pyruvate","4 ATP and 2 pyruvate","2 ATP and 6 CO₂","38 ATP"],"",""],
+["H8","What happens in the link reaction?",["Pyruvate is decarboxylated and dehydrogenated, forming acetyl CoA, CO₂ and reduced NAD","Glucose is phosphorylated","Oxygen accepts electrons","ATP is made by chemiosmosis"],"",""],
+["H8","What is made per turn of the Krebs cycle?",["3 reduced NAD, 1 reduced FAD, 1 ATP and 2 CO₂","1 reduced NAD and 2 ATP","2 reduced NAD and 1 CO₂","6 ATP"],"Two turns per glucose.",""],
+["H8","What is the role of oxygen in respiration?",["The final electron acceptor, combining with electrons and H⁺ to form water","To oxidise glucose directly","To make CO₂","To phosphorylate ADP"],"Without oxygen, the electron transport chain stops.",""],
+["H8","What is chemiosmosis?",["H⁺ ions diffuse back through ATP synthase, driving ATP synthesis","Active transport of glucose","The movement of water","Oxidation of NAD"],"H⁺ is pumped into the intermembrane space by the electron transport chain.",""],
+["H8","What happens to pyruvate in mammals in anaerobic conditions?",["It is reduced to lactate, regenerating NAD so glycolysis can continue","It forms ethanol and CO₂","It enters the Krebs cycle","It is stored as glycogen"],"Yeast converts pyruvate to ethanal (releasing CO₂), then ethanol.",""],
+["H8","Why does anaerobic respiration produce far less ATP?",["Only glycolysis happens; the link reaction, Krebs cycle and oxidative phosphorylation cannot","No glucose is used","Lactate uses ATP","More NAD is made"],"",""],
+["H8","What is the RQ of carbohydrate?",["1.0","0.7","0.9","1.3"],"RQ = CO₂ produced ÷ O₂ consumed. Lipid ≈ 0.7, protein ≈ 0.9.",""],
+["H8","Why do lipids release more energy per gram than carbohydrates?",["They contain more hydrogen atoms, providing more protons for chemiosmosis","They contain more oxygen","They are smaller","They are respired anaerobically"],"",""],
+["H8","In a respirometer, why is soda lime or KOH used?",["To absorb CO₂, so movement of the fluid shows oxygen uptake","To provide oxygen","To absorb water","To keep the temperature constant"],"Use a control tube with glass beads of the same mass.",""],
+["H8","What happens to lactate after exercise?",["It is carried to the liver and converted back to pyruvate or glucose","It is broken down to CO₂ and water in the muscle","It is excreted","It is stored"],"Extra oxygen is needed for this (oxygen debt).",""],
+
+// ---------- G1 Cellular control ----------
+["G1","What is a nonsense mutation?",["A substitution that creates a stop codon, so translation ends early","A change that codes for the same amino acid","A change that codes for a different amino acid","An insertion"],"Silent = same amino acid; missense = different amino acid.",""],
+["G1","Why does a deletion of one base usually have a big effect?",["It causes a frameshift, changing every codon after the mutation","It changes only one amino acid","It is always silent","It removes a whole gene"],"A deletion of three bases removes one amino acid without a frameshift.",""],
+["G1","Why might a substitution have no effect?",["The genetic code is degenerate, so the new codon may code for the same amino acid","Substitutions never affect proteins","The protein is not made","DNA repair always fixes it"],"It may also be in an intron.",""],
+["G1","In the lac operon, what does the repressor do when lactose is absent?",["Binds to the operator, so RNA polymerase cannot bind to the promoter","Binds to lactose","Activates the structural genes","Binds to RNA polymerase"],"",""],
+["G1","What happens when lactose is present?",["Lactose binds to the repressor, changing its shape so it cannot bind to the operator","Lactose binds to the operator","The repressor is made faster","RNA polymerase is destroyed"],"lacZ (β-galactosidase) and lacY (permease) are then transcribed.",""],
+["G1","What is the role of cAMP and CRP in the lac operon?",["When glucose is low, cAMP binds CRP, which increases RNA polymerase binding and transcription","They block transcription","They break down lactose","They are repressors"],"",""],
+["G1","What happens in post-transcriptional splicing?",["Introns are removed and exons are joined","Exons are removed","A cap is removed","Amino acids are joined"],"",""],
+["G1","What are homeobox genes?",["Genes containing a highly conserved sequence that controls the development of body plans","Genes for enzymes","Non-coding DNA","Genes only found in plants"],"The homeodomain of the protein binds to DNA and acts as a transcription factor.",""],
+["G1","Which is a feature of apoptosis?",["The cell shrinks, forms blebs and breaks into vesicles that are engulfed by phagocytes","The cell bursts and causes inflammation","DNA replicates","The cell divides"],"Example: separating fingers and toes in the embryo.",""],
+["G1","Which is an example of post-translational control?",["Activation of a protein by phosphorylation, triggered by cAMP","Splicing of mRNA","Binding of a transcription factor","Addition of a cap to mRNA"],"",""],
+
+// ---------- G2 Inheritance & genetic diagrams ----------
+["G2","Tt × Tt. What is the expected phenotype ratio if T (tall) is dominant?",["3 tall : 1 dwarf","1 : 1","1 : 2 : 1","9 : 3 : 3 : 1"],"Genotypes 1 TT : 2 Tt : 1 tt.",""],
+["G2","How can you tell if a tall plant is TT or Tt?",["Cross it with a homozygous recessive (test cross); any dwarf offspring show it is Tt","Cross it with TT","Self-cross is never useful","Measure its height"],"",""],
+["G2","Two roan cattle (CᴿCᵂ) are crossed. What is the expected ratio?",["1 red : 2 roan : 1 white","3 roan : 1 white","All roan","1 red : 1 white"],"This is codominance.",""],
+["G2","Parents with blood groups A (IᴬIᴼ) and B (IᴮIᴼ) have children. What is the ratio?",["1 AB : 1 A : 1 B : 1 O","All AB","1 A : 1 B","3 A : 1 O"],"",""],
+["G2","A carrier mother (XᴴXʰ) and an unaffected father (XᴴY) have a son. What is the probability he has haemophilia?",["0.5","0.25","0","1"],"Half of sons receive Xʰ from the mother.",""],
+["G2","What ratio is expected from a dihybrid cross of two heterozygotes (AaBb × AaBb) with unlinked genes?",["9 : 3 : 3 : 1","1 : 1 : 1 : 1","3 : 1","12 : 3 : 1"],"",""],
+["G2","A dihybrid cross gives far more parental-type offspring than expected. What is the likely reason?",["The genes are linked on the same chromosome","The genes show codominance","There is epistasis","The alleles are recessive"],"Recombinants only form by crossing over.",""],
+["G2","Which ratio from a dihybrid cross suggests recessive epistasis?",["9 : 3 : 4","9 : 3 : 3 : 1","12 : 3 : 1","1 : 2 : 1"],"Dominant epistasis gives 12 : 3 : 1 or 13 : 3.",""],
+["G2","What is epistasis?",["The interaction of genes at different loci, where one gene affects the expression of another","Two alleles both expressed","Genes on the same chromosome","A gene on the X chromosome"],"",""],
+["G2","Observed 30 and expected 25. What is this category's contribution to χ²?",["1.0","0.2","5.0","25"],"(O − E)² ÷ E = 25 ÷ 25 = 1.0.",""],
+["G2","Which is a source of genetic variation in sexual reproduction?",["Random fertilisation of gametes","Mitosis","Binary fission","Cloning"],"Plus crossing over, independent assortment and mutation.",""],
+
+// ---------- G3 Evolution & speciation ----------
+["G3","What type of selection favours the average phenotype?",["Stabilising selection","Directional selection","Disruptive selection","Artificial selection"],"Example: human birth mass.",""],
+["G3","What is genetic drift?",["Random changes in allele frequency, with a bigger effect in small populations","Changes caused by natural selection","Migration of alleles","Mutation"],"",""],
+["G3","What is the founder effect?",["A small group starts a new population, so it has low genetic diversity","A disaster kills most of a population","Selection for one extreme","Movement of alleles between populations"],"A genetic bottleneck is a sharp fall in population size.",""],
+["G3","16 % of a population show a recessive phenotype. What is the frequency of heterozygotes?",["0.48","0.16","0.36","0.24"],"q² = 0.16, q = 0.4, p = 0.6. 2pq = 2 × 0.6 × 0.4 = 0.48.",""],
+["G3","Which is a condition of the Hardy–Weinberg principle?",["A large population with random mating","Strong natural selection","Frequent migration","A high mutation rate"],"Also no mutation, migration or selection.",""],
+["G3","What is allopatric speciation?",["Speciation after populations are geographically isolated","Speciation in the same area","Formation of hybrids","Artificial selection"],"",""],
+["G3","Which is a prezygotic isolating mechanism?",["Different courtship behaviours","Hybrid sterility","Hybrid inviability","Polyploidy"],"Others: seasonal, mechanical and gametic isolation.",""],
+["G3","What is a problem with artificial selection?",["Inbreeding reduces genetic diversity, increasing the chance of harmful recessive alleles being expressed","It increases genetic diversity","It is always faster than natural selection","It creates new alleles"],"",""],
+
+// ---------- G4 Manipulating genomes ----------
+["G4","What stops chain extension in Sanger sequencing?",["A dideoxynucleotide (ddNTP) with no 3′ OH group","A primer","DNA ligase","A restriction enzyme"],"Fluorescent labels on the ddNTPs allow the sequence to be read.",""],
+["G4","What is the advantage of high-throughput (next-generation) sequencing?",["Many sequences are read in parallel, so it is much faster and cheaper","It is more accurate than any other method","It needs no DNA","It uses no enzymes"],"",""],
+["G4","What temperature is used to separate DNA strands in PCR?",["95 °C","55 °C","72 °C","37 °C"],"Anneal primers at about 55 °C; extend at 72 °C.",""],
+["G4","Why is Taq polymerase used in PCR?",["It is thermostable, so it is not denatured at 95 °C","It works at 37 °C","It cuts DNA","It joins fragments"],"It comes from Thermus aquaticus.",""],
+["G4","How many DNA molecules are made from one after 10 PCR cycles?",["1024","20","100","512"],"2¹⁰ = 1024.",""],
+["G4","Which DNA is used in DNA profiling?",["Non-coding repetitive sequences such as short tandem repeats (STRs)","Coding genes","Mitochondrial DNA only","mRNA"],"",""],
+["G4","What do restriction enzymes do?",["Cut DNA at specific recognition sequences, often leaving sticky ends","Join DNA fragments","Copy DNA","Make mRNA"],"",""],
+["G4","What does DNA ligase do?",["Joins the sugar-phosphate backbones by forming phosphodiester bonds","Cuts DNA","Breaks hydrogen bonds","Copies RNA into DNA"],"",""],
+["G4","Why might a gene be made from mRNA using reverse transcriptase?",["The cDNA has no introns, so bacteria can express it","It is faster than PCR","mRNA is more stable","It adds a promoter"],"",""],
+["G4","How are bacteria made to take up plasmids?",["Calcium chloride and heat shock, or electroporation","Adding restriction enzymes","Using reverse transcriptase","Adding ligase"],"",""],
+["G4","Which is an example of a GM organism?",["Golden Rice, which produces β-carotene","Penicillium","A clone made by grafting","A selectively bred cow"],"",""],
+["G4","What is the difference between somatic and germ line gene therapy?",["Somatic changes are not inherited; germ line changes are passed to offspring","Germ line is legal in humans","Somatic therapy targets gametes","There is no difference"],"Germ line gene therapy is illegal in humans.",""]
+);
+
+/* Definitions: [subtopic, term, definition with {{marking points}}, [checks, one per marking point, alternatives split by |]] */
+const DEFS = [
+["P1","Independent variable","The variable that is {{deliberately changed}} by the investigator.",["changed|change|varied|altered"]],
+["P1","Dependent variable","The variable that is {{measured}} as the independent variable is changed.",["measure"]],
+["P1","Control variable","A variable other than the IV that {{could affect the DV}}, so it is {{kept constant}}.",["affect|could change","constant|same|controlled"]],
+["P1","Hypothesis","A {{testable explanation}} of an observation.",["testable|explanation"]],
+["P1","Valid","The investigation {{measures what it is supposed to}}, with {{other variables controlled}}.",["measures what|what it is supposed|what it claims","control"]],
+["P4","Accurate","A measurement {{close to the true value}}.",["true value|actual value|accepted value"]],
+["P4","Precise","{{Repeat readings are close to each other}} (a small spread).",["close to each other|close together|small spread|little spread"]],
+["P4","Repeatable","The {{same person}} using the {{same method and equipment}} gets similar results.",["same person|same experimenter|same student","same method|same equipment|same apparatus"]],
+["P4","Reproducible","{{Different people, methods or equipment}} give similar results.",["different"]],
+["P4","Systematic error","An error that {{affects all readings in the same way}}; {{not reduced by repeating}}.",["same way|same direction|all readings|consistent","not reduced|repeat"]],
+["P4","Random error","{{Unpredictable variation}} between readings; {{reduced by repeating and calculating a mean}}.",["unpredictable|random|vary","repeat|mean|averag"]],
+["P4","Anomaly","A result that {{does not fit the pattern}} of the other results.",["not fit|doesn't fit|outside the pattern|outlier"]],
+["P3","Null hypothesis","A statement that there is {{no significant difference or no correlation}}; any difference is {{due to chance}}.",["no significant|no difference|no correlation|no relationship","chance"]],
+
+["C1","Magnification","How many times {{larger the image is than the actual object}}.",["larger|bigger|times"]],
+["C1","Resolution","The {{ability to distinguish between two points}} that are close together as {{separate}}.",["distinguish|tell apart","separate|two points"]],
+["C2","Monomer","A {{small molecule}} that joins with others to form a {{polymer}}.",["small|single","polymer"]],
+["C2","Condensation reaction","A reaction that {{joins two molecules}} with the {{removal of water}}.",["join|bond","water"]],
+["C2","Hydrolysis","A reaction that {{breaks a bond}} by {{adding water}}.",["break|split","water"]],
+["C2","Reducing sugar","A sugar that can {{donate electrons}} to (reduce) another molecule, e.g. Cu²⁺ in Benedict's.",["donate|reduce|reduces"]],
+["C2","Primary structure","The {{sequence of amino acids}} in a polypeptide chain.",["sequence|order"]],
+["C2","Tertiary structure","The {{3D folding}} of a polypeptide, held by {{hydrogen bonds, ionic bonds, disulfide bridges and hydrophobic interactions}}.",["3d|three dimensional|folding|shape","hydrogen|ionic|disulfide|hydrophobic"]],
+["C2","Quaternary structure","A protein made of {{more than one polypeptide chain}} (and sometimes a prosthetic group).",["more than one|two or more|several|multiple"]],
+["C2","Prosthetic group","A {{non-protein group permanently bound}} to a protein, e.g. haem.",["non protein|non-protein","bound|attached"]],
+["C3","Gene","A {{length of DNA}} that {{codes for a polypeptide}} (or functional RNA).",["dna","polypeptide|protein"]],
+["C3","Codon","A {{sequence of three bases}} on mRNA that codes for {{an amino acid}}.",["three bases|3 bases|triplet","amino acid"]],
+["C3","Semi-conservative replication","Each new DNA molecule contains {{one original strand}} and {{one new strand}}.",["one original|original strand|parent strand","new strand"]],
+["C3","Degenerate code","{{More than one codon codes for the same amino acid}}.",["more than one codon|several codons|different codons"]],
+["C4","Enzyme","A {{biological catalyst}} that speeds up reactions by {{lowering activation energy}}.",["catalyst","activation energy"]],
+["C4","Active site","The region of an enzyme with a {{specific shape complementary to the substrate}}.",["complementary|specific shape"]],
+["C4","Competitive inhibitor","A molecule with a {{similar shape to the substrate}} that {{binds to the active site}}.",["similar shape|same shape|similar to the substrate","active site"]],
+["C4","Non-competitive inhibitor","A molecule that {{binds to an allosteric site}}, {{changing the shape of the active site}}.",["allosteric|other site|elsewhere|not the active site","change|changes"]],
+["C4","Cofactor","A {{non-protein}} substance (often an {{inorganic ion}}) needed for an enzyme to work.",["non protein|non-protein","inorganic|ion"]],
+["C4","Coenzyme","An {{organic non-protein}} cofactor, often derived from {{vitamins}}.",["organic","vitamin"]],
+["C5","Diffusion","The {{net movement of particles}} from a region of {{higher concentration to lower concentration}}; {{passive}}.",["net movement","higher concentration|high concentration|down a concentration gradient|down the concentration gradient","passive|no atp|no energy"]],
+["C5","Osmosis","The {{net movement of water}} from a region of {{higher water potential to lower water potential}} across a {{partially permeable membrane}}.",["water","higher water potential|high water potential|less negative","partially permeable|selectively permeable"]],
+["C5","Active transport","Movement of substances {{against a concentration gradient}}, using {{ATP}} and {{carrier proteins}}.",["against","atp|energy","carrier"]],
+["C5","Water potential","The {{tendency of water to move}} out of a solution; pure water is {{0 kPa}}.",["tendency|pressure|potential energy","0 kpa|zero"]],
+["C6","Cell cycle","The {{sequence of events}} from one cell division to the next, made of {{interphase, mitosis and cytokinesis}}.",["sequence|series|cycle","interphase|mitosis|cytokinesis"]],
+["C6","Homologous chromosomes","A pair of chromosomes with the {{same genes at the same loci}}, one from each parent.",["same genes|same loci"]],
+["C6","Stem cell","An {{undifferentiated cell}} that can {{divide}} and {{differentiate}} into specialised cells.",["undifferentiated|unspecialised","divide|self-renew|self renew","differentiate|specialise"]],
+["C6","Differentiation","The process by which cells become {{specialised}} for a particular function.",["specialised|specialized"]],
+
+["X1","Tidal volume","The {{volume of air}} breathed in or out in {{one normal breath}} at rest.",["volume","one normal breath|each breath|normal breath|one breath"]],
+["X1","Vital capacity","The {{maximum volume of air}} that can be breathed out after a {{maximum inhalation}}.",["maximum volume|max volume","maximum inhalation|deepest breath|maximum breath in|deep breath"]],
+["X1","Ventilation rate","{{Tidal volume × breathing rate}}; the volume of air breathed in per minute.",["tidal volume","breathing rate|per minute"]],
+["X2","Tissue fluid","Fluid {{forced out of capillaries}} that surrounds cells; plasma {{without plasma proteins or cells}}.",["capillar","protein"]],
+["X2","Myogenic","Heart muscle {{contracts without stimulation from nerves}}; it initiates its own beat.",["without|own|itself|not need nerves"]],
+["X2","Cardiac output","{{Stroke volume × heart rate}}.",["stroke volume","heart rate"]],
+["X2","Bohr effect","{{Higher partial pressure of CO₂}} {{lowers the affinity of haemoglobin for oxygen}}, so the curve shifts right.",["co2|carbon dioxide","affinity|releases|unloads"]],
+["X3","Transpiration","The {{loss of water vapour}} from the leaves (mainly {{through stomata}}).",["water vapour|evaporation|loss of water","stomata|leaves"]],
+["X3","Translocation","The {{movement of assimilates}} (e.g. sucrose) in the phloem from {{source to sink}}.",["assimilates|sucrose|sugar|organic","source","sink"]],
+
+["D1","Pathogen","A {{microorganism that causes disease}}.",["disease"]],
+["D1","Antigen","A molecule (often a protein) on a cell surface that {{triggers an immune response}}.",["immune response|triggers|recognised"]],
+["D1","Antibody","A {{protein (immunoglobulin) produced by plasma cells}} with a {{variable region complementary to a specific antigen}}.",["protein|immunoglobulin|plasma cell","complementary|specific antigen|binding site"]],
+["D1","Opsonin","A protein that {{binds to a pathogen}} so it is {{more easily engulfed by phagocytes}}.",["binds|attaches|tags","phagocyt|engulf"]],
+["D1","Clonal selection","Selection of the {{lymphocyte with complementary receptors}} to the antigen.",["complementary|specific"]],
+["D1","Clonal expansion","The selected lymphocyte {{divides by mitosis}} to make many identical cells.",["mitosis|divides"]],
+["D1","Active immunity","Immunity where {{the body makes its own antibodies}} after exposure to an antigen.",["own antibodies|makes antibodies|produces antibodies"]],
+["D1","Passive immunity","Immunity from {{antibodies made by another organism}}; no memory cells are made.",["another|given|from the mother|injected"]],
+["D1","Vaccination","Introducing {{antigens}} (e.g. dead or weakened pathogens) to stimulate {{memory cells}}.",["antigen","memory"]],
+["D2","Biodiversity","The {{variety of living organisms}} in an area.",["variety|range"]],
+["D2","Species richness","The {{number of different species}} in an area.",["number of different species|number of species"]],
+["D2","Species evenness","How {{close in numbers}} each species is.",["close in numbers|similar numbers|relative abundance"]],
+["D3","Species","A group of organisms that can {{interbreed to produce fertile offspring}}.",["interbreed|reproduce","fertile"]],
+["D3","Phylogeny","The {{evolutionary relationships}} between organisms.",["evolutionary"]],
+["D3","Natural selection","Individuals with {{advantageous alleles}} are {{more likely to survive and reproduce}}, increasing the {{frequency of the allele}}.",["advantageous|beneficial","survive and reproduce|reproduce","frequency"]],
+["D3","Convergent evolution","{{Unrelated species}} evolve {{similar features}} because they live in similar environments.",["unrelated|not closely related|different","similar"]],
+
+["H1","Homeostasis","The {{maintenance of a constant internal environment}}.",["constant|stable","internal"]],
+["H1","Negative feedback","A change is detected and the response {{reverses the change}}, {{returning the level to the norm}}.",["reverse|counteract|opposite","norm|optimum|set point"]],
+["H1","Positive feedback","The response {{amplifies the original change}}.",["amplif|increases the change|increases the original"]],
+["H1","Ectotherm","An organism that relies on {{external sources of heat}} to control body temperature.",["external|environment"]],
+["H1","Endotherm","An organism that {{uses internal heat from metabolism}} to keep body temperature constant.",["internal|metabolism|respiration"]],
+["H2","Excretion","The {{removal of metabolic waste}} from the body.",["metabolic waste|waste products of metabolism"]],
+["H2","Deamination","{{Removal of the amine group}} from an amino acid, forming {{ammonia}}.",["amine|amino group|nh2","ammonia"]],
+["H2","Ultrafiltration","Filtration of blood {{under high pressure}} in the glomerulus, removing {{small molecules}}.",["pressure","small"]],
+["H2","Selective reabsorption","{{Useful substances}} are reabsorbed from the filtrate {{into the blood}}.",["useful|glucose|amino acid","blood"]],
+["H2","Osmoregulation","Control of the {{water potential of the blood}}.",["water potential|water content|water balance"]],
+["H3","Transducer","A structure that {{converts one form of energy into another}} (stimulus energy into a nerve impulse).",["converts|changes|transforms","energy"]],
+["H3","Generator potential","A {{graded depolarisation}} of a receptor membrane caused by a stimulus.",["depolari"]],
+["H3","Resting potential","The potential difference across a neurone membrane {{not transmitting an impulse}}, about {{−70 mV}}.",["not transmitting|at rest|resting","70"]],
+["H3","Action potential","A {{rapid reversal of the potential difference}} across the membrane (to about +40 mV) caused by {{Na⁺ influx}}.",["reversal|depolari|rapid change","na|sodium"]],
+["H3","Threshold","The potential (about {{−55 mV}}) that {{must be reached for an action potential}}.",["55","must be reached|needed|required|generate"]],
+["H3","All-or-nothing principle","An action potential is {{either produced at full size or not at all}}.",["full size|or not at all|either"]],
+["H3","Refractory period","A short period after an action potential when the membrane {{cannot be re-excited}}.",["cannot|can't|not be|unable"]],
+["H3","Saltatory conduction","The action potential {{jumps from one node of Ranvier to the next}}.",["jump","node"]],
+["H3","Summation","The {{combined effect of neurotransmitter}} from several neurones (spatial) or repeated impulses (temporal) to {{reach threshold}}.",["combined|added|build up|several|repeated","threshold"]],
+["H4","Hormone","A {{chemical messenger secreted by an endocrine gland}} into the {{blood}}, acting on {{target cells}}.",["chemical messenger|messenger|endocrine","blood","target"]],
+["H4","Endocrine gland","A {{ductless gland}} that {{secretes hormones directly into the blood}}.",["ductless|no duct","blood"]],
+["H4","Exocrine gland","A gland that {{secretes through a duct}}.",["duct"]],
+["H4","Second messenger","A molecule (e.g. {{cAMP}}) made {{inside the cell}} when a hormone binds to a receptor, which {{carries the signal}}.",["camp|cyclic amp","inside|within","signal|activates|cascade"]],
+["H4","Glycogenesis","{{Formation of glycogen from glucose}}.",["glycogen from glucose|glucose to glycogen|glucose into glycogen"]],
+["H4","Glycogenolysis","{{Breakdown of glycogen into glucose}}.",["glycogen into glucose|glycogen to glucose|breakdown of glycogen"]],
+["H4","Gluconeogenesis","{{Formation of glucose from non-carbohydrate sources}} (e.g. amino acids, glycerol).",["glucose","non carbohydrate|non-carbohydrate|amino acid|glycerol"]],
+["H5","Tropism","A {{directional growth response}} to a stimulus.",["directional|direction","growth"]],
+["H5","Apical dominance","{{Auxin from the apical bud inhibits the growth of lateral buds}}.",["auxin","inhibit","lateral|side"]],
+["H6","Reflex","A {{rapid, involuntary response}} to a stimulus.",["rapid|fast","involuntary|automatic|not conscious"]],
+["H6","Sarcomere","The {{functional unit of a myofibril}}, between two Z lines.",["unit|z line"]],
+["H7","Photolysis","The {{splitting of water using light energy}}.",["water","light"]],
+["H7","Photophosphorylation","{{Making ATP}} using {{light energy}}.",["atp","light"]],
+["H7","Limiting factor","The factor that is {{in shortest supply and limits the rate}}.",["shortest supply|least|limits"]],
+["H7","Compensation point","The light intensity where {{rate of photosynthesis equals rate of respiration}}.",["photosynthesis","respiration","equal|same"]],
+["H8","Chemiosmosis","The {{flow of H⁺ ions down their gradient through ATP synthase}}, {{producing ATP}}.",["h+|h⁺|proton|hydrogen ion","atp synthase|atp"]],
+["H8","Substrate-level phosphorylation","{{ATP made directly}} by transferring a phosphate {{from a substrate}} to ADP.",["directly|direct","substrate"]],
+["H8","Respiratory quotient","{{CO₂ produced ÷ O₂ consumed}}.",["co2|carbon dioxide","o2|oxygen"]],
+["H8","Oxygen debt","The {{extra oxygen needed after exercise}} to break down lactate.",["oxygen","lactate|after exercise"]],
+
+["G1","Gene mutation","A {{change in the base sequence of DNA}}.",["base sequence|sequence of bases|dna"]],
+["G1","Operon","A {{group of genes}} controlled by the {{same promoter and operator}}, transcribed together.",["group|several|cluster","promoter|operator|same"]],
+["G1","Transcription factor","A protein that {{binds to DNA}} and {{switches genes on or off}}.",["binds to dna|bind dna","on or off|controls transcription|switch|regulat"]],
+["G1","Apoptosis","{{Programmed cell death}}.",["programmed"]],
+["G1","Homeobox gene","A gene with a {{highly conserved sequence}} that controls {{development of the body plan}}.",["conserved","body plan|development"]],
+["G2","Allele","A {{different version of a gene}}.",["version|form|variant"]],
+["G2","Locus","The {{position of a gene}} on a chromosome.",["position|location"]],
+["G2","Genotype","The {{alleles}} an organism has.",["allele"]],
+["G2","Phenotype","The {{observable characteristics}} of an organism (genotype + environment).",["observable|characteristics|appearance"]],
+["G2","Codominance","{{Both alleles are expressed}} in the heterozygote.",["both"]],
+["G2","Sex linkage","A gene {{carried on a sex chromosome}} (usually the X).",["sex chromosome|x chromosome"]],
+["G2","Autosomal linkage","Genes on the {{same autosome}} that tend to be {{inherited together}}.",["same chromosome|same autosome","together"]],
+["G2","Epistasis","The {{interaction of genes at different loci}}, where one gene {{affects the expression of another}}.",["different loci|different genes|interaction","another|masks|affects"]],
+["G3","Gene pool","{{All the alleles}} of all the genes in a {{population}}.",["all the alleles|all alleles","population"]],
+["G3","Allele frequency","The {{proportion of an allele}} in the gene pool.",["proportion|how often|frequency"]],
+["G3","Genetic drift","{{Random changes in allele frequency}}, greatest in {{small populations}}.",["random|chance","small"]],
+["G3","Speciation","The {{formation of a new species}}.",["new species"]],
+["G3","Reproductive isolation","Populations {{can no longer interbreed}} to produce fertile offspring.",["cannot interbreed|can no longer interbreed|not interbreed|no longer breed|cannot breed"]],
+["G4","PCR","A method to {{make many copies of a DNA sequence}}.",["copies|amplif"]],
+["G4","Restriction enzyme","An enzyme that {{cuts DNA at a specific recognition sequence}}.",["cut","specific|recognition"]],
+["G4","Vector","Something that {{carries DNA into a host cell}}, e.g. a plasmid or virus.",["carr|deliver|transfer","host|cell"]],
+["G4","Gene therapy","{{Inserting a functional allele}} into cells to {{treat a genetic disorder}}.",["functional|normal|healthy","treat|disorder|disease"]]
+];
+
+/* Processes: [subtopic, name, [ordered steps], exam tip] */
+const PROCS = [
+["C1","Making and secreting a protein",["The gene is transcribed into mRNA in the nucleus","mRNA leaves the nucleus through a nuclear pore","The protein is made on ribosomes on the rough ER and moves through the RER","A vesicle buds off and moves to the Golgi apparatus along the cytoskeleton","The Golgi apparatus modifies and packages the protein","A secretory vesicle fuses with the cell surface membrane and releases the protein by exocytosis"],"Name every organelle in order and say what it does."],
+["C3","Semi-conservative DNA replication",["DNA helicase unwinds the double helix, breaking hydrogen bonds between bases","Each strand acts as a template","Free DNA nucleotides pair with complementary bases on each strand","DNA polymerase joins adjacent nucleotides, forming phosphodiester bonds","Hydrogen bonds form between complementary bases","Each new molecule has one original and one new strand"],"DNA polymerase forms phosphodiester bonds; hydrogen bonds between bases form on their own."],
+["C3","Transcription",["The gene unwinds as hydrogen bonds between bases break","One strand acts as the template","Free RNA nucleotides pair with complementary bases (U pairs with A)","RNA polymerase joins RNA nucleotides with phosphodiester bonds","RNA polymerase reaches a stop signal and detaches","Pre-mRNA is spliced and mRNA leaves the nucleus through a nuclear pore"],""],
+["C3","Translation",["mRNA attaches to a ribosome","A tRNA with a complementary anticodon binds to the start codon, carrying its amino acid","A second tRNA binds to the next codon","A peptide bond forms between the amino acids (using ATP)","The ribosome moves along one codon and the first tRNA leaves","This repeats until a stop codon is reached and the polypeptide is released"],""],
+["C6","Mitosis (with interphase)",["Interphase: DNA replicates (S phase) and organelles are made","Prophase: chromosomes condense and the nuclear envelope breaks down","Metaphase: chromosomes line up at the equator, attached to spindle fibres by their centromeres","Anaphase: centromeres divide and sister chromatids are pulled to opposite poles","Telophase: nuclear envelopes reform around each set of chromosomes","Cytokinesis: the cytoplasm divides, forming two genetically identical cells"],""],
+["C6","Meiosis",["Prophase I: homologous chromosomes pair to form bivalents, and crossing over happens","Metaphase I: bivalents line up at the equator randomly (independent assortment)","Anaphase I: homologous chromosomes are pulled to opposite poles","Telophase I: two haploid nuclei form","Metaphase II: chromosomes line up and chromatids are randomly arranged","Anaphase II: sister chromatids separate","Four genetically different haploid cells form"],""],
+["X1","Inspiration",["External intercostal muscles contract (internal intercostals relax)","Ribs move up and out","The diaphragm contracts and flattens","The volume of the thorax increases","Pressure in the thorax falls below atmospheric pressure","Air moves into the lungs down the pressure gradient"],"Always mention volume and pressure."],
+["X2","Initiating a heartbeat",["The SAN generates a wave of excitation","The wave spreads across both atria, which contract (atrial systole)","Non-conducting collagen tissue stops it passing straight to the ventricles","The AVN delays the impulse so the atria finish contracting","The impulse passes down the bundle of His / Purkyne fibres to the apex","The ventricles contract from the apex upwards"],""],
+["X2","Forming and returning tissue fluid",["At the arteriole end, hydrostatic pressure is higher than oncotic pressure","Fluid is forced out through the capillary walls","Plasma proteins and cells stay in the blood because they are too large","Hydrostatic pressure falls along the capillary","At the venule end, oncotic pressure is greater, so water returns by osmosis","Excess tissue fluid drains into lymph vessels"],""],
+["X3","Water from soil to air",["Water enters root hair cells by osmosis","Water crosses the cortex by the symplast and apoplast pathways","The Casparian strip forces water into the symplast at the endodermis","Mineral ions are pumped into the xylem, lowering its water potential","Water moves up the xylem by cohesion–tension","Water evaporates from mesophyll cells and diffuses out through the stomata"],""],
+["X3","Translocation (mass flow)",["H⁺ ions are actively pumped out of companion cells using ATP","H⁺ ions diffuse back in with sucrose through cotransporter proteins","Sucrose diffuses into the sieve tube elements through plasmodesmata","Water potential falls, so water enters the sieve tube from the xylem by osmosis","Hydrostatic pressure rises at the source","Sap moves by mass flow to the sink, where sucrose is removed"],""],
+["D1","Phagocytosis",["The phagocyte moves towards the pathogen by chemotaxis","Receptors on the phagocyte bind to opsonins or antigens on the pathogen","The pathogen is engulfed into a phagosome","A lysosome fuses with the phagosome, forming a phagolysosome","Lysozymes hydrolyse the pathogen","A macrophage presents the antigens on its surface (antigen-presenting cell)"],""],
+["D1","Specific immune response (humoral)",["An antigen-presenting cell displays the antigen","A T helper cell with a complementary receptor binds to it (clonal selection)","T helper cells release interleukins","A B cell with a complementary antibody is selected and activated","Clonal expansion: the B cell divides by mitosis","Plasma cells secrete antibodies; memory cells remain"],""],
+["H1","Cooling down when too hot",["Thermoreceptors detect a rise in temperature","The thermoregulatory centre in the hypothalamus is stimulated","Impulses travel to effectors via the autonomic nervous system","Arterioles near the skin dilate, so more heat is lost by radiation","Sweat glands secrete sweat, which evaporates and removes heat","Body temperature returns to the norm (negative feedback)"],"Name the receptor and effector: that is where most marks are."],
+["H2","Forming urine in the nephron",["Blood enters the glomerulus at high hydrostatic pressure","Small molecules are forced through the endothelium, basement membrane and podocytes","Glucose, amino acids, most water and ions are reabsorbed in the PCT","The loop of Henle creates a low water potential in the medulla","Water is reabsorbed from the collecting duct by osmosis, controlled by ADH","Urine passes into the ureter"],""],
+["H2","ADH response to dehydration",["Osmoreceptors in the hypothalamus detect a fall in blood water potential","Neurosecretory cells are stimulated","ADH is released from the posterior pituitary gland","ADH binds to receptors on collecting duct cells","Vesicles containing aquaporins fuse with the membrane","More water is reabsorbed, producing a small volume of concentrated urine"],""],
+["H3","Generating an action potential",["A stimulus opens some Na⁺ channels and the membrane depolarises","At threshold, voltage-gated Na⁺ channels open and Na⁺ diffuse in","The inside becomes positive (about +40 mV)","Na⁺ channels close and voltage-gated K⁺ channels open","K⁺ diffuse out (repolarisation)","Too many K⁺ leave (hyperpolarisation), then the Na⁺/K⁺ pump restores the resting potential"],"Always state which ion and the direction it moves."],
+["H3","Transmission at a cholinergic synapse",["An action potential arrives at the presynaptic knob","Voltage-gated Ca²⁺ channels open and Ca²⁺ diffuse in","Vesicles fuse with the presynaptic membrane and release ACh by exocytosis","ACh diffuses across the cleft and binds to receptors on the postsynaptic membrane","Na⁺ channels open, Na⁺ diffuse in and the postsynaptic membrane depolarises","Acetylcholinesterase hydrolyses ACh, and choline is reabsorbed"],""],
+["H4","Adrenaline and the second messenger",["Adrenaline binds to a receptor on the liver cell membrane","The receptor changes shape and activates a G protein","The G protein activates adenylyl cyclase","Adenylyl cyclase converts ATP to cAMP (the second messenger)","cAMP activates protein kinase A, starting an enzyme cascade","Glycogen is broken down to glucose (glycogenolysis)"],""],
+["H4","Insulin secretion by β cells",["Blood glucose rises and glucose enters the β cell","Glucose is respired, producing ATP","ATP closes K⁺ channels in the membrane","The membrane depolarises","Voltage-gated Ca²⁺ channels open and Ca²⁺ diffuse in","Vesicles release insulin by exocytosis"],""],
+["H5","Germination of a seed",["The seed absorbs water","The embryo produces gibberellin","Gibberellin diffuses to the aleurone layer","The aleurone layer produces amylase","Amylase hydrolyses starch in the endosperm into maltose and glucose","Glucose is used for respiration and growth of the embryo"],""],
+["H5","Stomatal closure by ABA",["ABA binds to receptors on guard cell membranes","Proton pumps are inhibited","Ca²⁺ enter the guard cells","K⁺ ions leave the guard cells","Water potential of the guard cells rises, so water leaves by osmosis","Guard cells become flaccid and the stoma closes"],""],
+["H6","Muscle contraction (sliding filament)",["An action potential spreads along the sarcolemma and down the T-tubules","The sarcoplasmic reticulum releases Ca²⁺","Ca²⁺ binds to troponin, which moves tropomyosin off the binding sites on actin","Myosin heads bind to actin, forming actin–myosin cross-bridges","The myosin head pivots (power stroke), pulling actin, and ADP is released","ATP binds, the head detaches, and ATP hydrolysis re-cocks the head"],"Myosin heads bind to binding sites on actin."],
+["H6","Increasing heart rate during exercise",["CO₂ concentration rises and blood pH falls","Chemoreceptors in the carotid arteries and aorta detect the change","Impulses go to the cardiovascular centre in the medulla oblongata","More impulses travel along the sympathetic (accelerator) nerve","Noradrenaline is released at the SAN","The SAN fires more frequently and heart rate increases"],""],
+["H7","Light-dependent stage",["Light excites electrons in chlorophyll in photosystem II (photoionisation)","Photolysis of water replaces the lost electrons, releasing H⁺ and O₂","Electrons pass along the electron transport chain","Energy released pumps H⁺ into the thylakoid space","H⁺ diffuse back through ATP synthase, making ATP (chemiosmosis)","Electrons from photosystem I reduce NADP"],""],
+["H7","Calvin cycle (light-independent stage)",["CO₂ combines with RuBP (5C), catalysed by RuBisCO","An unstable 6C compound splits into two GP (3C)","GP is reduced to triose phosphate using ATP and reduced NADP","One in six TP molecules is used to make glucose and other molecules","The other TP molecules regenerate RuBP","Regenerating RuBP uses ATP"],""],
+["H8","Glycolysis",["Glucose is phosphorylated using 2 ATP","Hexose bisphosphate forms","It splits into two triose phosphates","Triose phosphate is oxidised (dehydrogenated), reducing NAD","4 ATP are made by substrate-level phosphorylation","Two pyruvate molecules form (net gain 2 ATP)"],""],
+["H8","Link reaction and Krebs cycle",["Pyruvate is actively transported into the mitochondrial matrix","Pyruvate is decarboxylated and dehydrogenated, forming acetate, CO₂ and reduced NAD","Acetate combines with coenzyme A to form acetyl CoA","Acetyl CoA (2C) combines with oxaloacetate (4C) to form citrate (6C)","Citrate is decarboxylated and dehydrogenated, producing CO₂, reduced NAD, reduced FAD and ATP","Oxaloacetate is regenerated"],""],
+["H8","Oxidative phosphorylation",["Reduced NAD and FAD release H atoms, which split into H⁺ and electrons","Electrons pass along the electron transport chain on the inner membrane","Energy released pumps H⁺ into the intermembrane space","H⁺ diffuse back through ATP synthase into the matrix","ATP is made from ADP and Pi (chemiosmosis)","Oxygen accepts electrons and H⁺, forming water"],""],
+["G1","lac operon when lactose is present",["Lactose enters the bacterium","Lactose binds to the repressor protein","The repressor changes shape and cannot bind to the operator","RNA polymerase binds to the promoter","lacZ and lacY are transcribed","β-galactosidase and lactose permease are made"],""],
+["G1","Apoptosis",["Enzymes break down the cytoskeleton","The cytoplasm becomes dense and the cell shrinks","The cell surface membrane forms blebs","Chromatin condenses and DNA breaks into fragments","The cell breaks into vesicles","Vesicles are engulfed by phagocytes, so there is no inflammation"],""],
+["G4","Polymerase chain reaction (PCR)",["DNA, primers, free nucleotides and Taq polymerase are mixed in a buffer","Heat to 95 °C to break hydrogen bonds and separate the strands","Cool to about 55 °C so primers anneal to complementary bases","Heat to 72 °C: Taq polymerase adds nucleotides to the primers","Two DNA molecules are made from each one","The cycle repeats, doubling the DNA each time"],""],
+["G4","Making genetically modified bacteria",["The desired gene is isolated (restriction enzymes, or reverse transcriptase from mRNA)","The plasmid is cut with the same restriction enzyme, giving complementary sticky ends","The gene and plasmid are joined by DNA ligase (recombinant DNA)","Bacteria take up the plasmid (CaCl₂ and heat shock, or electroporation)","Transformed bacteria are identified using marker genes","Transformed bacteria are cultured to make the product"],""],
+["G4","DNA profiling",["DNA is extracted from a sample","DNA is amplified by PCR if the sample is small","Restriction enzymes cut DNA into fragments around STRs","Fragments are separated by gel electrophoresis","Fragments are transferred to a membrane and labelled with probes","The pattern of bands is compared between samples"],""]
+];
+
+/* ---------- Build the question bank ---------- */
+PROCS.forEach(([sub, name, steps, tip]) => {
+  const seq = steps.map((s, i) => `${i + 1}. ${s}`).join("  ");
+  const others = excl => shuffle(steps.filter(s => !excl.includes(s))).slice(0, 3);
+  MCQ.push([sub, `${name}: what is the first step?`, [steps[0], ...others([steps[0]])], `Full sequence: ${seq}`, tip]);
+  for (let i = 0; i + 1 < steps.length; i += 2) {
+    MCQ.push([sub, `${name}: what happens straight after "${steps[i]}"?`, [steps[i + 1], ...others([steps[i], steps[i + 1]])], `Full sequence: ${seq}`, tip]);
+  }
+});
+
+const MOD_KEYS = Object.keys(MODULES);
+const SUB_KEYS = Object.keys(SUBS);
+const subsOf = m => SUB_KEYS.filter(s => s[0] === m);
+const QUESTIONS = MCQ.map(([sub, q, opts, ex, ms], id) => ({ id, sub, mod: sub[0], text: q, options: opts, answer: opts[0], explain: ex, ms }));
+const DEFINITIONS = DEFS.map(([sub, term, d, checks], id) => ({ id, sub, mod: sub[0], term, def: d, checks }));
+const LENGTHS = [10, 20, 40, "All"];
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -312,64 +898,232 @@ const store = {
 };
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function defHTML(d) { return esc(d).replace(/\{\{(.+?)\}\}/g, "<mark>$1</mark>"); }
+function defPlain(d) { return d.replace(/\{\{|\}\}/g, ""); }
+const CH = { "₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","⁺":"+","⁻":"-","−":"-","–":"-","—":"-","‐":"-" };
+function norm(s) { return String(s).toLowerCase().replace(/[₀-₉⁺⁻−–—‐]/g, c => CH[c]).replace(/-/g, " ").replace(/\s+/g, " ").trim(); }
 
-let selectedTopics = new Set(store.get("bioq-topics", TOPICS).filter(t => TOPICS.includes(t)));
-if (!selectedTopics.size) selectedTopics = new Set(TOPICS);
-let length = store.get("bioq-length", 10);
+/* ---------- Saved state (this device only) ---------- */
+let mode = store.get("bioa-mode", "quiz");
+if (!["quiz", "defs", "gloss", "proc"].includes(mode)) mode = "quiz";
+let mods = new Set(store.get("bioa-mods", MOD_KEYS).filter(m => MOD_KEYS.includes(m)));
+if (!mods.size) mods = new Set(MOD_KEYS);
+let off = new Set(store.get("bioa-off", []).filter(s => SUB_KEYS.includes(s)));
+let length = store.get("bioa-length", 20);
+if (!LENGTHS.includes(length)) length = 20;
+let stats = store.get("bioa-stats", {});
+if (!stats || typeof stats !== "object") stats = {};
 let state = null;
+const saveSel = () => { store.set("bioa-mods", [...mods]); store.set("bioa-off", [...off]); };
 
-function renderSetup() {
-  $("topicChips").innerHTML = TOPICS.map(t => {
-    const n = QUESTIONS.filter(q => q.topic === t).length;
-    return `<button type="button" class="chip" data-topic="${esc(t)}" aria-pressed="${selectedTopics.has(t)}">${esc(t)} <span class="n">${n}</span></button>`;
-  }).join("");
-  $("lengthChips").innerHTML = LENGTHS.map(l =>
-    `<button type="button" class="chip" data-len="${l}" aria-pressed="${l === length}">${l === "All" ? "All available" : l + " questions"}</button>`).join("");
-  $("toggleAll").textContent = selectedTopics.size === TOPICS.length ? "Clear all" : "Select all";
-  const pool = QUESTIONS.filter(q => selectedTopics.has(q.topic)).length;
-  const count = length === "All" ? pool : Math.min(length, pool);
-  $("poolInfo").textContent = pool ? `${count} question${count === 1 ? "" : "s"} from ${pool} in the bank` : "Choose at least one topic";
-  $("startBtn").disabled = !pool;
-  const best = store.get("bioq-best", null);
-  $("bestInfo").textContent = best ? `Best score so far: ${best.pct}% (${best.correct}/${best.total})` : "";
+const keyOf = q => (q.term ? "d:" + q.term : "q:" + q.text);
+const statOf = q => stats[keyOf(q)];
+const isWeak = q => { const s = statOf(q); return !!s && s.miss > 0 && s.streak < 2; };
+function record(q, right) {
+  const k = keyOf(q);
+  const st = stats[k] || (stats[k] = { a: 0, c: 0, miss: 0, streak: 0 });
+  st.a++;
+  if (right) { st.c++; st.streak++; } else { st.miss++; st.streak = 0; }
+  store.set("bioa-stats", stats);
+  return st;
+}
+const source = () => (mode === "defs" || mode === "gloss" ? DEFINITIONS : QUESTIONS);
+const inSel = x => mods.has(x.mod) && !off.has(x.sub);
+const pool = () => source().filter(inSel);
+function subAcc(sub, src) {
+  let a = 0, c = 0, tried = 0;
+  src.forEach(q => { if (q.sub !== sub) return; const st = statOf(q); if (st) { tried++; a += st.a; c += st.c; } });
+  return { a, c, tried, pct: a ? Math.round((c / a) * 100) : null };
 }
 
-$("topicChips").addEventListener("click", e => {
-  const b = e.target.closest("[data-topic]"); if (!b) return;
-  const t = b.dataset.topic;
-  selectedTopics.has(t) ? selectedTopics.delete(t) : selectedTopics.add(t);
-  store.set("bioq-topics", [...selectedTopics]); renderSetup();
+/* ---------- Setup screen ---------- */
+function renderSetup() {
+  [...$("modeTabs").children].forEach(b => b.setAttribute("aria-selected", b.dataset.mode === mode));
+  $("modeInfo").textContent = {
+    quiz: "Pick the right answer from four options. After each one you see the explanation and the mark-scheme wording.",
+    defs: "You get a term. Write the definition, then check it against the marking points examiners look for.",
+    gloss: "Every definition, with the marking points highlighted. Filtered by the modules and subtopics you select.",
+    proc: "Step-by-step sequences examiners ask about. The Multiple choice quiz tests the order of these steps too."
+  }[mode];
+  const isQuizLike = mode === "quiz" || mode === "defs";
+  $("modPanel").hidden = mode === "proc";
+  $("subPanel").hidden = mode === "proc";
+  $("lengthPanel").hidden = !isQuizLike;
+  $("startRow").hidden = !isQuizLike;
+  $("bestInfo").hidden = !isQuizLike;
+  $("progressPanel").hidden = !isQuizLike;
+  $("glossary").hidden = mode !== "gloss";
+  $("processes").hidden = mode !== "proc";
+
+  const src = source();
+  $("modChips").innerHTML = MOD_KEYS.map(m => {
+    const n = src.filter(q => q.mod === m).length;
+    return `<button type="button" class="chip" data-mod="${m}" aria-pressed="${mods.has(m)}">${esc(MODULES[m])} <span class="n">${n}</span></button>`;
+  }).join("");
+  $("toggleMods").textContent = mods.size === MOD_KEYS.length ? "Clear all" : "Select all";
+  renderSubs();
+
+  if (mode === "gloss") { renderGlossary(); return; }
+  if (mode === "proc") { renderProcesses(); return; }
+  $("lengthChips").innerHTML = LENGTHS.map(l =>
+    `<button type="button" class="chip" data-len="${l}" aria-pressed="${l === length}">${l === "All" ? "All available" : l}</button>`).join("");
+  const p = pool().length;
+  const count = length === "All" ? p : Math.min(length, p);
+  const noun = mode === "quiz" ? "question" : "definition";
+  $("poolInfo").textContent = p ? `${count} ${noun}${count === 1 ? "" : "s"} from ${p} available` : "Choose at least one subtopic";
+  $("startBtn").disabled = !p;
+  $("startBtn").textContent = mode === "quiz" ? "Start quiz" : "Start definitions test";
+  const best = store.get("bioa-best-" + mode, null);
+  $("bestInfo").textContent = best ? `Best score so far: ${best.pct}% (${best.correct}/${best.total})` : "";
+  renderProgress();
+}
+
+function renderSubs() {
+  const src = source();
+  const active = MOD_KEYS.filter(m => mods.has(m));
+  if (!active.length) { $("subList").innerHTML = `<p class="muted">Select a module to see its subtopics.</p>`; return; }
+  $("subList").innerHTML = active.map(m => `
+    <div class="subgroup">
+      <div class="topbar"><span class="label">${esc(MODULES[m])}</span>
+        <button class="linkbtn" type="button" data-only="${m}">${subsOf(m).every(s => !off.has(s)) ? "Clear" : "All"}</button></div>
+      <div class="chips">${subsOf(m).map(s => {
+        const n = src.filter(q => q.sub === s).length;
+        if (!n) return "";
+        const acc = subAcc(s, src);
+        const badge = acc.pct === null ? "" : `<span class="acc ${acc.pct < 60 ? "lo" : acc.pct < 80 ? "mid" : "hi"}">${acc.pct}%</span>`;
+        return `<button type="button" class="chip sub" data-sub="${s}" aria-pressed="${!off.has(s)}">${esc(SUBS[s])} <span class="n">${n}</span>${badge}</button>`;
+      }).join("")}</div>
+    </div>`).join("");
+}
+
+function weakestSubs() {
+  const src = source();
+  return SUB_KEYS.map(s => ({ s, ...subAcc(s, src) }))
+    .filter(x => x.a >= 3 && x.pct < 100)
+    .sort((x, y) => x.pct - y.pct || y.a - x.a)
+    .slice(0, 3);
+}
+
+function renderProgress() {
+  const weak = pool().filter(isWeak).length;
+  $("weakCount").textContent = weak;
+  $("weakNote").textContent = weak
+    ? `weak spot${weak === 1 ? "" : "s"} in your selection. Get each one right twice in a row to clear it.`
+    : (Object.keys(stats).length ? "No weak spots in your selection. Anything you get wrong will appear here." : "Anything you get wrong will be saved here so you can practise it.");
+  $("weakBtn").disabled = !weak;
+  $("weakBtn").textContent = weak ? `Practise my weak spots (${length === "All" ? weak : Math.min(weak, length)})` : "Practise my weak spots";
+  const ws = weakestSubs();
+  $("weakSubs").hidden = !ws.length;
+  $("weakSubList").innerHTML = ws.map(x => `
+    <div class="ws-row">
+      <div><div>${esc(SUBS[x.s])}</div><div class="streak">${esc(MODULES[x.s[0]])} · ${x.c}/${x.a} correct</div></div>
+      <span class="acc ${x.pct < 60 ? "lo" : x.pct < 80 ? "mid" : "hi"}">${x.pct}%</span>
+      <button class="btn secondary small" type="button" data-practise="${x.s}">Practise</button>
+    </div>`).join("");
+  $("resetBtn").hidden = !Object.keys(stats).length;
+}
+
+function renderGlossary() {
+  const q = norm($("glossSearch").value || "");
+  const items = DEFINITIONS.filter(d => inSel(d) && (!q || norm(d.term + " " + defPlain(d.def)).includes(q)));
+  $("glossList").innerHTML = items.length ? items.map(d => `
+    <div class="item">
+      <span class="label">${esc(SUBS[d.sub])}</span>
+      <span class="gloss-term">${esc(d.term)}</span>
+      <span>${defHTML(d.def)}</span>
+    </div>`).join("") : `<p class="muted">No definitions match. Try another word or select more subtopics.</p>`;
+}
+
+let procMod = "All";
+function renderProcesses() {
+  $("procMods").innerHTML = ["All", ...MOD_KEYS.filter(m => PROCS.some(p => p[0][0] === m))].map(m =>
+    `<button type="button" class="chip" data-pm="${m}" aria-pressed="${m === procMod}">${m === "All" ? "All" : esc(MODULES[m])}</button>`).join("");
+  const q = norm($("procSearch").value || "");
+  const items = PROCS.filter(p => (procMod === "All" || p[0][0] === procMod) && (!q || norm(p[1] + " " + p[2].join(" ")).includes(q)));
+  $("procList").innerHTML = items.length ? items.map(([sub, name, steps, tip]) => `
+    <div class="item">
+      <span class="label">${esc(SUBS[sub])}</span>
+      <span class="gloss-term">${esc(name)}</span>
+      <ol class="steps">${steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>
+      ${tip ? `<span class="muted">${esc(tip)}</span>` : ""}
+    </div>`).join("") : `<p class="muted">No processes match.</p>`;
+}
+
+$("modeTabs").addEventListener("click", e => {
+  const b = e.target.closest("[data-mode]"); if (!b) return;
+  mode = b.dataset.mode; store.set("bioa-mode", mode); renderSetup();
+});
+$("modChips").addEventListener("click", e => {
+  const b = e.target.closest("[data-mod]"); if (!b) return;
+  const m = b.dataset.mod;
+  if (mods.has(m)) mods.delete(m); else { mods.add(m); subsOf(m).forEach(s => off.delete(s)); }
+  saveSel(); renderSetup();
+});
+$("toggleMods").addEventListener("click", () => {
+  if (mods.size === MOD_KEYS.length) mods = new Set(); else { mods = new Set(MOD_KEYS); off = new Set(); }
+  saveSel(); renderSetup();
+});
+$("subList").addEventListener("click", e => {
+  const s = e.target.closest("[data-sub]");
+  if (s) { const k = s.dataset.sub; off.has(k) ? off.delete(k) : off.add(k); saveSel(); renderSetup(); return; }
+  const o = e.target.closest("[data-only]");
+  if (o) {
+    const m = o.dataset.only, subs = subsOf(m);
+    if (subs.every(x => !off.has(x))) subs.forEach(x => off.add(x)); else subs.forEach(x => off.delete(x));
+    saveSel(); renderSetup();
+  }
+});
+$("weakestBtn").addEventListener("click", () => {
+  const ws = weakestSubs().map(x => x.s);
+  if (!ws.length) { $("subHint").textContent = "Answer a few questions first, then this picks the subtopics you score lowest on."; return; }
+  mods = new Set(ws.map(s => s[0]));
+  off = new Set(SUB_KEYS.filter(s => !ws.includes(s)));
+  $("subHint").textContent = "Selected your weakest subtopics: " + ws.map(s => SUBS[s]).join(", ") + ".";
+  saveSel(); renderSetup();
 });
 $("lengthChips").addEventListener("click", e => {
   const b = e.target.closest("[data-len]"); if (!b) return;
   length = b.dataset.len === "All" ? "All" : Number(b.dataset.len);
-  store.set("bioq-length", length); renderSetup();
+  store.set("bioa-length", length); renderSetup();
 });
-$("toggleAll").addEventListener("click", () => {
-  selectedTopics = selectedTopics.size === TOPICS.length ? new Set() : new Set(TOPICS);
-  store.set("bioq-topics", [...selectedTopics]); renderSetup();
+$("glossSearch").addEventListener("input", renderGlossary);
+$("procSearch").addEventListener("input", renderProcesses);
+$("procMods").addEventListener("click", e => { const b = e.target.closest("[data-pm]"); if (b) { procMod = b.dataset.pm; renderProcesses(); } });
+
+function show(view) { ["setup", "quiz", "defs", "results"].forEach(v => $(v).hidden = v !== view); window.scrollTo(0, 0); }
+const cap = list => (length === "All" ? list : list.slice(0, length));
+function begin(list, weak) {
+  if (!list.length) return;
+  mode === "defs" ? startDefs(list) : startQuiz(list);
+  state.weak = !!weak;
+}
+$("startBtn").addEventListener("click", () => begin(cap(shuffle(pool()))));
+$("weakBtn").addEventListener("click", () => {
+  const w = shuffle(pool().filter(isWeak)).sort((x, y) => statOf(x).streak - statOf(y).streak);
+  begin(cap(w), true);
+});
+$("weakSubList").addEventListener("click", e => {
+  const b = e.target.closest("[data-practise]"); if (!b) return;
+  begin(cap(shuffle(source().filter(q => q.sub === b.dataset.practise))));
+});
+$("resetBtn").addEventListener("click", () => {
+  if (!confirm("Clear all your saved progress and weak spots on this device?")) return;
+  stats = {}; store.set("bioa-stats", stats);
+  ["quiz", "defs"].forEach(m => { try { localStorage.removeItem("bioa-best-" + m); } catch {} });
+  renderSetup();
 });
 
-function show(view) { ["setup", "quiz", "results"].forEach(v => $(v).hidden = v !== view); window.scrollTo(0, 0); }
-
+/* ---------- Multiple choice ---------- */
 function startQuiz(questions) {
-  state = {
-    list: questions.map(q => ({ ...q, shuffled: shuffle(q.options) })),
-    i: 0, correct: 0, answers: []
-  };
+  state = { kind: "quiz", list: questions.map(q => ({ ...q, shuffled: shuffle(q.options) })), i: 0, correct: 0, answers: [] };
   show("quiz"); renderQuestion();
 }
-$("startBtn").addEventListener("click", () => {
-  const pool = shuffle(QUESTIONS.filter(q => selectedTopics.has(q.topic)));
-  startQuiz(length === "All" ? pool : pool.slice(0, length));
-});
-
 function renderQuestion() {
   const q = state.list[state.i], total = state.list.length;
   $("qCounter").textContent = `Question ${state.i + 1} of ${total}`;
   $("liveScore").textContent = `${state.correct} correct`;
   $("progressFill").style.width = `${(state.i / total) * 100}%`;
-  $("qTopic").textContent = q.topic;
+  $("qTopic").textContent = `${MODULES[q.mod]} · ${SUBS[q.sub]}`;
   $("qText").textContent = q.text;
   $("options").innerHTML = q.shuffled.map((o, k) =>
     `<button type="button" class="opt" data-k="${k}"><span class="key">${"ABCD"[k]}</span><span>${esc(o)}</span></button>`).join("");
@@ -377,7 +1131,6 @@ function renderQuestion() {
   $("nextBtn").hidden = true;
   state.locked = false;
 }
-
 function choose(k) {
   if (state.locked) return;
   const q = state.list[state.i];
@@ -385,7 +1138,12 @@ function choose(k) {
   const right = picked === q.answer;
   state.locked = true;
   if (right) state.correct++;
+  const wasWeak = isWeak(q);
+  const st = record(q, right);
   state.answers.push({ q, picked, right });
+  const weakMsg = !right ? "Saved to your weak spots." :
+    (wasWeak && st.streak < 2) ? "Weak spot: get it right once more to clear it." :
+    (wasWeak && st.streak >= 2) ? "Weak spot cleared." : "";
   [...$("options").children].forEach((b, idx) => {
     b.disabled = true;
     const val = q.shuffled[idx];
@@ -394,10 +1152,12 @@ function choose(k) {
     else b.classList.add("faded");
   });
   const fb = $("feedback");
-  fb.className = "feedback " + (right ? "good" : "bad");
-  fb.innerHTML = `<strong>${right ? "Correct" : "Not quite"}</strong>` +
+  fb.innerHTML =
+    `<div class="feedback ${right ? "good" : "bad"}"><strong>${right ? "Correct" : "Not quite"}</strong>` +
     (right ? "" : `<span>The answer is: <b>${esc(q.answer)}</b></span>`) +
-    `<span>${esc(q.explain)}</span>`;
+    (q.explain ? `<span>${esc(q.explain)}</span>` : "") +
+    (weakMsg ? `<span class="streak">${weakMsg}</span>` : "") + `</div>` +
+    (q.ms ? `<div class="ms"><span class="label">Mark scheme wording</span><span>${esc(q.ms)}</span></div>` : "");
   fb.hidden = false;
   $("liveScore").textContent = `${state.correct} correct`;
   $("progressFill").style.width = `${((state.i + 1) / state.list.length) * 100}%`;
@@ -406,54 +1166,119 @@ function choose(k) {
   next.hidden = false; next.focus();
 }
 $("options").addEventListener("click", e => { const b = e.target.closest(".opt"); if (b) choose(Number(b.dataset.k)); });
-$("nextBtn").addEventListener("click", () => {
-  if (state.i + 1 < state.list.length) { state.i++; renderQuestion(); } else finish();
-});
+$("nextBtn").addEventListener("click", () => { if (state.i + 1 < state.list.length) { state.i++; renderQuestion(); } else finish(); });
 $("quitBtn").addEventListener("click", () => { if (state.answers.length) finish(); else { show("setup"); renderSetup(); } });
-
 document.addEventListener("keydown", e => {
   if ($("quiz").hidden || e.ctrlKey || e.metaKey || e.altKey) return;
   const key = e.key.toUpperCase();
-  const idx = "ABCD".indexOf(key) >= 0 ? "ABCD".indexOf(key) : "1234".indexOf(key);
+  let idx = "ABCD".indexOf(key); if (idx < 0) idx = "1234".indexOf(key);
   if (idx >= 0 && key.length === 1 && !state.locked) { choose(idx); e.preventDefault(); }
   else if (e.key === "Enter" && state.locked && document.activeElement !== $("nextBtn")) { $("nextBtn").click(); e.preventDefault(); }
 });
 
+/* ---------- Definitions test ---------- */
+function startDefs(list) {
+  state = { kind: "defs", list, i: 0, correct: 0, answers: [] };
+  show("defs"); renderDef();
+}
+function renderDef() {
+  const d = state.list[state.i], total = state.list.length;
+  $("dCounter").textContent = `Definition ${state.i + 1} of ${total}`;
+  $("dScore").textContent = `${state.correct} secure`;
+  $("dProgress").style.width = `${(state.i / total) * 100}%`;
+  $("dTopic").textContent = `${MODULES[d.mod]} · ${SUBS[d.sub]}`;
+  $("dTerm").textContent = d.term;
+  $("dInput").value = "";
+  $("dInput").disabled = false;
+  $("dAnswer").hidden = true;
+  $("dRevealRow").hidden = false;
+  $("dInput").focus({ preventScroll: true });
+}
+$("dReveal").addEventListener("click", () => {
+  const d = state.list[state.i];
+  const typed = norm($("dInput").value);
+  $("dModel").innerHTML = defHTML(d.def);
+  const points = [...d.def.matchAll(/\{\{(.+?)\}\}/g)].map(m => m[1]);
+  if (typed) {
+    const results = d.checks.map((c, i) => {
+      const alts = c.split("|").map(norm);
+      return { label: points.length === d.checks.length ? points[i] : c.split("|")[0], hit: alts.some(a => typed.includes(a)) };
+    });
+    $("dChecklist").innerHTML = results.map(r =>
+      `<li class="${r.hit ? "hit" : "miss"}"><span class="tick">${r.hit ? "✓" : "✗"}</span><span>${esc(r.label)}</span></li>`).join("");
+    const hits = results.filter(r => r.hit).length;
+    $("dCheckNote").textContent = `Found ${hits} of ${results.length} key phrases in your answer. The checker looks for key words, so read the model answer and mark yourself honestly.`;
+    $("dCheckPanel").hidden = false;
+  } else {
+    $("dCheckPanel").hidden = true;
+  }
+  $("dInput").disabled = true;
+  $("dRevealRow").hidden = true;
+  $("dAnswer").hidden = false;
+  $("dGot").focus({ preventScroll: true });
+});
+function markDef(right) {
+  const d = state.list[state.i];
+  if (right) state.correct++;
+  record(d, right);
+  state.answers.push({ q: d, right });
+  if (state.i + 1 < state.list.length) { state.i++; renderDef(); } else finish();
+}
+$("dGot").addEventListener("click", () => markDef(true));
+$("dMissed").addEventListener("click", () => markDef(false));
+$("dQuit").addEventListener("click", () => { if (state.answers.length) finish(); else { show("setup"); renderSetup(); } });
+
+/* ---------- Results ---------- */
 function finish() {
   const total = state.answers.length;
   const pct = total ? Math.round((state.correct / total) * 100) : 0;
+  const isQuiz = state.kind === "quiz";
+  $("resLabel").textContent = isQuiz ? "Multiple choice result" : "Definitions result";
   $("bigScore").textContent = pct + "%";
-  const msg = pct >= 80 ? "Excellent work. You know this material well." :
-              pct >= 60 ? "Good effort. Go over the explanations below to tighten things up." :
-              pct >= 40 ? "Getting there. Review the questions below, then retry them." :
-                          "Keep going. Read through each explanation, then retry the missed ones.";
-  $("scoreLine").textContent = `${state.correct} out of ${total} correct. ${msg}`;
-  const best = store.get("bioq-best", null);
-  if (total >= 5 && (!best || pct > best.pct)) store.set("bioq-best", { pct, correct: state.correct, total });
+  const msg = pct >= 80 ? "Excellent. You know this well." :
+              pct >= 60 ? "Good. Tighten up the ones below." :
+              pct >= 40 ? "Getting there. Review the list below, then retry." :
+                          "Keep going. Learn the wording below, then retry the missed ones.";
+  const weakLeft = (isQuiz ? QUESTIONS : DEFINITIONS).filter(isWeak).length;
+  $("scoreLine").textContent = `${state.correct} out of ${total} ${isQuiz ? "correct" : "secure"}. ${msg} You have ${weakLeft} weak spot${weakLeft === 1 ? "" : "s"} saved.`;
+  const key = "bioa-best-" + state.kind;
+  const best = store.get(key, null);
+  if (!state.weak && total >= 5 && (!best || pct > best.pct)) store.set(key, { pct, correct: state.correct, total });
 
-  const byTopic = {};
-  state.answers.forEach(a => { const t = byTopic[a.q.topic] ||= { c: 0, n: 0 }; t.n++; if (a.right) t.c++; });
-  $("breakdown").innerHTML = Object.entries(byTopic).map(([t, v]) => {
-    const p = Math.round((v.c / v.n) * 100);
-    return `<div class="bar-row"><span>${esc(t)}</span><div class="track"><div class="fill" style="width:${p}%"></div></div><span class="pct">${v.c}/${v.n}</span></div>`;
+  const bySub = {};
+  state.answers.forEach(a => { const t = bySub[a.q.sub] || (bySub[a.q.sub] = { c: 0, n: 0 }); t.n++; if (a.right) t.c++; });
+  $("breakdown").innerHTML = SUB_KEYS.filter(s => bySub[s]).map(s => {
+    const v = bySub[s], p = Math.round((v.c / v.n) * 100);
+    return `<div class="bar-row"><span>${esc(SUBS[s])}</span><div class="track"><div class="fill" style="width:${p}%"></div></div><span class="pct">${v.c}/${v.n}</span></div>`;
   }).join("");
 
   const missed = state.answers.filter(a => !a.right);
   $("missedPanel").hidden = !missed.length;
   $("retryBtn").hidden = !missed.length;
-  $("missedList").innerHTML = missed.map(a => `
-    <div class="missed-item">
-      <span class="label">${esc(a.q.topic)}</span>
+  $("missedLabel").textContent = isQuiz ? "Questions to revise" : "Definitions to learn";
+  $("missedList").innerHTML = missed.map(a => isQuiz ? `
+    <div class="item">
+      <span class="label">${esc(SUBS[a.q.sub])}</span>
       <strong>${esc(a.q.text)}</strong>
       <span class="yours">Your answer: ${esc(a.picked)}</span>
       <span class="right">Correct: ${esc(a.q.answer)}</span>
-      <span class="muted">${esc(a.q.explain)}</span>
+      ${a.q.explain ? `<span class="muted">${esc(a.q.explain)}</span>` : ""}
+      ${a.q.ms ? `<span style="color:var(--ms)">Mark scheme: ${esc(a.q.ms)}</span>` : ""}
+    </div>` : `
+    <div class="item">
+      <span class="label">${esc(SUBS[a.q.sub])}</span>
+      <span class="gloss-term">${esc(a.q.term)}</span>
+      <span>${defHTML(a.q.def)}</span>
     </div>`).join("");
-  state.missed = missed.map(a => QUESTIONS[a.q.id]);
+  state.missed = missed.map(a => a.q);
   show("results");
 }
-$("retryBtn").addEventListener("click", () => startQuiz(shuffle(state.missed)));
-$("newBtn").addEventListener("click", () => { show("setup"); renderSetup(); });
+$("retryBtn").addEventListener("click", () => {
+  const list = shuffle(state.missed);
+  state.kind === "quiz" ? startQuiz(list.map(q => QUESTIONS[q.id])) : startDefs(list);
+});
+$("newBtn").addEventListener("click", () => { mode = state.kind; show("setup"); renderSetup(); });
 
 renderSetup();
+
 </script>
