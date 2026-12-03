@@ -310,6 +310,62 @@ a.spec-link { font-size: inherit; font-weight: inherit; }
 .fontbtn[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .sync-bar { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 60; display: flex; gap: 12px; align-items: center; background: var(--ink); color: var(--bg); padding: 10px 14px; border-radius: 14px; box-shadow: 0 12px 30px -10px rgba(0,0,0,.5); width: max-content; max-width: calc(100% - 32px); }
+.tool-grid { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+@media (min-width: 640px) { .tool-grid { grid-template-columns: 1fr 1fr 1fr; } }
+.tool-card { display: grid; gap: 4px; text-align: left; padding: 16px; border-radius: 20px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; box-shadow: 0 10px 24px -18px rgba(25,35,90,.4); }
+.tool-card:hover { border-color: var(--accent); }
+.tool-ic { font-size: 1.6rem; }
+.tool-h { font-family: var(--font-display); margin: 0; }
+.calc-q { font-size: 1.08rem; margin: 6px 0; white-space: pre-line; }
+.calc-sol { font-size: .92rem; }
+.look-row input[type=text]#cIn, #chCode { flex: 1 1 140px; }
+.sel { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; }
+.bar { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; flex: 1; }
+.bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--g1), var(--g2)); border-radius: 99px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; flex: 0 0 auto; display: inline-block; background: var(--line); }
+.dot.red { background: var(--bad); } .dot.amber { background: #e8a33d; } .dot.green { background: var(--good); }
+.spec-mod { gap: 8px; }
+.spec-row { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+.spec-name { flex: 1; font-size: .94rem; }
+.spec-btns { display: flex; gap: 4px; }
+.rag { width: 30px; height: 30px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 700; cursor: pointer; }
+.rag.red[aria-pressed="true"] { background: var(--bad); color: #fff; border-color: var(--bad); }
+.rag.amber[aria-pressed="true"] { background: #e8a33d; color: #fff; border-color: #e8a33d; }
+.rag.green[aria-pressed="true"] { background: var(--good); color: #fff; border-color: var(--good); }
+.checklist { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.checklist li { display: flex; gap: 8px; }
+.checklist li.miss .tick { color: var(--bad); } .checklist li.hit .tick { color: var(--good); }
+.ai-out { white-space: pre-wrap; margin-top: 8px; font-size: .95rem; }
+.match { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; }
+.mcol { display: grid; gap: 8px; align-content: start; }
+.mcard { padding: 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); text-align: left; font: inherit; font-size: .86rem; cursor: pointer; transition: opacity .3s, transform .2s; }
+.mcard.term { font-weight: 600; }
+.mcard.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.mcard.bad { border-color: var(--bad); background: var(--bad-soft); transform: translateX(3px); }
+.mcard.gone { opacity: .15; pointer-events: none; }
+.fring { --p: 0; width: 220px; height: 220px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--g1) calc(var(--p) * 360deg), var(--line) 0); margin: 10px auto; }
+.fring > div { width: 184px; height: 184px; border-radius: 50%; background: var(--surface); display: grid; place-content: center; text-align: center; }
+.fclock { font-family: var(--font-display); font-size: 2.6rem; font-weight: 700; }
+.focus-chip { position: fixed; left: 12px; bottom: 84px; z-index: 55; border: 0; border-radius: 99px; padding: 8px 12px; background: var(--ink); color: var(--bg); font: 600 .9rem var(--font-body); cursor: pointer; box-shadow: 0 8px 20px -8px rgba(0,0,0,.5); }
+.plan { display: grid; gap: 8px; }
+.plan-day { display: grid; grid-template-columns: 92px 1fr 20px; gap: 10px; align-items: center; text-align: left; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.plan-day.today { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.plan-day.done { opacity: .55; }
+.plan-date { font-size: .82rem; font-weight: 600; color: var(--muted); }
+.plan-items { display: flex; flex-wrap: wrap; gap: 6px; font-size: .88rem; }
+.pchip { display: inline-flex; gap: 6px; align-items: center; padding: 3px 8px; border-radius: 99px; background: var(--bg); }
+.plan-tick { color: var(--good); font-weight: 700; }
+.stat-tiles { display: grid; gap: 10px; grid-template-columns: repeat(3, 1fr); }
+.heat { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 1fr); gap: 3px; overflow-x: auto; }
+.heat i { width: 12px; height: 12px; border-radius: 3px; background: var(--line); }
+.heat i.hm1 { background: color-mix(in srgb, var(--good) 35%, var(--surface)); } .heat i.hm2 { background: color-mix(in srgb, var(--good) 60%, var(--surface)); }
+.heat i.hm3 { background: color-mix(in srgb, var(--good) 80%, var(--surface)); } .heat i.hm4 { background: var(--good); }
+.acc-row { display: grid; grid-template-columns: minmax(0, 1.4fr) 1fr 44px; gap: 10px; align-items: center; font-size: .9rem; }
+.mock-bars { display: flex; gap: 6px; align-items: flex-end; height: 90px; }
+.mock-bars i { flex: 1; background: linear-gradient(180deg, var(--g2), var(--g1)); border-radius: 6px 6px 2px 2px; }
+.lb { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.lb li { display: grid; grid-template-columns: 28px 1fr auto; gap: 8px; padding: 8px 10px; border-radius: 12px; background: var(--bg); }
+.lb li.me { box-shadow: 0 0 0 2px var(--accent); }
 </style>
 
 <div class="timer" id="timer" hidden>
@@ -372,6 +428,7 @@ a.spec-link { font-size: inherit; font-weight: inherit; }
       <button class="tab" role="tab" data-mode="pp" type="button">Past papers</button>
       <button class="tab" role="tab" data-mode="proc" type="button">Processes</button>
       <button class="tab" role="tab" data-mode="mine" type="button">Add your own</button>
+      <button class="tab" role="tab" data-mode="tools" type="button">Tools</button>
     </div>
     <p class="muted" id="modeInfo"></p>
     <div class="panel" id="dailyPanel">
@@ -456,6 +513,7 @@ a.spec-link { font-size: inherit; font-weight: inherit; }
       </div>
       <div class="panel"><span class="label">Your items</span><div class="list" id="mineList"></div></div>
     </div>
+    <div id="tools" hidden style="display:grid;gap:14px"><div class="tool-grid" id="toolGrid"></div><div id="toolView" hidden style="display:grid;gap:14px"></div></div>
     <div id="glossary" hidden style="display:grid;gap:14px">
       <input type="search" id="glossSearch" placeholder="Search definitions, e.g. osmosis, antigen, allele" aria-label="Search definitions">
       <div class="row" id="glossView" style="align-items:center">
@@ -545,6 +603,7 @@ a.spec-link { font-size: inherit; font-weight: inherit; }
     <div id="wAnswer" hidden style="display:grid;gap:14px">
       <p class="hint" id="wTime" hidden></p>
       <div class="ms"><span class="label">OCR mark scheme</span><div id="wMS" class="ppimg"></div></div>
+      <div class="panel" data-ai hidden><span class="label">AI marking</span><p class="hint" id="aiMarkHint">Claude compares your typed answer with the official mark scheme. Use it as a guide, then decide your mark.</p><div class="row"><button type="button" class="btn secondary small" id="aiMarkBtn">Mark my answer with AI</button></div><div id="aiMarkOut" class="ai-out"></div></div>
       <div class="panel"><span class="label">How many marks would you get?</span><div class="chips" id="wScore"></div></div>
       <div class="row"><button class="btn secondary" id="wBack2" type="button">Back to list</button></div>
     </div>
@@ -570,6 +629,7 @@ a.spec-link { font-size: inherit; font-weight: inherit; }
     </div>
   </section>
 </main>
+<button type="button" class="focus-chip" id="focusChip" hidden></button>
 
 <script>
 /* ---------- Saving: on this device and to your Claude account ---------- */
@@ -1454,7 +1514,7 @@ function norm(s) { return String(s).toLowerCase().replace(/[₀-₉⁺⁻−–�
 
 /* ---------- Saved state (this device only) ---------- */
 let mode = store.get("bioa-mode", "quiz");
-if (!["quiz", "defs", "gloss", "proc", "pp", "mine"].includes(mode)) mode = "quiz";
+if (!["quiz", "defs", "gloss", "proc", "pp", "mine", "tools"].includes(mode)) mode = "quiz";
 let mods = new Set(store.get("bioa-mods", MOD_KEYS).filter(m => MOD_KEYS.includes(m)));
 if (!mods.size) mods = new Set(MOD_KEYS);
 let off = new Set(store.get("bioa-off", []).filter(s => SUB_KEYS.includes(s)));
@@ -1502,6 +1562,7 @@ function record(q, right) {
   if (right) { st.c++; st.streak++; } else { st.miss++; st.streak = 0; }
   schedule(st, right);
   store.set("bioa-stats", stats);
+  logDay(right); pushBoard();
   return st;
 }
 const SRCS = { all: "All questions", notes: "From notes", pp: "Past papers only" };
@@ -1769,6 +1830,374 @@ $("mineForm").addEventListener("submit", async e => {
   MINE[mineKind].push(item);
   if (saveMine()) { store.set("bioa-mode", "mine"); location.reload(); } else MINE[mineKind].pop();
 });
+/* ---------- Tools tab ---------- */
+let SAMPLE = null, AIIMG = false;
+if (window.claude && typeof window.claude.use === "function") claude.use("sample").then(async s => {
+  SAMPLE = s; if (s) { const l = await s.limits().catch(() => null); AIIMG = !!(l && l.images); }
+  document.querySelectorAll("[data-ai]").forEach(e => { e.hidden = !SAMPLE; });
+});
+const aiErr = e => ({ not_granted: "AI is turned off for this app. You can allow it in the artifact's Permissions menu.", rate_limited: "Too many requests just now. Try again in a minute.", cancelled: "" }[e && e.code] ?? "Couldn't get an answer from Claude right now. Try again later.");
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const R = (a, b, dp = 0) => +(a + Math.random() * (b - a)).toFixed(dp);
+function nfmt(v, sf = 3) {
+  if (!isFinite(v)) return String(v);
+  const a = Math.abs(v);
+  if (a !== 0 && (a < 1e-3 || a >= 1e5)) { const [m, e] = v.toExponential(sf - 1).split("e"); return `${m} × 10^${Number(e)}`; }
+  return String(Number(v.toPrecision(sf)));
+}
+function parseNum(s) {
+  s = String(s).trim().replace(/,/g, "").replace(/−/g, "-").replace(/\s+/g, "");
+  const m = s.match(/^(-?[\d.]+)(?:[x×*]10\^?(-?\d+))$/i);
+  if (m) return Number(m[1]) * 10 ** Number(m[2]);
+  return s === "" ? NaN : Number(s.replace(/[^\d.eE+-]/g, ""));
+}
+function logDay(right) {
+  const d = store.get("bioa-days", {}); const k = today(); d[k] = (d[k] || 0) + 1; store.set("bioa-days", d);
+  if (right) { const w = store.get("bioa-week", {}), wk = weekKey(); const v = w.w === wk ? w : { w: wk, n: 0 }; v.n++; store.set("bioa-week", v); }
+}
+function weekKey(t = new Date()) { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ymd(d); }
+
+const TOOLS = [
+  ["calc", "🧮", "Calculations", "Endless practice with new numbers each time and worked answers."],
+  ["spec", "✅", "Spec checklist", "Every topic rated red, amber or green, from your results and your own rating."],
+  ["blurt", "🧠", "Blurting", "Write everything you remember on a topic, then see what you missed."],
+  ["mock", "📝", "Mock paper", "A timed mixed paper of real past-paper questions."],
+  ["match", "🔗", "Match game", "Match terms to definitions against the clock."],
+  ["focus", "⏱️", "Focus timer", "Study in focused blocks with short breaks."],
+  ["plan", "🗓️", "Revision timetable", "A day-by-day plan up to your exams, weakest topics first."],
+  ["stats", "📊", "Stats", "Your revision calendar, accuracy and weakest topics."],
+  ["friends", "🏆", "Challenge friends", "Same questions, compare scores, and a weekly leaderboard."]
+];
+let tool = store.get("bioa-tool", null); if (!TOOLS.some(t => t[0] === tool)) tool = null;
+function openTool(t) { tool = t; store.set("bioa-tool", t); renderTools(); window.scrollTo(0, 0); }
+$("toolGrid").addEventListener("click", e => { const b = e.target.closest("[data-tool]"); if (b) openTool(b.dataset.tool); });
+$("toolView").addEventListener("click", e => { if (e.target.closest("[data-tools-home]")) openTool(null); });
+function renderTools() {
+  $("toolGrid").hidden = !!tool; $("toolView").hidden = !tool;
+  if (!tool) { $("toolGrid").innerHTML = TOOLS.map(([k, i, n, d]) => `<button type="button" class="tool-card" data-tool="${k}"><span class="tool-ic">${i}</span><b>${n}</b><span class="hint">${d}</span></button>`).join(""); return; }
+  const [, i, n] = TOOLS.find(t => t[0] === tool);
+  $("toolView").innerHTML = `<div class="row" style="align-items:center"><button type="button" class="linkbtn" data-tools-home>← All tools</button></div><h2 class="tool-h">${i} ${n}</h2><div id="tv"></div>`;
+  ({ calc: tCalc, spec: tSpec, blurt: tBlurt, mock: tMock, match: tMatch, focus: tFocus, plan: tPlan, stats: tStats, friends: tFriends })[tool]($("tv"));
+}
+
+/* ----- Calculations ----- */
+const CALC = {
+  mag: ["Magnification", () => { const img = R(10, 60, 0), act = R(5, 80, 1), M = img * 1000 / act; return { q: `A cell is ${act} µm long. In a drawing it is ${img} mm long. What is the magnification?`, a: M, unit: "×", sol: `Convert to the same units: ${img} mm = ${img * 1000} µm. M = image ÷ actual = ${img * 1000} ÷ ${act} = ×${nfmt(M)}` }; }],
+  actual: ["Actual size", () => { const img = R(10, 60, 0), M = pick([400, 1000, 1500, 2500, 5000, 10000]), a = img * 1000 / M; return { q: `An image of a mitochondrion is ${img} mm long at ×${M}. What is its actual length in µm?`, a, unit: "µm", sol: `Actual = image ÷ M = ${img * 1000} µm ÷ ${M} = ${nfmt(a)} µm` }; }],
+  grat: ["Eyepiece graticule", () => { const x = R(20, 50, 0), y = R(2, 10, 0), z = R(5, 40, 0), u = y * 10 / x, size = z * u;
+    return { q: `${x} eyepiece units line up with ${y} stage micrometer divisions (1 division = 10 µm). A cell measures ${z} eyepiece units. How long is the cell?`, a: size, unit: "µm", sol: `1 eyepiece unit = ${y} × 10 ÷ ${x} = ${nfmt(u)} µm. Cell = ${z} × ${nfmt(u)} = ${nfmt(size)} µm` }; }],
+  hw: ["Hardy–Weinberg", () => { const rec = R(1, 25, 1), q2 = rec / 100, q = Math.sqrt(q2), p = 1 - q, het = 2 * p * q * 100;
+    return { q: `${rec}% of a population show the recessive phenotype. What percentage are heterozygous carriers?`, a: het, unit: "%", sol: `q² = ${nfmt(q2)}, so q = √${nfmt(q2)} = ${nfmt(q)}. p = 1 − q = ${nfmt(p)}. Carriers = 2pq = 2 × ${nfmt(p)} × ${nfmt(q)} = ${nfmt(het / 100)} = ${nfmt(het)}%` }; }],
+  simpson: ["Simpson's index", () => { const n = [R(3, 30, 0), R(3, 30, 0), R(3, 30, 0), R(3, 30, 0)], N = n.reduce((a, b) => a + b, 0), s = n.reduce((a, x) => a + (x / N) ** 2, 0), D = 1 - s;
+    return { q: `A quadrat contains 4 species with ${n.join(", ")} individuals. Calculate Simpson's index of diversity, D = 1 − Σ(n/N)².`, a: D, tol: 0.006, ans: D.toFixed(2), sol: `N = ${N}. Σ(n/N)² = ${n.map(x => `(${x}/${N})²`).join(" + ")} = ${nfmt(s)}. D = 1 − ${nfmt(s)} = ${D.toFixed(2)}` }; }],
+  chi: ["Chi-squared", () => { const N = R(80, 200, 0) * 4 / 4, Ed = N * 0.75, Er = N * 0.25, od = Math.round(Ed + R(-0.08, 0.08, 3) * N), orr = N - od, X = (od - Ed) ** 2 / Ed + (orr - Er) ** 2 / Er;
+    return { q: `A cross is expected to give a 3 : 1 ratio. Out of ${N} offspring, ${od} show the dominant and ${orr} the recessive phenotype. Calculate χ².`, a: X, tol: Math.max(0.011, X * 0.011), ans: X.toFixed(2), sol: `Expected: ${nfmt(Ed, 4)} and ${nfmt(Er, 4)}. χ² = Σ(O − E)²/E = (${od} − ${nfmt(Ed, 4)})²/${nfmt(Ed, 4)} + (${orr} − ${nfmt(Er, 4)})²/${nfmt(Er, 4)} = ${X.toFixed(2)}. Compare with 3.84 (1 degree of freedom, p = 0.05).` }; }],
+  lincoln: ["Mark–release–recapture", () => { const M = R(20, 60, 0), C = R(20, 60, 0), r = R(3, Math.floor(Math.min(M, C) / 2), 0), N = M * C / r;
+    return { q: `${M} woodlice are marked and released. Later ${C} are caught, of which ${r} are marked. Estimate the population size.`, a: N, tol: Math.max(1, N * 0.011), ans: String(Math.round(N)), sol: `N = (first sample × second sample) ÷ marked recaptures = (${M} × ${C}) ÷ ${r} = ${nfmt(N)} ≈ ${Math.round(N)}` }; }],
+  pchange: ["Percentage change", () => { const a = R(20, 200, 1), b = +(a * R(0.4, 1.8, 2)).toFixed(1), pc = (b - a) / a * 100;
+    return { q: `The mass of a potato cylinder changes from ${a} g to ${b} g. What is the percentage change?`, a: pc, unit: "%", sol: `% change = (final − initial) ÷ initial × 100 = (${b} − ${a}) ÷ ${a} × 100 = ${nfmt(pc)}%${pc < 0 ? " (a decrease: water left by osmosis)" : ""}` }; }],
+  co: ["Cardiac output", () => { const sv = R(60, 95, 0), hr = R(55, 100, 0), co = sv * hr / 1000; return { q: `Stroke volume is ${sv} cm³ and heart rate is ${hr} beats min⁻¹. What is the cardiac output in dm³ min⁻¹?`, a: co, unit: "dm³ min⁻¹", sol: `Cardiac output = stroke volume × heart rate = ${sv} × ${hr} = ${sv * hr} cm³ min⁻¹ = ${nfmt(co)} dm³ min⁻¹` }; }],
+  rq: ["Respiratory quotient", () => { const c = R(0.50, 2.00, 2), o = R(0.50, 2.00, 2), q = c / o; return { q: `An organism produces ${c} cm³ of CO₂ and uses ${o} cm³ of O₂ per minute. Calculate the RQ.`, a: q, tol: 0.011, ans: q.toFixed(2), sol: `RQ = CO₂ produced ÷ O₂ used = ${c} ÷ ${o} = ${q.toFixed(2)} (carbohydrate ≈ 1.0, lipid ≈ 0.7, protein ≈ 0.9)` }; }],
+  photo: ["Rate of photosynthesis", () => { const v = R(5, 60, 1), t = R(5, 30, 0), r = v / t; return { q: `A pondweed produces ${v} mm³ of oxygen in ${t} minutes. What is the rate of oxygen production?`, a: r, unit: "mm³ min⁻¹", sol: `Rate = volume ÷ time = ${v} ÷ ${t} = ${nfmt(r)} mm³ min⁻¹` }; }]
+};
+
+let calcType = store.get("bioa-calctype", "mixed"), calcQ = null;
+function tCalc(el) {
+  if (calcType !== "mixed" && !CALC[calcType]) calcType = "mixed";
+  const sc = store.get("bioa-calc", {}), tot = Object.values(sc).reduce((s, x) => [s[0] + x.a, s[1] + x.c], [0, 0]);
+  el.innerHTML = `<div class="panel"><span class="label">Type</span><div class="chips" id="cTypes">${[["mixed", "Mixed"], ...Object.entries(CALC).map(([k, v]) => [k, v[0]])].map(([k, n]) => `<button type="button" class="chip" data-ct="${k}" aria-pressed="${k === calcType}">${n}${sc[k] ? ` <span class="n">${sc[k].c}/${sc[k].a}</span>` : ""}</button>`).join("")}</div>
+    <span class="hint">${tot[0] ? `${tot[1]} of ${tot[0]} right so far.` : "Answers within about 1% are marked right. Write powers of ten as 1.5e-3 or 1.5x10^-3."}</span></div>
+    <div class="panel" id="cBox"></div>`;
+  el.querySelector("#cTypes").onclick = e => { const b = e.target.closest("[data-ct]"); if (!b) return; calcType = b.dataset.ct; store.set("bioa-calctype", calcType); calcQ = null; tCalc(el); };
+  if (!calcQ) { const k = calcType === "mixed" ? pick(Object.keys(CALC)) : calcType; calcQ = { k, ...CALC[k][1]() }; }
+  const box = el.querySelector("#cBox");
+  box.innerHTML = `<span class="label">${esc(CALC[calcQ.k][0])}</span><p class="calc-q">${esc(calcQ.q)}</p>
+    <div class="look-row"><input type="text" inputmode="decimal" id="cIn" placeholder="Your answer" autocomplete="off"><span>${esc(calcQ.unit || "")}</span><button type="button" class="btn small" id="cCheck">Check</button></div><div id="cOut"></div>`;
+  const check = () => {
+    const v = parseNum(box.querySelector("#cIn").value); if (isNaN(v)) return;
+    const tol = calcQ.tol ?? Math.abs(calcQ.a) * 0.011, ok = Math.abs(v - calcQ.a) <= tol;
+    const s = store.get("bioa-calc", {}); const x = s[calcQ.k] || (s[calcQ.k] = { a: 0, c: 0 }); x.a++; if (ok) x.c++; store.set("bioa-calc", s); logDay(ok);
+    box.querySelector("#cOut").innerHTML = `<div class="feedback ${ok ? "good" : "bad"}"><strong>${ok ? "Correct" : "Not quite"}</strong><span>Answer: <b>${esc(calcQ.ans || nfmt(calcQ.a))} ${esc(calcQ.unit || "")}</b></span><span class="calc-sol">${esc(calcQ.sol)}</span></div><div class="row"><button type="button" class="btn" id="cNext">Next question</button></div>`;
+    box.querySelector("#cCheck").disabled = true;
+    box.querySelector("#cNext").onclick = () => { calcQ = null; tCalc(el); };
+  };
+  box.querySelector("#cCheck").onclick = check;
+  box.querySelector("#cIn").onkeydown = e => { if (e.key === "Enter") check(); };
+}
+
+/* ----- Spec checklist ----- */
+function subRag(s) {
+  const items = [...QUESTIONS, ...DEFINITIONS].filter(x => x.sub === s), tried = items.filter(statOf);
+  if (!items.length || tried.length < Math.max(2, items.length * 0.25)) return { auto: "none", tried: tried.length, total: items.length };
+  const v = tried.reduce((t, x) => t + ({ red: 0, amber: 1, green: 2 })[level(x)], 0) / tried.length;
+  return { auto: v >= 1.5 ? "green" : v >= 0.8 ? "amber" : "red", tried: tried.length, total: items.length };
+}
+const RAGN = { red: "Red", amber: "Amber", green: "Green", none: "Not enough data" };
+function ragOf(s) { const m = store.get("bioa-spec", {})[s]; return m || subRag(s).auto; }
+function tSpec(el) {
+  const man = store.get("bioa-spec", {});
+  el.innerHTML = `<p class="hint">The app rates each topic from your answers (auto). Tap R, A or G to set your own rating, which is used instead. Tap it again to clear it.</p>` +
+    MOD_KEYS.map(m => {
+      const subs = subsOf(m); if (!subs.length) return "";
+      const g = subs.filter(s => ragOf(s) === "green").length;
+      return `<div class="panel spec-mod"><div class="topbar"><b>${esc(MODULES[m])}</b><span class="hint">${g}/${subs.length} green</span></div><div class="bar"><i style="width:${(g / subs.length) * 100}%"></i></div>` +
+        subs.map(s => { const r = subRag(s), mine = man[s];
+          return `<div class="spec-row"><span class="dot ${mine || r.auto}"></span><span class="spec-name">${esc(SUBS[s])}<span class="hint"> · auto: ${RAGN[r.auto]} (${r.tried}/${r.total} tried)</span></span><span class="spec-btns">${["red", "amber", "green"].map(c => `<button type="button" class="rag ${c}" data-spec="${s}" data-c="${c}" aria-pressed="${mine === c}">${c[0].toUpperCase()}</button>`).join("")}</span></div>`; }).join("") + `</div>`;
+    }).join("");
+  el.onclick = e => { const b = e.target.closest("[data-spec]"); if (!b) return; const m = store.get("bioa-spec", {}); if (m[b.dataset.spec] === b.dataset.c) delete m[b.dataset.spec]; else m[b.dataset.spec] = b.dataset.c; store.set("bioa-spec", m); tSpec(el); };
+}
+
+/* ----- Blurting ----- */
+let blurt = { sub: store.get("bioa-blurtsub", null), end: 0, iv: 0 };
+function tBlurt(el) {
+  const subs = SUB_KEYS.filter(s => DEFINITIONS.some(d => d.sub === s));
+  if (!subs.includes(blurt.sub)) blurt.sub = subs[0];
+  el.innerHTML = `<div class="panel"><label class="label" for="bSub">Topic</label><select id="bSub" class="sel">${MOD_KEYS.map(m => `<optgroup label="${esc(MODULES[m])}">${subsOf(m).filter(s => subs.includes(s)).map(s => `<option value="${s}" ${s === blurt.sub ? "selected" : ""}>${esc(SUBS[s])}</option>`).join("")}</optgroup>`).join("")}</select>
+    <p class="hint">Write down everything you can remember about this topic: definitions, key words, processes, examples. No notes! Then compare.</p>
+    <div class="row" style="align-items:center"><button type="button" class="btn secondary small" id="bTimer">Start 5-minute timer</button><span class="pill" id="bClock" hidden></span></div>
+    <textarea id="bText" placeholder="Start writing…" style="min-height:200px"></textarea>
+    <label class="hint"><input type="checkbox" id="bAdd" checked> Add the ones I missed to active recall</label>
+    <div class="row"><button type="button" class="btn" id="bCmp">Compare with key points</button></div></div><div id="bOut"></div>`;
+  el.querySelector("#bSub").onchange = e => { blurt.sub = e.target.value; store.set("bioa-blurtsub", blurt.sub); tBlurt(el); };
+  const clock = el.querySelector("#bClock");
+  el.querySelector("#bTimer").onclick = () => {
+    clearInterval(blurt.iv); blurt.end = Date.now() + 5 * 6e4; clock.hidden = false;
+    blurt.iv = setInterval(() => { const l = Math.max(0, blurt.end - Date.now()); if (!document.body.contains(clock)) return clearInterval(blurt.iv); clock.textContent = `${Math.floor(l / 6e4)}:${String(Math.floor(l / 1e3) % 60).padStart(2, "0")}`; if (!l) { clearInterval(blurt.iv); clock.textContent = "Time's up"; } }, 250);
+  };
+  el.querySelector("#bCmp").onclick = () => {
+    clearInterval(blurt.iv);
+    const raw = el.querySelector("#bText").value, t = norm(raw); if (!t) return;
+    const defs = DEFINITIONS.filter(d => d.sub === blurt.sub);
+    const res = defs.map(d => { const hits = d.checks.filter(c => c.split("|").map(norm).some(a => t.includes(a))).length;
+      return { d, ok: t.includes(norm(d.term)) || hits >= Math.ceil(d.checks.length / 2), hits }; });
+    const got = res.filter(r => r.ok).length;
+    if (el.querySelector("#bAdd").checked) res.filter(r => !r.ok).forEach(r => record(r.d, false));
+    const extra = (typeof PROCS !== "undefined" ? PROCS.filter(p => p[0] === blurt.sub).map(p => `${p[1]}: ${p[2].join(" → ")}`) : []);
+    el.querySelector("#bOut").innerHTML = `<div class="panel"><span class="label">You covered ${got} of ${res.length} key definitions</span><ul class="checklist">${res.map(r => `<li class="${r.ok ? "hit" : "miss"}"><span class="tick">${r.ok ? "✓" : "✗"}</span><span><b>${esc(r.d.term)}</b>: ${defHTML(r.d.def)}</span></li>`).join("")}</ul>
+      ${extra.length ? `<span class="label">Processes in this topic</span><ul class="checklist">${extra.map(x => `<li><span class="tick">•</span><span>${esc(x)}</span></li>`).join("")}</ul>` : ""}
+      <p class="hint">Matching is by key words, so check the model wording yourself.${el.querySelector("#bAdd").checked && got < res.length ? " Missed definitions are now due in active recall." : ""}</p>
+      <div data-ai ${SAMPLE ? "" : "hidden"}><button type="button" class="btn secondary small" id="bAI">Get AI feedback on my blurt</button><div id="bAIout" class="ai-out"></div></div></div>`;
+    const ai = el.querySelector("#bAI"); if (ai) ai.onclick = async () => {
+      const out = el.querySelector("#bAIout"); ai.disabled = true; out.textContent = "Thinking…";
+      try { const r = await SAMPLE(`You are an OCR A Level Biology teacher. A student did a "blurting" exercise on the topic "${SUBS[blurt.sub]}": they wrote everything they could remember. Key points for this topic:\n${defs.map(d => "- " + d.term + ": " + defPlain(d.def)).join("\n")}${extra.length ? "\n" + extra.join("\n") : ""}\n\nStudent's blurt:\n"""${raw.slice(0, 6000)}"""\n\nIn under 150 words, plain text, no markdown: say what they covered well, the most important things they missed or got wrong (including anything beyond the list that the OCR spec expects), and one tip. Be encouraging and specific.`, { onText: ({ text }) => { out.textContent = text; } });
+        out.textContent = r.text; } catch (e) { out.textContent = aiErr(e); }
+      ai.disabled = false;
+    };
+  };
+}
+
+/* ----- Mock paper ----- */
+let mockRun = null, mockCfg = store.get("bioa-mockcfg", { min: 60, paper: "all" });
+function tMock(el) {
+  const last = store.get("bioa-mocklast", null);
+  el.innerHTML = `<div class="panel"><span class="label">Length</span><div class="chips" id="mMin">${[30, 45, 60, 90, 120, 135].map(m => `<button type="button" class="chip" data-m="${m}" aria-pressed="${m === mockCfg.min}">${m} min</button>`).join("")}</div>
+    <span class="label">Papers</span><div class="chips" id="mPap">${[["all", "Mixed"], ...[...new Set(PAPERS.map(paperNo))].map(n => ["P" + n, "Paper " + n])].map(([k, n]) => `<button type="button" class="chip" data-p="${k}" aria-pressed="${k === mockCfg.paper}">${n}</button>`).join("")}</div>
+    <p class="hint">Uses the topics you've selected in the other tabs. About ${Math.round(mockCfg.min / perMark)} marks at ${perMark} min per mark. The timer runs for the whole paper; mark each question with the mark scheme as you go.</p>
+    <div class="row"><button type="button" class="btn" id="mBuild">Build my paper</button></div></div><div id="mOut"></div>
+    ${last ? `<div class="panel"><span class="label">Last mock</span><span>${esc(last.when)}: <b>${last.score}/${last.total}</b> (${Math.round(last.score / last.total * 100)}%) · ${last.n} questions</span></div>` : ""}`;
+  el.querySelector("#mMin").onclick = e => { const b = e.target.closest("[data-m]"); if (b) { mockCfg.min = +b.dataset.m; store.set("bioa-mockcfg", mockCfg); tMock(el); } };
+  el.querySelector("#mPap").onclick = e => { const b = e.target.closest("[data-p]"); if (b) { mockCfg.paper = b.dataset.p; store.set("bioa-mockcfg", mockCfg); tMock(el); } };
+  el.querySelector("#mBuild").onclick = () => {
+    let pool = WRITTEN.filter(w => inSel(w) && (mockCfg.paper === "all" || "P" + paperNo(w.lab) === mockCfg.paper));
+    if (!pool.length) pool = WRITTEN.filter(w => mockCfg.paper === "all" || "P" + paperNo(w.lab) === mockCfg.paper);
+    const target = Math.round(mockCfg.min / perMark); let sum = 0; const list = [];
+    for (const w of shuffle(pool)) if (sum + w.marks <= target + 2) { list.push(w); sum += w.marks; if (sum >= target - 3) break; }
+    const out = el.querySelector("#mOut");
+    if (!list.length) { out.innerHTML = `<p class="muted">No questions match. Select more topics.</p>`; return; }
+    out.innerHTML = `<div class="panel"><span class="label">Your paper · ${list.length} questions · ${sum} marks · ${Math.round(sum * perMark)} min</span><ol class="steps">${list.map(w => `<li>${esc(w.lab)}, Q${w.n} · ${esc(SUBS[w.sub] || "")} · ${w.marks} marks</li>`).join("")}</ol><div class="row"><button type="button" class="btn" id="mGo">Start the paper</button><button type="button" class="btn secondary" id="mRe">Shuffle again</button></div></div>`;
+    out.querySelector("#mRe").onclick = () => el.querySelector("#mBuild").click();
+    out.querySelector("#mGo").onclick = () => { mockRun = { list, i: 0, scores: [], total: sum }; startTimer(sum); openWritten(list[0]); };
+  };
+}
+function mockScored(score) {
+  mockRun.scores.push(score); mockRun.i++;
+  if (mockRun.i < mockRun.list.length) { openWritten(mockRun.list[mockRun.i]); return; }
+  const tr = stopTimer(), got = mockRun.scores.reduce((a, b) => a + b, 0), total = mockRun.total, n = mockRun.list.length;
+  store.set("bioa-mocklast", { when: new Date().toLocaleDateString(), score: got, total, n });
+  const hist = store.get("bioa-mocks", []); hist.push({ d: today(), s: got, t: total }); store.set("bioa-mocks", hist.slice(-50));
+  mockRun = null; show("setup"); mode = "tools"; tool = "mock"; renderSetup();
+  $("tv").insertAdjacentHTML("afterbegin", `<div class="feedback ${got / total >= 0.6 ? "good" : "bad"}"><strong>Mock finished: ${got}/${total} (${Math.round(got / total * 100)}%)</strong>${tr ? `<span>${esc(timeLine(tr))}</span>` : ""}<span>Questions you scored under 60% on will come up again in your past-paper list.</span></div>`);
+}
+
+/* ----- Match game ----- */
+let matchG = null;
+function tMatch(el) {
+  const best = store.get("bioa-matchbest", null);
+  let pool = DEFINITIONS.filter(inSel); if (pool.length < 6) pool = DEFINITIONS;
+  const pairs = shuffle(pool).slice(0, 6);
+  const short = d => { const p = defPlain(d.def); return p.length > 110 ? p.slice(0, 107).trim() + "…" : p; };
+  matchG = { pairs, sel: null, done: 0, miss: 0, t0: Date.now() };
+  el.innerHTML = `<div class="topbar"><span class="pill" id="gClock">0.0 s</span><span class="hint">${best ? `Best: ${best.toFixed(1)} s` : "Tap a term, then its definition."}</span></div>
+    <div class="match"><div class="mcol">${shuffle(pairs.map((d, i) => [d, i])).map(([d, i]) => `<button type="button" class="mcard term" data-i="${i}">${esc(d.term)}</button>`).join("")}</div>
+    <div class="mcol">${shuffle(pairs.map((d, i) => [d, i])).map(([d, i]) => `<button type="button" class="mcard def" data-i="${i}">${esc(short(d))}</button>`).join("")}</div></div><div id="gOut"></div>`;
+  const clock = el.querySelector("#gClock"), iv = setInterval(() => { if (!document.body.contains(clock) || !matchG || matchG.done === 6) return clearInterval(iv); clock.textContent = ((Date.now() - matchG.t0) / 1000).toFixed(1) + " s"; }, 100);
+  el.querySelector(".match").onclick = e => {
+    const b = e.target.closest(".mcard"); if (!b || b.classList.contains("gone")) return;
+    const g = matchG;
+    if (!g.sel || g.sel.classList.contains(b.classList.contains("term") ? "term" : "def")) { if (g.sel) g.sel.classList.remove("on"); g.sel = b; b.classList.add("on"); return; }
+    const a = g.sel; g.sel = null; a.classList.remove("on");
+    if (a.dataset.i === b.dataset.i) {
+      a.classList.add("gone"); b.classList.add("gone"); g.done++;
+      if (g.done === 6) { const t = (Date.now() - g.t0) / 1000 + g.miss * 2; const nb = !best || t < best; if (nb) store.set("bioa-matchbest", t); logDay(true);
+        el.querySelector("#gOut").innerHTML = `<div class="feedback good"><strong>${t.toFixed(1)} s${nb ? " · new best!" : ""}</strong><span>${g.miss ? `Includes +2 s for each of ${g.miss} wrong match${g.miss === 1 ? "" : "es"}.` : "No mistakes!"}</span></div><div class="row"><button type="button" class="btn" id="gAgain">Play again</button></div>`;
+        el.querySelector("#gAgain").onclick = () => tMatch(el); }
+    } else { g.miss++; [a, b].forEach(x => { x.classList.add("bad"); setTimeout(() => x.classList.remove("bad"), 450); });
+      const d = g.pairs[Number(a.classList.contains("term") ? a.dataset.i : b.dataset.i)]; record(d, false); }
+  };
+}
+
+/* ----- Focus timer ----- */
+const FOCUS = { mode: "focus", run: false, end: 0, left: 25 * 6e4, len: [25, 5], iv: 0 };
+function beep() { try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(.2, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + 1.2); o.start(); o.stop(c.currentTime + 1.2); } catch {} }
+function focusTick() {
+  if (!FOCUS.run) return;
+  FOCUS.left = Math.max(0, FOCUS.end - Date.now());
+  if (!FOCUS.left) {
+    beep(); FOCUS.run = false;
+    if (FOCUS.mode === "focus") { const f = store.get("bioa-focus", {}); f[today()] = (f[today()] || 0) + FOCUS.len[0]; store.set("bioa-focus", f); FOCUS.mode = "break"; FOCUS.left = FOCUS.len[1] * 6e4; }
+    else { FOCUS.mode = "focus"; FOCUS.left = FOCUS.len[0] * 6e4; }
+  }
+  const c = document.getElementById("fClock"); if (c) paintFocus();
+  const chip = document.getElementById("focusChip"); if (chip) { chip.hidden = !FOCUS.run; chip.textContent = `${FOCUS.mode === "focus" ? "⏱️" : "☕"} ${mmss(FOCUS.left)}`; }
+}
+const mmss = l => `${Math.floor(l / 6e4)}:${String(Math.floor(l / 1e3) % 60).padStart(2, "0")}`;
+function paintFocus() {
+  $("fClock").textContent = mmss(FOCUS.left); $("fMode").textContent = FOCUS.mode === "focus" ? "Focus" : "Break";
+  $("fGo").textContent = FOCUS.run ? "Pause" : "Start"; document.getElementById("fRing").style.setProperty("--p", 1 - FOCUS.left / ((FOCUS.mode === "focus" ? FOCUS.len[0] : FOCUS.len[1]) * 6e4));
+}
+function tFocus(el) {
+  const f = store.get("bioa-focus", {}), td = f[today()] || 0, wk = Object.entries(f).filter(([d]) => d >= weekKey()).reduce((s, [, m]) => s + m, 0);
+  el.innerHTML = `<div class="panel" style="justify-items:center;text-align:center"><div class="chips" id="fLen">${[[25, 5], [45, 10], [50, 10], [15, 3]].map(([a, b]) => `<button type="button" class="chip" data-l="${a},${b}" aria-pressed="${FOCUS.len[0] === a}">${a} / ${b}</button>`).join("")}</div>
+    <div class="fring" id="fRing"><div><span class="label" id="fMode"></span><span class="fclock" id="fClock"></span></div></div>
+    <div class="row"><button type="button" class="btn" id="fGo"></button><button type="button" class="btn secondary" id="fReset">Reset</button></div>
+    <p class="hint">Today: ${td} min focused · This week: ${wk} min. A sound plays when each block ends. The timer keeps running while you use the rest of the app.</p></div>`;
+  el.querySelector("#fLen").onclick = e => { const b = e.target.closest("[data-l]"); if (!b || FOCUS.run) return; FOCUS.len = b.dataset.l.split(",").map(Number); FOCUS.mode = "focus"; FOCUS.left = FOCUS.len[0] * 6e4; tFocus(el); };
+  el.querySelector("#fGo").onclick = () => { if (FOCUS.run) { FOCUS.run = false; } else { FOCUS.run = true; FOCUS.end = Date.now() + FOCUS.left; clearInterval(FOCUS.iv); FOCUS.iv = setInterval(focusTick, 250); } paintFocus(); focusTick(); };
+  el.querySelector("#fReset").onclick = () => { FOCUS.run = false; FOCUS.mode = "focus"; FOCUS.left = FOCUS.len[0] * 6e4; paintFocus(); focusTick(); const c = $("focusChip"); if (c) c.hidden = true; };
+  paintFocus();
+}
+
+/* ----- Revision timetable ----- */
+function tPlan(el) {
+  const per = store.get("bioa-planper", 2), done = new Set(store.get("bioa-plandone", []));
+  const ex = upcoming(), first = ex[0], start = new Date(); start.setHours(0, 0, 0, 0);
+  const days = first ? Math.min(90, Math.max(1, daysTo(first.t))) : 14;
+  const order = { red: 0, none: 1, amber: 2, green: 3 };
+  const modOf = s => MOD_KEYS.find(m => subsOf(m).includes(s));
+  const subs = SUB_KEYS.filter(s => [...QUESTIONS, ...DEFINITIONS].some(x => x.sub === s) && mods.has(modOf(s)) && !off.has(s))
+    .sort((a, b) => order[ragOf(a)] - order[ragOf(b)]);
+  const examDays = new Set(ex.map(e => ymd(new Date(e.t))));
+  let k = 0; const rows = [];
+  for (let i = 0; i < days; i++) {
+    const d = new Date(start.getTime() + i * DAY), key = ymd(d), before = ex.find(e => { const n = Math.round((sod(e.t) - d.getTime()) / DAY); return n >= 1 && n <= 2; });
+    let items;
+    if (examDays.has(key)) items = [`🎯 ${ex.find(e => ymd(new Date(e.t)) === key).l} today. Good luck!`];
+    else if (before) items = [`📝 Past paper practice for ${before.l}`, "🔁 Clear your active recall due list"];
+    else { items = []; for (let j = 0; j < per && subs.length; j++) items.push(subs[k++ % subs.length]); }
+    rows.push({ key, d, items });
+  }
+  el.innerHTML = `<div class="panel"><span class="label">Topics per day</span><div class="chips" id="pPer">${[1, 2, 3, 4].map(n => `<button type="button" class="chip" data-n="${n}" aria-pressed="${n === per}">${n}</button>`).join("")}</div>
+    <p class="hint">${first ? `Planned up to ${esc(first.l)} (${days} days). Weakest topics come first, based on the spec checklist.` : "No exam dates set, so this is a 14-day plan. Set your exam dates with the countdown button at the top."} Tap a day to tick it off.</p></div>
+    <div class="plan">${rows.map(r => `<button type="button" class="plan-day ${done.has(r.key) ? "done" : ""} ${r.key === today() ? "today" : ""}" data-day="${r.key}"><span class="plan-date">${r.d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}</span><span class="plan-items">${r.items.map(x => SUBS[x] ? `<span class="pchip"><span class="dot ${ragOf(x)}"></span>${esc(SUBS[x])}</span>` : `<span>${esc(x)}</span>`).join("")}</span><span class="plan-tick">${done.has(r.key) ? "✓" : ""}</span></button>`).join("")}</div>`;
+  el.querySelector("#pPer").onclick = e => { const b = e.target.closest("[data-n]"); if (b) { store.set("bioa-planper", +b.dataset.n); tPlan(el); } };
+  el.querySelector(".plan").onclick = e => { const b = e.target.closest("[data-day]"); if (!b) return; const s = new Set(store.get("bioa-plandone", [])); s.has(b.dataset.day) ? s.delete(b.dataset.day) : s.add(b.dataset.day); store.set("bioa-plandone", [...s]); tPlan(el); };
+}
+
+/* ----- Stats ----- */
+function tStats(el) {
+  const days = store.get("bioa-days", {}), focus = store.get("bioa-focus", {});
+  const end = new Date(); end.setHours(0, 0, 0, 0); const startD = new Date(end.getTime() - (7 * 17 + ((end.getDay() + 6) % 7)) * DAY);
+  const max = Math.max(1, ...Object.values(days));
+  let cells = ""; for (let t = startD.getTime(); t <= end.getTime(); t += DAY) { const k = ymd(new Date(t)), n = days[k] || 0; cells += `<i class="hm${n ? Math.min(4, Math.ceil((n / max) * 4)) : 0}" title="${k}: ${n} answered"></i>`; }
+  const all = [...QUESTIONS, ...DEFINITIONS], tried = all.filter(statOf);
+  const sum = tried.reduce((s, x) => { const st = statOf(x); return [s[0] + st.a, s[1] + st.c]; }, [0, 0]);
+  const lv = { green: 0, amber: 0, red: 0 }; tried.forEach(x => lv[level(x)]++);
+  const modAcc = MOD_KEYS.map(m => { let a = 0, c = 0; all.forEach(x => { if (x.mod !== m) return; const st = statOf(x); if (st) { a += st.a; c += st.c; } }); return [m, a, c]; }).filter(x => x[1]);
+  const subAcc = SUB_KEYS.map(s => { let a = 0, c = 0; all.forEach(x => { if (x.sub !== s) return; const st = statOf(x); if (st) { a += st.a; c += st.c; } }); return [s, a, c]; }).filter(x => x[1] >= 5).sort((x, y) => x[2] / x[1] - y[2] / y[1]).slice(0, 10);
+  const activeDays = Object.keys(days).length, fmin = Object.values(focus).reduce((a, b) => a + b, 0), mocks = store.get("bioa-mocks", []);
+  el.innerHTML = `<div class="stat-tiles"><div class="tile"><span class="t-label">Answered</span><span class="t-big">${sum[0]}</span><span class="t-sub">${sum[0] ? Math.round(sum[1] / sum[0] * 100) : 0}% right</span></div>
+    <div class="tile"><span class="t-label">Days revised</span><span class="t-big">${activeDays}</span><span class="t-sub">${fmin} min in focus timer</span></div>
+    <div class="tile"><span class="t-label">Secure</span><span class="t-big">${lv.green}</span><span class="t-sub">${lv.amber} getting there · ${lv.red} need work</span></div></div>
+    <div class="panel"><span class="label">Last 18 weeks</span><div class="heat">${cells}</div><span class="hint">Each square is a day; darker means more questions answered.</span></div>
+    <div class="panel"><span class="label">Accuracy by module</span>${modAcc.length ? modAcc.map(([m, a, c]) => `<div class="acc-row"><span>${esc(MODULES[m])}</span><div class="bar"><i style="width:${c / a * 100}%"></i></div><b>${Math.round(c / a * 100)}%</b></div>`).join("") : `<p class="muted">Answer some questions to see this.</p>`}</div>
+    <div class="panel"><span class="label">Weakest topics</span>${subAcc.length ? `<ol class="steps">${subAcc.map(([s, a, c]) => `<li>${esc(SUBS[s])} · <b>${Math.round(c / a * 100)}%</b> <span class="hint">(${a} answers)</span></li>`).join("")}</ol>` : `<p class="muted">Topics show here once you've answered 5+ questions in them.</p>`}</div>
+    ${mocks.length ? `<div class="panel"><span class="label">Mock papers</span><div class="mock-bars">${mocks.slice(-12).map(m => `<i style="height:${Math.max(4, m.s / m.t * 100)}%" title="${m.d}: ${m.s}/${m.t}"></i>`).join("")}</div></div>` : ""}`;
+}
+
+/* ----- Challenge friends + leaderboard ----- */
+function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const BASEQ = () => QUESTIONS.filter(q => !q.text.endsWith("[Your question]"));
+function challengeList(code) {
+  const m = String(code).trim().toUpperCase().match(/^BIO-([0-9A-Z]{3,8})-(10|20)$/); if (!m) return null;
+  const r = rng(parseInt(m[1], 36)), qs = BASEQ().slice(), out = [];
+  for (let i = 0; i < Number(m[2]) && qs.length; i++) out.push(qs.splice(Math.floor(r() * qs.length), 1)[0]);
+  return out;
+}
+let board = null;
+async function boardDb() {
+  if (board !== null) return board; board = false;
+  if (!window.claude || typeof window.claude.use !== "function") return board;
+  try { const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]); const uid = user && await user.id(); if (db && uid) board = { db, user, uid }; } catch {}
+  return board;
+}
+function tFriends(el) {
+  const wk = store.get("bioa-week", {}), mine = wk.w === weekKey() ? wk.n : 0, res = store.get("bioa-chal", []);
+  el.innerHTML = `<div class="panel"><span class="label">Challenge a friend</span><p class="hint">Everyone who enters the same code gets the same questions. Send the code to a friend with the ${"Biology".toLowerCase()} app, both play, then compare scores.</p>
+    <div class="row"><button type="button" class="btn small" data-new="10">New 10-question code</button><button type="button" class="btn secondary small" data-new="20">New 20-question code</button></div>
+    <div class="look-row"><input type="text" id="chCode" placeholder="Enter a code, e.g. BIO-K3F9Q-10" autocomplete="off"><button type="button" class="btn small" id="chGo">Play</button></div><div id="chMsg" class="hint"></div>
+    ${res.length ? `<span class="label">Your challenge scores</span><ul class="checklist">${res.slice(-8).reverse().map(r => `<li><span class="tick">🏁</span><span><b>${esc(r.code)}</b>: ${r.s}/${r.n} · ${esc(r.d)}</span></li>`).join("")}</ul>` : ""}</div>
+    <div class="panel"><span class="label">This week's leaderboard</span><p class="hint">Points = correct answers this week (resets every Monday). You have <b>${mine}</b>.</p><div id="lb"><p class="muted">Loading…</p></div></div>`;
+  el.querySelectorAll("[data-new]").forEach(b => b.onclick = () => { el.querySelector("#chCode").value = `BIO-${Math.floor(Math.random() * 36 ** 5).toString(36).toUpperCase().padStart(5, "0")}-${b.dataset.new}`; el.querySelector("#chMsg").textContent = "Copy this code and send it to a friend, then tap Play."; });
+  el.querySelector("#chGo").onclick = () => {
+    const code = el.querySelector("#chCode").value.trim().toUpperCase(), list = challengeList(code);
+    if (!list) { el.querySelector("#chMsg").textContent = "That code doesn't look right. It should look like BIO-K3F9Q-10."; return; }
+    startQuiz(list); state.challenge = code;
+  };
+  (async () => {
+    const lb = el.querySelector("#lb"), b = await boardDb();
+    if (!b) { lb.innerHTML = `<p class="muted">The leaderboard works when you open the app in Claude while signed in. Friends need access to this app's link and must be signed in too.</p>`; return; }
+    const joined = store.get("bioa-lbjoin", false);
+    const draw = async () => {
+      let docs = []; try { docs = (await b.db.collection("board").get()).docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x.w === weekKey()); } catch {}
+      docs.sort((x, y) => y.n - x.n);
+      const ps = await b.user.profiles(docs.map(d => d.id)).catch(() => ({}));
+      lb.innerHTML = (docs.length ? `<ol class="lb">${docs.slice(0, 20).map((d, i) => `<li class="${d.id === b.uid ? "me" : ""}"><span>${i + 1}</span><span>${d.id === b.uid ? "You" : esc((ps[d.id] && ps[d.id].name) || "Someone")}</span><b>${Number(d.n) || 0}</b></li>`).join("")}</ol>` : `<p class="muted">Nobody on the board yet this week.</p>`) +
+        (joined ? `<button type="button" class="linkbtn" id="lbLeave">Leave the leaderboard</button>` : `<button type="button" class="btn small" id="lbJoin">Join the leaderboard</button><p class="hint">Your Claude account name and weekly points will be visible to others who use this link.</p>`);
+      const j = lb.querySelector("#lbJoin"), l = lb.querySelector("#lbLeave");
+      if (j) j.onclick = async () => { store.set("bioa-lbjoin", true); await pushBoard(true); tFriends(el); };
+      if (l) l.onclick = async () => { store.set("bioa-lbjoin", false); try { await b.db.doc("board/" + b.uid).delete(); } catch {} tFriends(el); };
+    };
+    if (joined) await pushBoard(true);
+    draw();
+  })();
+}
+let boardT = 0;
+async function pushBoard(now) {
+  if (!store.get("bioa-lbjoin", false)) return;
+  clearTimeout(boardT);
+  const go = async () => { const b = await boardDb(); if (!b) return; const w = store.get("bioa-week", {}); try { await b.db.doc("board/" + b.uid).set({ w: weekKey(), n: w.w === weekKey() ? w.n : 0, t: Date.now() }); } catch {} };
+  if (now) return go(); boardT = setTimeout(go, 15000);
+}
+
+$("focusChip").addEventListener("click", () => { mode = "tools"; store.set("bioa-mode", mode); tool = "focus"; show("setup"); renderSetup(); });
+function toJpeg(dataUrl) { return new Promise((ok, no) => { const im = new Image(); im.onload = () => { const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0); c.toBlob(b => b ? ok(b) : no(), "image/jpeg", 0.85); }; im.onerror = no; im.src = dataUrl; }); }
+$("aiMarkBtn").addEventListener("click", async () => {
+  const w = wCur, ans = $("wInput").value.trim(), out = $("aiMarkOut"), btn = $("aiMarkBtn");
+  if (!ans) { out.textContent = "Type your answer in the box above first, then ask for AI marking."; return; }
+  if (!SAMPLE || !AIIMG) { out.textContent = "AI marking needs image support, which isn't available here."; return; }
+  btn.disabled = true; out.textContent = "Marking… this can take up to a minute.";
+  try {
+    await loadPaper(w.key);
+    const imgs = [await toJpeg(window.PPIMG[w.key]["q" + w.n]), await toJpeg(window.PPIMG[w.key]["m" + w.n])];
+    const r = await SAMPLE.json(`You are a strict OCR A Level Biology examiner. Image 1 is question ${w.n} from ${w.lab} (${w.marks} marks in total; it may have several parts). Image 2 is the official mark scheme for it. The student typed one answer covering whichever parts they attempted:\n"""${ans.slice(0, 8000)}"""\nMark it only using the mark scheme, giving credit for equivalent wording (including "ORA", "ALLOW" lines) and no credit for "IGNORE"/"DO NOT ALLOW" content. Parts left unanswered score 0. Reply with JSON only: {"mark": integer, "outOf": ${w.marks}, "awarded": ["each marking point credited, short"], "missed": ["each marking point missed, short"], "feedback": "2-3 sentences on how to get more marks"}`, { images: imgs, modelTier: "complex" });
+    const m = Math.max(0, Math.min(w.marks, Math.round(Number(r.mark) || 0)));
+    const li = (a, c, t) => (Array.isArray(a) ? a : []).map(x => `<li class="${c}"><span class="tick">${t}</span><span>${esc(String(x))}</span></li>`).join("");
+    out.innerHTML = `<div class="feedback ${m / w.marks >= 0.6 ? "good" : "bad"}"><strong>AI suggests ${m}/${w.marks}</strong><ul class="checklist">${li(r.awarded, "hit", "✓")}${li(r.missed, "miss", "✗")}</ul>${r.feedback ? `<span>${esc(String(r.feedback))}</span>` : ""}</div><div class="row"><button type="button" class="btn small" id="aiUse">Use ${m}/${w.marks}</button></div>`;
+    $("aiUse").onclick = () => { const b = $("wScore").querySelector(`[data-score="${m}"]`); if (b) b.click(); };
+  } catch (e) { out.textContent = e && e.code === "invalid_json" ? "The AI's answer couldn't be read. Try again." : aiErr(e); }
+  btn.disabled = false;
+});
+
 function renderSetup() {
   renderDash();
   [...$("modeTabs").children].forEach(b => b.setAttribute("aria-selected", b.dataset.mode === mode));
@@ -1777,18 +2206,19 @@ function renderSetup() {
     defs: "You get a term. Write the definition, then check it against the marking points examiners look for.",
     pp: "Written questions from real OCR papers. Read the question, write your answer, then mark it yourself against the official mark scheme.",
     gloss: "Every definition, with the marking points highlighted. Filtered by the modules and subtopics you select.",
+    tools: "Extra ways to revise: calculations, spec checklist, blurting, mock papers, games, a focus timer, a revision timetable, stats and challenges with friends. Tools use the topics you selected in the other tabs.",
     mine: "Add your own questions, definitions and processes, with an optional photo. They join the quizzes, daily sets, active recall and flashcards. Saved on this device only.",
     proc: "Step-by-step sequences examiners ask about. The Multiple choice quiz tests the order of these steps too."
   }[mode];
   const isQuizLike = mode === "quiz" || mode === "defs";
-  $("modPanel").hidden = mode === "proc" || mode === "mine";
+  $("modPanel").hidden = mode === "proc" || mode === "mine" || mode === "tools";
   $("srcPanel").hidden = mode !== "quiz";
   $("timerRow").hidden = !["quiz", "defs", "pp"].includes(mode);
   $("setPanel").hidden = !["quiz", "defs", "pp"].includes(mode);
   $("timerChip").textContent = timed ? "On" : "Off"; $("timerChip").setAttribute("aria-pressed", timed);
   $("perMarkRow").hidden = !timed; $("perMark").value = perMark; $("perMarkReset").hidden = perMark === 1.2;
   $("dailyPanel").hidden = mode !== "quiz" && mode !== "defs";
-  $("subPanel").hidden = mode === "proc" || mode === "mine";
+  $("subPanel").hidden = mode === "proc" || mode === "mine" || mode === "tools";
   $("lengthPanel").hidden = !isQuizLike;
   $("startRow").hidden = !isQuizLike;
   $("bestInfo").hidden = !isQuizLike;
@@ -1813,6 +2243,8 @@ function renderSetup() {
   renderSubs();
 
   $("mine").hidden = mode !== "mine";
+  $("tools").hidden = mode !== "tools";
+  if (mode === "tools") { renderTools(); return; }
   if (mode === "mine") { renderMine(); return; }
   if (mode === "gloss") { renderGlossary(); return; }
   if (mode === "pp") { renderPP(); return; }
@@ -2319,8 +2751,12 @@ function choose(k) {
     (q.explain ? `<span>${esc(q.explain)}</span>` : "") +
     (weakMsg ? `<span class="streak">${weakMsg}</span>` : "") +
     `<span class="streak">${lvlPill(q)} Next review ${whenText(st.due)}${!right && state.review ? " · it will come back later in this session" : ""}${!right && state.daily ? " · it will be in tomorrow's daily set" : ""}.</span></div>` +
-    (q.ms ? `<div class="ms"><span class="label">Mark scheme wording</span><span>${esc(q.ms)}</span></div>` : "");
+    (q.ms ? `<div class="ms"><span class="label">Mark scheme wording</span><span>${esc(q.ms)}</span></div>` : "") +
+    `<div data-ai ${SAMPLE ? "" : "hidden"}><button type="button" class="linkbtn" id="aiExplain">Explain more with AI</button><div id="aiExplainOut" class="ai-out"></div></div>`;
   fb.hidden = false;
+  { const b = $("aiExplain"); if (b) b.onclick = async () => { const out = $("aiExplainOut"); b.disabled = true; out.textContent = "Thinking…";
+    try { const r = await SAMPLE(`You are an OCR A Level Biology tutor. Question: ${q.text}\nOptions: ${q.shuffled.join(" | ")}\nCorrect answer: ${q.answer}\nThe student chose: ${picked}.\n${q.explain ? "Notes: " + q.explain + "\n" : ""}In under 120 words, plain text, no markdown: explain why the correct answer is right${right ? "" : ", why the student's choice is wrong"}, and give one exam tip for this kind of question.`, { onText: ({ text }) => { out.textContent = text; } }); out.textContent = r.text; }
+    catch (e) { out.textContent = aiErr(e); } b.disabled = false; }; }
   $("liveScore").textContent = `${state.correct} correct`;
   $("progressFill").style.width = `${((state.i + 1) / state.list.length) * 100}%`;
   const next = $("nextBtn");
@@ -2436,7 +2872,7 @@ function putImg(el, key, id) {
 let wCur = null;
 function openWritten(w) {
   wCur = w;
-  const list = ppVisible(), i = list.indexOf(w);
+  const list = mockRun ? mockRun.list : ppVisible(), i = list.indexOf(w);
   $("wCounter").textContent = `${w.lab}, Q${w.n}` + (i >= 0 ? ` · ${i + 1} of ${list.length}` : "");
   $("wMarks").textContent = `${w.marks} marks`;
   $("wTopic").textContent = `${MODULES[w.mod]} · ${SUBS[w.sub]}`;
@@ -2445,12 +2881,14 @@ function openWritten(w) {
   putImg($("wQ"), w.key, "q" + w.n);
   show("written");
   $("wTime").hidden = true;
-  startTimer(w.marks);
+  $("aiMarkOut").textContent = ""; $("aiMarkBtn").disabled = false;
+  $("wBack").textContent = $("wBack2").textContent = mockRun ? "End mock" : "Back to list";
+  if (!mockRun) startTimer(w.marks);
 }
 $("ppItems").addEventListener("click", e => { const b = e.target.closest("[data-w]"); if (b) openWritten(WRITTEN[Number(b.dataset.w)]); });
 $("wReveal").addEventListener("click", () => {
   putImg($("wMS"), wCur.key, "m" + wCur.n);
-  const tr = stopTimer(); $("wTime").hidden = !tr; $("wTime").textContent = timeLine(tr);
+  const tr = mockRun ? null : stopTimer(); $("wTime").hidden = !tr; $("wTime").textContent = timeLine(tr);
   $("wScore").innerHTML = Array.from({ length: wCur.marks + 1 }, (_, k) => `<button type="button" class="chip" data-score="${k}">${k}</button>`).join("");
   $("wInput").disabled = true; $("wRevealRow").hidden = true; $("wAnswer").hidden = false;
 });
@@ -2460,12 +2898,13 @@ $("wScore").addEventListener("click", e => {
   const st = stats[k] || (stats[k] = { a: 0, c: 0, miss: 0, streak: 0 });
   st.a += wCur.marks; st.c += score; st.last = score;
   if (score / wCur.marks >= 0.6) st.streak++; else { st.miss++; st.streak = 0; }
-  store.set("bioa-stats", stats);
+  store.set("bioa-stats", stats); logDay(score / wCur.marks >= 0.6);
+  if (mockRun) { mockScored(score); return; }
   const list = ppVisible(), i = list.indexOf(wCur);
   const next = list.slice(i + 1).find(x => !statOf(x) || x === undefined) || list[i + 1];
   if (next) openWritten(next); else { show("setup"); renderSetup(); }
 });
-const wBack = () => { show("setup"); renderSetup(); };
+const wBack = () => { if (mockRun) { mockRun = null; stopTimer(); } show("setup"); renderSetup(); };
 $("wBack").addEventListener("click", wBack);
 $("wBack2").addEventListener("click", wBack);
 
@@ -2483,6 +2922,8 @@ function finish() {
                           "Keep going. Learn the wording below, then retry the missed ones.";
   const weakLeft = (isQuiz ? QUESTIONS : DEFINITIONS).filter(isWeak).length;
   $("scoreLine").textContent = `${state.correct} out of ${total} ${isQuiz ? "correct" : "secure"}. ${msg} You have ${weakLeft} weak spot${weakLeft === 1 ? "" : "s"} saved.` + (tres ? " " + timeLine(tres) : "");
+  if (state.challenge) { const ch = store.get("bioa-chal", []); ch.push({ code: state.challenge, s: state.correct, n: total, d: new Date().toLocaleDateString() }); store.set("bioa-chal", ch.slice(-30));
+    $("scoreLine").textContent = `Challenge ${state.challenge}: you scored ${state.correct}/${total}. Send your friend the code and your score!` + (tres ? " " + timeLine(tres) : ""); }
   const key = "bioa-best-" + state.kind;
   const best = store.get(key, null);
   if (!state.weak && total >= 5 && (!best || pct > best.pct)) store.set(key, { pct, correct: state.correct, total });
