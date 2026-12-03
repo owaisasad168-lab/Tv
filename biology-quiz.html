@@ -415,6 +415,24 @@ a.spec-link { font-size: inherit; font-weight: inherit; }
 .kw-bar { display: grid; grid-template-columns: 14px 1fr; gap: 6px; align-items: center; font-size: .85rem; margin: 3px 0; }
 .kw-bar i { display: block; background: var(--muted); color: #fff; font-style: normal; text-align: right; padding: 1px 6px; border-radius: 6px; min-width: 22px; }
 .kw-bar i.on { background: #2f9e5b; }
+.note-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-start; }
+.note-bar details { flex: 1 1 220px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+.note-bar summary { cursor: pointer; font-weight: 700; }
+#nTocL { display: grid; gap: 2px; max-height: 50vh; overflow: auto; padding-top: 6px; }
+#nTocL a { color: var(--ink); text-decoration: none; padding: 6px 8px; border-radius: 8px; font-size: .92rem; }
+#nTocL a:hover { background: var(--line); }
+#nFind { flex: 1 1 180px; padding: 11px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; }
+.note-body { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px; line-height: 1.6; overflow-wrap: anywhere; min-width: 0; }
+.note-body h1 { font-size: 1.35rem; margin: 1.4em 0 .5em; } .note-body h2 { font-size: 1.15rem; margin: 1.2em 0 .4em; } .note-body h3 { font-size: 1rem; margin: 1em 0 .3em; }
+.note-body > :first-child { margin-top: 0; }
+.note-body blockquote { margin: .4em 0; padding: 0; }
+.note-body img { max-width: 100%; height: auto; border-radius: 10px; background: #fff; display: block; margin: .6em auto; }
+.note-body .tblw { overflow-x: auto; margin: .8em 0; }
+.note-body table { border-collapse: collapse; min-width: 100%; font-size: .9em; }
+.note-body td, .note-body th { border: 1px solid var(--line); padding: 6px 8px; vertical-align: top; text-align: left; overflow-wrap: normal; word-break: normal; hyphens: auto; min-width: 4.5em; }
+.note-body th { background: var(--bg); }
+.note-body mark { background: #ffe066; color: #111; border-radius: 3px; }
+.note-body mark.on { background: #ff9f1c; }
 </style>
 
 <div class="timer" id="timer" hidden>
@@ -476,6 +494,7 @@ a.spec-link { font-size: inherit; font-weight: inherit; }
       <button class="tab" role="tab" data-mode="gloss" type="button">Glossary</button>
       <button class="tab" role="tab" data-mode="pp" type="button">Past papers</button>
       <button class="tab" role="tab" data-mode="proc" type="button">Processes</button>
+      <button class="tab" role="tab" data-mode="notes" type="button">Notes</button>
       <button class="tab" role="tab" data-mode="mine" type="button">Add your own</button>
       <button class="tab" role="tab" data-mode="tools" type="button">Tools</button>
     </div>
@@ -562,6 +581,7 @@ a.spec-link { font-size: inherit; font-weight: inherit; }
       </div>
       <div class="panel"><span class="label">Your items</span><div class="list" id="mineList"></div></div>
     </div>
+    <div id="notes" hidden style="display:grid;gap:14px"></div>
     <div id="tools" hidden style="display:grid;gap:14px"><div class="tool-grid" id="toolGrid"></div><div id="toolView" hidden style="display:grid;gap:14px"></div></div>
     <div id="glossary" hidden style="display:grid;gap:14px">
       <input type="search" id="glossSearch" placeholder="Search definitions, e.g. osmosis, antigen, allele" aria-label="Search definitions">
@@ -1563,7 +1583,7 @@ function norm(s) { return String(s).toLowerCase().replace(/[₀-₉⁺⁻−–�
 
 /* ---------- Saved state (this device only) ---------- */
 let mode = store.get("bioa-mode", "quiz");
-if (!["quiz", "defs", "gloss", "proc", "pp", "mine", "tools"].includes(mode)) mode = "quiz";
+if (!["quiz", "defs", "gloss", "proc", "pp", "mine", "tools", "notes"].includes(mode)) mode = "quiz";
 let mods = new Set(store.get("bioa-mods", MOD_KEYS).filter(m => MOD_KEYS.includes(m)));
 if (!mods.size) mods = new Set(MOD_KEYS);
 let off = new Set(store.get("bioa-off", []).filter(s => SUB_KEYS.includes(s)));
@@ -1879,6 +1899,72 @@ $("mineForm").addEventListener("submit", async e => {
   MINE[mineKind].push(item);
   if (saveMine()) { store.set("bioa-mode", "mine"); location.reload(); } else MINE[mineKind].pop();
 });
+
+/* ----- Notes ----- */
+const NOTE_LIST = [["bio-m1", "Module 1: Practical skills", "🔬"], ["bio-m2", "Module 2: Foundations in biology", "🧬"], ["bio-m3", "Module 3: Exchange and transport", "🫁"], ["bio-m4", "Module 4: Biodiversity, evolution and disease", "🦠"], ["bio-m5", "Module 5: Communication, homeostasis and energy", "⚡"], ["bio-m6", "Module 6: Genetics and evolution (6.1)", "🧪"]];
+let noteOpen = store.get("bioa-note", null), noteSaveT = 0;
+function loadNote(slug) {
+  return new Promise((res, rej) => {
+    if (window.NOTES && NOTES[slug]) return res(NOTES[slug]);
+    const sc = document.createElement("script"); sc.src = "notes/" + slug + ".js";
+    sc.onload = () => window.NOTES && NOTES[slug] ? res(NOTES[slug]) : rej(); sc.onerror = () => { sc.remove(); rej(); }; document.head.appendChild(sc);
+  });
+}
+window.addEventListener("scroll", () => {
+  if (mode !== "notes" || !noteOpen || !$("nBody") || $("notes").hidden) return;
+  clearTimeout(noteSaveT); noteSaveT = setTimeout(() => { const p = store.get("bioa-notepos", {}); p[noteOpen] = Math.round(scrollY); store.set("bioa-notepos", p); }, 400);
+}, { passive: true });
+function renderNotes() {
+  const el = $("notes");
+  if (!NOTE_LIST.some(n => n[0] === noteOpen)) noteOpen = null;
+  if (!noteOpen) {
+    el.innerHTML = `<p class="hint">Revision notes for each module. Open one, then use Contents to jump to a section or search inside it. It reopens where you left off.</p>
+      <div class="tool-grid">${NOTE_LIST.map(([k, t, i]) => `<button type="button" class="tool-card" data-note="${k}"><span class="tool-ic">${i}</span><b>${esc(t)}</b><span class="hint">${store.get("bioa-notepos", {})[k] ? "Continue reading" : "Open notes"}</span></button>`).join("")}</div>`;
+    el.querySelectorAll("[data-note]").forEach(b => b.onclick = () => { noteOpen = b.dataset.note; store.set("bioa-note", noteOpen); renderNotes(); });
+    return;
+  }
+  const [slug, title, ic] = NOTE_LIST.find(n => n[0] === noteOpen);
+  el.innerHTML = `<div class="row" style="align-items:center"><button type="button" class="linkbtn" id="nBack">← All notes</button></div>
+    <h2 class="tool-h">${ic} ${esc(title)}</h2>
+    <div class="note-bar"><details id="nToc"><summary>Contents</summary><div id="nTocL"></div></details><input type="search" id="nFind" placeholder="Search these notes" aria-label="Search these notes"></div>
+    <div class="row" id="nHitRow" hidden style="align-items:center"><span class="hint" id="nHits"></span><button type="button" class="btn small" id="nPrev">↑</button><button type="button" class="btn small" id="nNext">↓</button></div>
+    <article class="note-body" id="nBody"><p class="hint">Loading notes…</p></article>
+    <div class="row"><button type="button" class="linkbtn" id="nTop">↑ Back to top</button></div>`;
+  el.querySelector("#nBack").onclick = () => { noteOpen = null; store.set("bioa-note", null); renderNotes(); scrollTo(0, 0); };
+  el.querySelector("#nTop").onclick = () => scrollTo({ top: 0, behavior: "smooth" });
+  const body = el.querySelector("#nBody");
+  loadNote(slug).then(html => {
+    if (noteOpen !== slug || !document.body.contains(body)) return;
+    let hits = [], at = -1;
+    const paint = q => {
+      body.innerHTML = html;
+      const [t1, t2] = body.querySelectorAll("h1").length >= 3 ? ["H1", "H2"] : ["H2", "H3"];
+      el.querySelector("#nTocL").innerHTML = [...body.querySelectorAll(t1 + "," + t2)].map((h, i) => { if (!h.id) h.id = "nh" + i; return `<a href="#" data-j="${esc(h.id)}" style="${h.tagName === t2 ? "padding-left:22px;font-weight:400;color:var(--muted)" : "font-weight:700"}">${esc(h.textContent.trim())}</a>`; }).join("") || `<span class="hint">No sections</span>`;
+      hits = []; at = -1;
+      if (q && q.length >= 2) {
+        const w = document.createTreeWalker(body, NodeFilter.SHOW_TEXT), nodes = [], ql = q.toLowerCase();
+        while (w.nextNode()) if (w.currentNode.nodeValue.toLowerCase().includes(ql)) nodes.push(w.currentNode);
+        for (const n of nodes) {
+          const frag = document.createDocumentFragment(), t = n.nodeValue, tl = t.toLowerCase(); let i = 0, j;
+          while ((j = tl.indexOf(ql, i)) >= 0) { frag.append(t.slice(i, j)); const m = document.createElement("mark"); m.textContent = t.slice(j, j + q.length); frag.append(m); hits.push(m); i = j + q.length; }
+          frag.append(t.slice(i)); n.replaceWith(frag);
+        }
+      }
+      el.querySelector("#nHitRow").hidden = !(q && q.length >= 2);
+      el.querySelector("#nHits").textContent = hits.length ? `${hits.length} match${hits.length === 1 ? "" : "es"}` : "No matches";
+      if (hits.length) go(1);
+    };
+    const go = d => { if (!hits.length) return; if (at >= 0) hits[at].classList.remove("on"); at = (at + d + hits.length) % hits.length; hits[at].classList.add("on"); hits[at].scrollIntoView({ block: "center", behavior: "smooth" }); el.querySelector("#nHits").textContent = `${at + 1} of ${hits.length}`; };
+    paint("");
+    const pos = store.get("bioa-notepos", {})[slug]; if (pos) setTimeout(() => scrollTo(0, pos), 60);
+    let ft = 0; el.querySelector("#nFind").oninput = e => { clearTimeout(ft); ft = setTimeout(() => paint(e.target.value.trim()), 250); };
+    el.querySelector("#nFind").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); go(e.shiftKey ? -1 : 1); } };
+    el.querySelector("#nNext").onclick = () => go(1); el.querySelector("#nPrev").onclick = () => go(-1);
+    el.querySelector("#nTocL").onclick = e => { const a = e.target.closest("[data-j]"); if (!a) return; e.preventDefault(); el.querySelector("#nToc").open = false; document.getElementById(a.dataset.j)?.scrollIntoView({ behavior: "smooth" }); };
+    body.onclick = e => { const a = e.target.closest('a[href^="#"]'); if (a) { e.preventDefault(); try { body.querySelector(CSS.escape ? "#" + CSS.escape(decodeURIComponent(a.getAttribute("href").slice(1))) : a.getAttribute("href"))?.scrollIntoView({ behavior: "smooth" }); } catch {} } };
+  }).catch(() => { if (document.body.contains(body)) body.innerHTML = `<p>Couldn't load these notes. Check your connection, then tap <b>← All notes</b> and try again.</p>`; });
+}
+
 /* ---------- Tools tab ---------- */
 let SAMPLE = null, AIIMG = false;
 if (window.claude && typeof window.claude.use === "function") claude.use("sample").then(async s => {
@@ -2552,14 +2638,14 @@ function renderSetup() {
     proc: "Step-by-step sequences examiners ask about. The Multiple choice quiz tests the order of these steps too."
   }[mode];
   const isQuizLike = mode === "quiz" || mode === "defs";
-  $("modPanel").hidden = mode === "proc" || mode === "mine" || mode === "tools";
+  $("modPanel").hidden = mode === "proc" || mode === "mine" || mode === "tools" || mode === "notes";
   $("srcPanel").hidden = mode !== "quiz";
   $("timerRow").hidden = !["quiz", "defs", "pp"].includes(mode);
   $("setPanel").hidden = !["quiz", "defs", "pp"].includes(mode);
   $("timerChip").textContent = timed ? "On" : "Off"; $("timerChip").setAttribute("aria-pressed", timed);
   $("perMarkRow").hidden = !timed; $("perMark").value = perMark; $("perMarkReset").hidden = perMark === 1.2;
   $("dailyPanel").hidden = mode !== "quiz" && mode !== "defs";
-  $("subPanel").hidden = mode === "proc" || mode === "mine" || mode === "tools";
+  $("subPanel").hidden = mode === "proc" || mode === "mine" || mode === "tools" || mode === "notes";
   $("lengthPanel").hidden = !isQuizLike;
   $("startRow").hidden = !isQuizLike;
   $("bestInfo").hidden = !isQuizLike;
@@ -2584,6 +2670,8 @@ function renderSetup() {
   renderSubs();
 
   $("mine").hidden = mode !== "mine";
+  $("notes").hidden = mode !== "notes";
+  if (mode === "notes") { $("tools").hidden = true; $("mine").hidden = true; renderNotes(); return; }
   $("tools").hidden = mode !== "tools";
   if (mode === "tools") { renderTools(); return; }
   if (mode === "mine") { renderMine(); return; }
