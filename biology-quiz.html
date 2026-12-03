@@ -197,6 +197,63 @@ details.topics[open] > summary .edit::after { content: " ▲"; } details.topics:
 .subtog .arrow { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 999px; background: var(--bg); color: var(--accent); font-size: .8rem; transition: transform .15s; flex: 0 0 auto; }
 .subtog[aria-expanded="true"] .arrow { transform: rotate(90deg); }
 .subtog .subcount { font: 500 .75rem var(--font-mono); color: var(--muted); margin-left: auto; padding-right: 10px; }
+
+/* ---------- Refreshed look: soft gradient, big rounded cards ---------- */
+:root { --g1: #2f4fd1; --g2: #ff7a59; --g3: #8a5cff; }
+.theme-btn { flex: 0 0 auto; width: 38px; height: 38px; border-radius: 50%; border: 0; cursor: pointer; font-size: 1.05rem; background: linear-gradient(135deg, var(--g1), var(--g2), var(--g3)); box-shadow: 0 6px 16px -8px rgba(25,35,90,.5); }
+.swatches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.swatch { display: grid; gap: 6px; justify-items: center; padding: 8px; border-radius: 16px; border: 2px solid transparent; background: var(--bg); cursor: pointer; font: 600 .82rem var(--font-body); color: var(--ink); }
+.swatch[aria-pressed="true"] { border-color: var(--ink); }
+.swatch i { display: block; width: 100%; height: 34px; border-radius: 10px; }
+.custom-cols { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: .9rem; }
+.custom-cols input[type=color] { width: 42px; height: 34px; border: 1px solid var(--line); border-radius: 10px; padding: 2px; background: var(--surface); cursor: pointer; }
+body { background:
+  radial-gradient(900px 520px at -10% -8%, color-mix(in srgb, var(--g1) 22%, transparent), transparent 70%),
+  radial-gradient(800px 480px at 115% 4%, color-mix(in srgb, var(--g2) 24%, transparent), transparent 70%),
+  radial-gradient(700px 600px at 50% 110%, color-mix(in srgb, var(--g3) 16%, transparent), transparent 70%),
+  var(--bg); background-attachment: fixed; }
+.panel { border-radius: 24px; border-color: color-mix(in srgb, var(--line) 55%, transparent); box-shadow: 0 12px 32px -18px rgba(25, 35, 90, .35); }
+.btn { border-radius: 999px; }
+.item { border-radius: 18px; }
+.opt { border-radius: 18px; }
+.tabs { background: color-mix(in srgb, var(--surface) 85%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.tab[aria-selected="true"] { background: var(--ink); color: var(--surface); }
+.hello { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px 12px; }
+.hello .theme-btn { grid-column: 3; grid-row: 1; }
+.hello .exam-chip { grid-column: 1 / -1; grid-row: 2; justify-self: start; max-width: none !important; }
+.avatar { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-size: 1.5rem; background: var(--surface); box-shadow: 0 6px 18px -8px rgba(25,35,90,.4); flex: 0 0 auto; }
+.hello-text { display: grid; gap: 0; flex: 1; min-width: 0; }
+.hello-sub { color: var(--muted); font-size: .9rem; }
+.hello h1 { font-size: 1.45rem; line-height: 1.15; }
+.hello .label { font-size: .62rem; }
+.exam-chip { flex: 0 0 auto; font: 600 .8rem var(--font-body); padding: 8px 12px; border-radius: 999px; border: 0; background: var(--ink); color: var(--surface); cursor: pointer; max-width: 46%; text-align: center; line-height: 1.25; }
+.exam-card input[type=date] { font: inherit; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.exam-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; }
+.exam-row .days { font: 600 .85rem var(--font-mono); color: var(--accent); }
+.dash { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tile { border-radius: 24px; padding: 16px; background: var(--surface); box-shadow: 0 12px 32px -18px rgba(25,35,90,.35); display: grid; gap: 6px; align-content: start; min-height: 120px; }
+.tile .t-label { font: 600 .68rem var(--font-mono); letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
+.tile .t-big { font: 700 1.9rem var(--font-display); line-height: 1.05; }
+.tile .t-sub { font-size: .82rem; opacity: .75; }
+.tile.dark { background: #15182b; color: #f3f4ff; }
+.tile .dots { display: flex; gap: 5px; margin-top: 4px; }
+.tile .dots i { flex: 1; height: 6px; border-radius: 999px; background: rgba(255,255,255,.18); }
+.tile .dots i.on { background: linear-gradient(90deg, var(--g2), var(--g3)); }
+.tile .btn.small { justify-self: start; margin-top: 2px; }
+.tile.big-cd { grid-column: 1 / -1; background: linear-gradient(135deg, var(--g2), var(--g3)); color: #fff; min-height: 0; }
+.tile.big-cd .t-big { font-size: 3rem; }
+.cd-others { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .85rem; opacity: .9; }
+#dailyPanel { background: linear-gradient(135deg, var(--g1), color-mix(in srgb, var(--g1) 50%, var(--g2))); color: #fff; border: 0; }
+#dailyPanel .label, #dailyPanel .hint { color: rgba(255,255,255,.85); }
+#dailyPanel .pill { background: rgba(255,255,255,.2); color: #fff; }
+#dailyPanel .progress { background: rgba(255,255,255,.25); }
+#dailyPanel .progress > div { background: #fff; }
+#dailyPanel .chip { background: rgba(255,255,255,.16); color: #fff; border-color: rgba(255,255,255,.35); }
+#dailyPanel .chip[aria-pressed="true"] { background: #fff; color: var(--g1); }
+#dailyPanel .btn { background: #fff; color: var(--g1); border-color: #fff; }
+#dailyPanel .btn:disabled { opacity: .7; }
+#dailyPanel .linkbtn { color: rgba(255,255,255,.9); }
+@media (min-width: 720px) { .dash { grid-template-columns: repeat(3, 1fr); } .tile.big-cd { grid-column: 1 / -1; } }
 </style>
 
 <div class="timer" id="timer" hidden>
@@ -212,10 +269,27 @@ details.topics[open] > summary .edit::after { content: " ▲"; } details.topics:
 </div>
 <main class="wrap">
   <section id="setup">
-    <div style="display:grid;gap:8px">
-      <span class="label">OCR A Level Biology A · H420</span>
-      <h1>OCR A Biology Revision</h1>
-      <p class="muted">Questions, definitions and processes built from your module notes. Every answer comes with the wording examiners look for.</p>
+    <header class="hello">
+      <div class="avatar" aria-hidden="true">🧬</div>
+      <div class="hello-text"><span class="hello-sub" id="greet">Hello</span><h1>Biology revision</h1><span class="label">OCR A Level Biology A · H420</span></div>
+      <button class="exam-chip" id="examChip" type="button" aria-expanded="false"></button>
+      <button class="theme-btn" id="themeBtn" type="button" aria-expanded="false" aria-label="Change colour theme">🎨</button>
+    </header>
+    <div class="panel" id="themeCard" hidden>
+      <div class="topbar"><span class="label">Colour theme</span><button class="linkbtn" type="button" id="themeClose">Close</button></div>
+      <div class="swatches" id="swatches"></div>
+      <div class="custom-cols"><span class="hint">Your own mix:</span>
+        <label>1 <input type="color" data-g="g1"></label><label>2 <input type="color" data-g="g2"></label><label>3 <input type="color" data-g="g3"></label></div>
+    </div>
+    <div class="panel exam-card" id="examCard" hidden>
+      <div class="topbar"><span class="label">Exam countdown</span><button class="linkbtn" type="button" id="examClose">Close</button></div>
+      <div id="examRows" style="display:grid;gap:10px"></div>
+      <div class="row" style="align-items:center"><button class="chip" type="button" id="cdBigBtn" aria-pressed="false"></button><span class="hint">Show a big countdown on the home screen.</span></div>
+    </div>
+    <div class="dash" id="dash">
+      <div class="tile big-cd" id="cdBig" hidden></div>
+      <div class="tile dark" id="tStreak"></div>
+      <div class="tile" id="tDue"></div>
     </div>
 
     <div class="tabs" role="tablist" id="modeTabs">
@@ -1258,7 +1332,93 @@ function subAcc(sub, src) {
 }
 
 /* ---------- Setup screen ---------- */
+/* ---------- Colour themes ---------- */
+const THEMES = {
+  sunset: ["Sunset", "#2f4fd1", "#ff7a59", "#8a5cff"],
+  ocean: ["Ocean", "#1e6fd9", "#1fb5b8", "#5b5ce2"],
+  forest: ["Forest", "#2e7d4f", "#8cc63f", "#1f9e89"],
+  berry: ["Berry", "#b5179e", "#ff5d8f", "#7209b7"],
+  citrus: ["Citrus", "#e8590c", "#f5a300", "#d6336c"],
+  mono: ["Mono", "#2b2f3a", "#7a8194", "#3f4656"]
+};
+let theme = store.get("bioa-theme", { name: "sunset" });
+if (!theme || typeof theme !== "object") theme = { name: "sunset" };
+const themeCols = () => (THEMES[theme.name] ? THEMES[theme.name].slice(1) : [theme.g1, theme.g2, theme.g3].map((c, i) => c || THEMES.sunset[i + 1]));
+function applyTheme() {
+  const [a, b, c] = themeCols(), r = document.documentElement.style;
+  r.setProperty("--g1", a); r.setProperty("--g2", b); r.setProperty("--g3", c);
+  $("swatches").innerHTML = Object.entries(THEMES).map(([k, [n, x, y, z]]) =>
+    `<button type="button" class="swatch" data-theme-name="${k}" aria-pressed="${theme.name === k}"><i style="background:linear-gradient(135deg,${x},${y},${z})"></i>${n}</button>`).join("");
+  document.querySelectorAll("[data-g]").forEach((inp, i) => { inp.value = themeCols()[i]; });
+}
+$("themeBtn").addEventListener("click", () => { const c = $("themeCard"); c.hidden = !c.hidden; $("themeBtn").setAttribute("aria-expanded", !c.hidden); });
+$("themeClose").addEventListener("click", () => { $("themeCard").hidden = true; $("themeBtn").setAttribute("aria-expanded", false); });
+$("swatches").addEventListener("click", e => {
+  const b = e.target.closest("[data-theme-name]"); if (!b) return;
+  theme = { name: b.dataset.themeName }; store.set("bioa-theme", theme); applyTheme();
+});
+document.querySelectorAll("[data-g]").forEach(inp => inp.addEventListener("input", () => {
+  const [a, b, c] = themeCols();
+  theme = { name: "custom", g1: a, g2: b, g3: c }; theme[inp.dataset.g] = inp.value;
+  store.set("bioa-theme", theme); applyTheme();
+}));
+applyTheme();
+
+/* ---------- Home dashboard + exam countdown ---------- */
+const PAPERS3 = [["p1", "Paper 1"], ["p2", "Paper 2"], ["p3", "Paper 3"]];
+let exams = store.get("bioa-exams", {}); if (!exams || typeof exams !== "object") exams = {};
+let cdBig = !!store.get("bioa-cdbig", false);
+const examTime = k => (exams[k] ? new Date(exams[k] + "T09:00").getTime() : null);
+const sod = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const daysTo = t => Math.round((sod(t) - sod(Date.now())) / DAY);
+function upcoming() { const now = Date.now(); return PAPERS3.map(([k, l]) => ({ k, l, t: examTime(k) })).filter(e => e.t && e.t > now).sort((a, b) => a.t - b.t); }
+function renderExams() {
+  const up = upcoming(), any = PAPERS3.some(([k]) => exams[k]);
+  $("examChip").textContent = up.length ? `🗓 ${up[0].l} · ${daysTo(up[0].t)} day${daysTo(up[0].t) === 1 ? "" : "s"}` : any ? "🗓 Exams done" : "🗓 Set exam dates";
+  $("examRows").innerHTML = PAPERS3.map(([k, l]) => {
+    const t = examTime(k), d = t ? daysTo(t) : null;
+    return `<label class="exam-row"><span><b>${l}</b></span><span class="days">${t ? (d > 0 ? d + " days" : d === 0 ? "today" : "done") : ""}</span>
+      <input type="date" data-exam="${k}" value="${exams[k] || ""}" style="grid-column:1/-1"></label>`;
+  }).join("");
+  $("cdBigBtn").textContent = cdBig ? "Big countdown: On" : "Big countdown: Off";
+  $("cdBigBtn").setAttribute("aria-pressed", cdBig);
+  const big = $("cdBig");
+  big.hidden = !(cdBig && up.length);
+  if (!big.hidden) {
+    const ms = up[0].t - Date.now(), d = Math.floor(ms / DAY), hrs = Math.floor((ms % DAY) / 36e5);
+    big.innerHTML = `<span class="t-label">Countdown · ${up[0].l}</span><span class="t-big">${d} days ${hrs} h</span>
+      <span class="t-sub">${new Date(up[0].t).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</span>
+      ${up.length > 1 ? `<div class="cd-others">${up.slice(1).map(e => `<span>${e.l}: ${daysTo(e.t)} days</span>`).join("")}</div>` : ""}`;
+  }
+}
+$("examChip").addEventListener("click", () => { const c = $("examCard"); c.hidden = !c.hidden; $("examChip").setAttribute("aria-expanded", !c.hidden); });
+$("examClose").addEventListener("click", () => { $("examCard").hidden = true; $("examChip").setAttribute("aria-expanded", false); });
+$("examRows").addEventListener("change", e => {
+  const i = e.target.closest("[data-exam]"); if (!i) return;
+  exams[i.dataset.exam] = i.value; store.set("bioa-exams", exams); renderExams();
+});
+$("cdBigBtn").addEventListener("click", () => { cdBig = !cdBig; store.set("bioa-cdbig", cdBig); renderExams(); });
+function renderDash() {
+  const hr = new Date().getHours();
+  $("greet").textContent = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
+  const sOf = k => { const s = store.get(k, { last: null, n: 0 }); return s && (s.last === today() || s.last === yesterday()) ? s.n : 0; };
+  const streak = Math.max(sOf("bioa-dstreak"), sOf("bioa-def-dstreak"));
+  $("tStreak").innerHTML = `<span class="t-label">🔥 Daily streak</span><span class="t-big">${streak} day${streak === 1 ? "" : "s"}</span>
+    <div class="dots">${Array.from({ length: 7 }, (_, i) => `<i class="${i < Math.min(streak, 7) ? "on" : ""}"></i>`).join("")}</div>
+    <span class="t-sub">${streak ? "Keep it going today" : "Finish a daily set to start"}</span>`;
+  const isQD = mode === "quiz" || mode === "defs";
+  const due = (isQD ? pool() : QUESTIONS.filter(q => inSel(q) && srcOk(q))).filter(q => isDue(q)).length;
+  $("tDue").innerHTML = `<span class="t-label">Active recall</span><span class="t-big">${due}</span><span class="t-sub">${isQD && mode === "defs" ? "definitions" : "questions"} due now</span>
+    ${due ? `<button class="btn small" type="button" id="tDueBtn">Review</button>` : ""}`;
+  renderExams();
+}
+$("tDue").addEventListener("click", e => {
+  if (!e.target.closest("#tDueBtn")) return;
+  if (mode !== "quiz" && mode !== "defs") { mode = "quiz"; store.set("bioa-mode", mode); renderSetup(); }
+  const b = $("srBtn"); if (b && !b.disabled) b.click();
+});
 function renderSetup() {
+  renderDash();
   [...$("modeTabs").children].forEach(b => b.setAttribute("aria-selected", b.dataset.mode === mode));
   $("modeInfo").textContent = {
     quiz: "Pick the right answer from four options. After each one you see the explanation and the mark-scheme wording.",
