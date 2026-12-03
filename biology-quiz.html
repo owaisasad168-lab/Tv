@@ -366,6 +366,17 @@ a.spec-link { font-size: inherit; font-weight: inherit; }
 .lb { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
 .lb li { display: grid; grid-template-columns: 28px 1fr auto; gap: 8px; padding: 8px 10px; border-radius: 12px; background: var(--bg); }
 .lb li.me { box-shadow: 0 0 0 2px var(--accent); }
+.cpad { display: grid; gap: 8px; }
+.cpad-screen { display: grid; gap: 2px; padding: 10px 12px; border-radius: 14px; background: var(--bg); border: 1px solid var(--line); }
+.cpad-screen input { border: 0; background: transparent; color: var(--ink); font: 500 1.1rem var(--font-mono); width: 100%; outline: none; }
+.cpad-res { font: 700 1.5rem var(--font-mono); text-align: right; min-height: 1.6em; overflow-x: auto; white-space: nowrap; }
+.cpad-res.err { color: var(--bad); font-size: 1rem; }
+.cpad-keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.cpad-keys button { padding: 11px 0; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 600 1rem var(--font-body); cursor: pointer; }
+.cpad-keys button:active { transform: scale(.96); }
+.cpad-keys .op { background: var(--accent-soft, var(--bg)); color: var(--accent); }
+.cpad-keys .eq { background: var(--accent); color: #fff; border-color: var(--accent); }
+.cpad-keys .fn { font-size: .88rem; }
 </style>
 
 <div class="timer" id="timer" hidden>
@@ -1923,6 +1934,76 @@ function tCalc(el) {
   };
   box.querySelector("#cCheck").onclick = check;
   box.querySelector("#cIn").onkeydown = e => { if (e.key === "Enter") check(); };
+  box.insertAdjacentHTML("afterend", padHTML()); wirePad(el);
+}
+
+
+/* ----- Calculator ----- */
+const PAD = { expr: "", ans: 0, open: store.get("bioa-padopen", true) };
+function calcEval(src) {
+  const t = String(src).replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-").replace(/\s+/g, "");
+  let i = 0;
+  const peek = () => t[i], eat = c => { if (t.startsWith(c, i)) { i += c.length; return true; } return false; };
+  const fail = () => { throw new Error("Syntax error"); };
+  function num() {
+    const m = t.slice(i).match(/^(\d+\.?\d*|\.\d+)(E[+-]?\d+)?/i); if (!m) return null; i += m[0].length; return Number(m[0]);
+  }
+  function primary() {
+    if (eat("(")) { const v = expr(); eat(")"); return v; }
+    for (const [n, fn] of [["√", Math.sqrt], ["sqrt", Math.sqrt], ["log", Math.log10], ["ln", Math.log], ["exp", Math.exp]]) {
+      if (eat(n)) { if (eat("(")) { const v = expr(); eat(")"); return fn(v); } return fn(unary()); }
+    }
+    if (eat("π") || eat("pi")) return Math.PI;
+    if (eat("Ans")) return PAD.ans;
+    if (t[i] === "e" && !/[a-z]/i.test(t[i + 1] || "")) { i++; return Math.E; }
+    const v = num(); if (v === null) fail(); return v;
+  }
+  function postfix() { let v = primary(); while (true) { if (eat("²")) v = v * v; else if (eat("!")) { let r = 1; for (let k = 2; k <= v; k++) r *= k; v = r; } else return v; } }
+  function power() { const b = postfix(); if (eat("^")) return b ** unary(); return b; }
+  function unary() { if (eat("-")) return -unary(); if (eat("+")) return unary(); return power(); }
+  function term() {
+    let v = unary();
+    while (i < t.length) {
+      if (eat("*")) v *= unary(); else if (eat("/")) v /= unary();
+      else if (/[\d(√πlseA.]/.test(peek()) ) v *= unary(); else break;
+    }
+    return v;
+  }
+  function expr() { let v = term(); while (i < t.length) { if (eat("+")) v += term(); else if (peek() === "-") { i++; v -= term(); } else break; } return v; }
+  const v = expr(); if (i < t.length) fail(); if (!isFinite(v)) throw new Error("Math error"); return v;
+}
+const padFmt = v => { const a = Math.abs(v); if (a !== 0 && (a < 1e-6 || a >= 1e12)) { const [m, e] = v.toExponential(6).split("e"); return `${Number(m)} × 10^${Number(e)}`; } return String(Number(v.toPrecision(10))); };
+function padHTML() {
+  const K = [["AC", "fn"], ["DEL", "fn"], ["(", "op"], [")", "op"], ["÷", "op"],
+    ["7"], ["8"], ["9"], ["x²", "fn"], ["×", "op"],
+    ["4"], ["5"], ["6"], ["√", "fn"], ["−", "op"],
+    ["1"], ["2"], ["3"], ["^", "fn"], ["+", "op"],
+    ["0"], ["."], ["×10ˣ", "fn"], ["log", "fn"], ["ln", "fn"],
+    ["π", "fn"], ["e", "fn"], ["Ans", "fn"], ["Use ↑", "fn"], ["=", "eq"]];
+  return `<div class="panel cpad"><div class="topbar"><span class="label">Calculator</span><button type="button" class="linkbtn" id="padTog">${PAD.open ? "Hide" : "Show"}</button></div>
+    <div id="padBody" ${PAD.open ? "" : "hidden"} class="cpad"><div class="cpad-screen"><input type="text" id="padIn" inputmode="none" autocomplete="off" spellcheck="false" aria-label="Calculation" value="${esc(PAD.expr)}"><div class="cpad-res" id="padRes"></div></div>
+    <div class="cpad-keys" id="padKeys">${K.map(([k, c]) => `<button type="button" class="${c || ""}" data-k="${esc(k)}">${esc(k)}</button>`).join("")}</div>
+    <span class="hint">"Use ↑" puts the result in your answer box. You can also type, e.g. 0.025*24 or log(1.8e-4).</span></div></div>`;
+}
+function wirePad(root) {
+  const inp = root.querySelector("#padIn"), res = root.querySelector("#padRes");
+  const live = () => { PAD.expr = inp.value; if (!inp.value) { res.textContent = ""; res.classList.remove("err"); return; } try { res.textContent = "= " + padFmt(calcEval(inp.value)); res.classList.remove("err"); } catch { res.textContent = ""; } };
+  const ins = x => { const a = inp.selectionStart ?? inp.value.length, b = inp.selectionEnd ?? a; inp.value = inp.value.slice(0, a) + x + inp.value.slice(b); const p = a + x.length; inp.setSelectionRange(p, p); live(); };
+  const equals = () => { try { const v = calcEval(inp.value); PAD.ans = v; inp.value = padFmt(v).replace(" × 10^", "E"); res.textContent = "= " + padFmt(v); res.classList.remove("err"); PAD.expr = inp.value; } catch (e) { res.textContent = e.message; res.classList.add("err"); } };
+  root.querySelector("#padTog").onclick = () => { PAD.open = !PAD.open; store.set("bioa-padopen", PAD.open); root.querySelector("#padBody").hidden = !PAD.open; root.querySelector("#padTog").textContent = PAD.open ? "Hide" : "Show"; };
+  inp.addEventListener("input", live);
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); equals(); } });
+  root.querySelector("#padKeys").onclick = e => {
+    const b = e.target.closest("[data-k]"); if (!b) return; const k = b.dataset.k;
+    if (k === "AC") { inp.value = ""; live(); }
+    else if (k === "DEL") { const a = inp.selectionStart ?? inp.value.length; if (a > 0) { inp.value = inp.value.slice(0, a - 1) + inp.value.slice(a); inp.setSelectionRange(a - 1, a - 1); } live(); }
+    else if (k === "=") equals();
+    else if (k === "x²") ins("²"); else if (k === "√") ins("√("); else if (k === "log") ins("log("); else if (k === "ln") ins("ln(");
+    else if (k === "×10ˣ") ins("E");
+    else if (k === "Use ↑") { const c = document.getElementById("cIn"); let v; try { v = calcEval(inp.value || "Ans"); } catch { return; } if (c) { c.value = padFmt(v).replace(" × 10^", "e"); c.focus(); } }
+    else ins(k);
+  };
+  live();
 }
 
 /* ----- Spec checklist ----- */
