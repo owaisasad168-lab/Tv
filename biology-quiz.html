@@ -41,7 +41,7 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.55; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 1rem; line-height: 1.55; }
 .wrap {
   max-width: 700px; margin: 0 auto; padding-block: 28px 56px;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
@@ -299,6 +299,16 @@ details.mech summary { cursor: pointer; font-weight: 600; color: var(--accent); 
 .pp-links a, .pp-head a, a.spec-link { color: var(--accent); font-weight: 600; font-size: .88rem; text-decoration: none; }
 .pp-links a:hover, .pp-head a:hover, a.spec-link:hover { text-decoration: underline; }
 a.spec-link { font-size: inherit; font-weight: inherit; }
+.look-sec { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.look-sec:first-of-type { border-top: 0; padding-top: 0; }
+.look-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.look-row input[type=text] { flex: 1 1 160px; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; }
+.look-row input[type=color] { width: 42px; height: 34px; border: 1px solid var(--line); border-radius: 10px; padding: 2px; background: var(--surface); cursor: pointer; }
+.emo { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); font-size: 1.25rem; cursor: pointer; display: grid; place-items: center; }
+.emo[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 1px; }
+.fontbtn { padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; font-size: 1rem; }
+.fontbtn[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 </style>
 
 <div class="timer" id="timer" hidden>
@@ -315,16 +325,32 @@ a.spec-link { font-size: inherit; font-weight: inherit; }
 <main class="wrap">
   <section id="setup">
     <header class="hello">
-      <div class="avatar" aria-hidden="true">🧬</div>
-      <div class="hello-text"><span class="hello-sub" id="greet">Hello</span><h1>Biology revision</h1><a class="label spec-link" href="https://www.ocr.org.uk/qualifications/as-and-a-level/biology-a-h020-h420-from-2015/" target="_blank" rel="noopener">OCR A Level Biology A · H420 · Specification ↗</a></div>
+      <div class="avatar" id="avatar" aria-hidden="true">🧬</div>
+      <div class="hello-text"><span class="hello-sub" id="greet">Hello</span><h1 id="appTitle">Biology revision</h1><a class="label spec-link" href="https://www.ocr.org.uk/qualifications/as-and-a-level/biology-a-h020-h420-from-2015/" target="_blank" rel="noopener">OCR A Level Biology A · H420 · Specification ↗</a></div>
       <button class="exam-chip" id="examChip" type="button" aria-expanded="false"></button>
-      <button class="theme-btn" id="themeBtn" type="button" aria-expanded="false" aria-label="Change colour theme">🎨</button>
+      <button class="theme-btn" id="themeBtn" type="button" aria-expanded="false" aria-label="Customise the app">🎨</button>
     </header>
     <div class="panel" id="themeCard" hidden>
-      <div class="topbar"><span class="label">Colour theme</span><button class="linkbtn" type="button" id="themeClose">Close</button></div>
+      <div class="topbar"><span class="label">Customise</span><button class="linkbtn" type="button" id="themeClose">Close</button></div>
+      <div class="look-sec"><span class="label">Profile</span>
+        <div class="look-row"><input type="text" id="lkName" maxlength="24" placeholder="Your name (for the greeting)" aria-label="Your name"></div>
+        <div class="look-row"><input type="text" id="lkTitle" maxlength="32" placeholder="App title" aria-label="App title"></div>
+        <div class="look-row" id="lkEmoji"></div>
+        <div class="look-row"><label class="linkbtn" style="cursor:pointer">Use a photo<input type="file" id="lkPhoto" accept="image/*" hidden></label><button type="button" class="linkbtn" id="lkPhotoOff" hidden>Remove photo</button></div>
+      </div>
+      <div class="look-sec"><span class="label">Mode</span><div class="chips" id="lkMode"></div></div>
+      <div class="look-sec"><span class="label">Gradient</span>
       <div class="swatches" id="swatches"></div>
       <div class="custom-cols"><span class="hint">Your own mix:</span>
         <label>1 <input type="color" data-g="g1"></label><label>2 <input type="color" data-g="g2"></label><label>3 <input type="color" data-g="g3"></label></div>
+      </div>
+      <div class="look-sec"><span class="label">Other colours</span>
+        <div class="look-row"><label class="look-row">Buttons &amp; links <input type="color" id="lkAccent"></label><label class="look-row">Background <input type="color" id="lkBg"></label><label class="look-row">Cards <input type="color" id="lkCard"></label><label class="look-row">Text <input type="color" id="lkInk"></label></div>
+        <button type="button" class="linkbtn" id="lkColReset">Reset these colours</button>
+      </div>
+      <div class="look-sec"><span class="label">Font</span><div class="look-row" id="lkFont"></div></div>
+      <div class="look-sec"><span class="label">Text size</span><div class="chips" id="lkSize"></div></div>
+      <div class="look-sec"><button type="button" class="linkbtn" id="lkReset">Reset everything to default</button></div>
     </div>
     <div class="panel exam-card" id="examCard" hidden>
       <div class="topbar"><span class="label">Exam countdown</span><button class="linkbtn" type="button" id="examClose">Close</button></div>
@@ -1439,6 +1465,68 @@ document.querySelectorAll("[data-g]").forEach(inp => inp.addEventListener("input
 }));
 applyTheme();
 
+/* ---------- Customise: profile, mode, colours, font, size ---------- */
+const FONTS = {
+  def: ["Default", null, '"Sora", sans-serif', '"Inter", sans-serif'],
+  round: ["Rounded", "Nunito:wght@400;600;700;800", '"Nunito", sans-serif', '"Nunito", sans-serif'],
+  easy: ["Easy to read", "Lexend:wght@400;500;600;700", '"Lexend", sans-serif', '"Lexend", sans-serif'],
+  modern: ["Modern", "Poppins:wght@400;500;600;700", '"Poppins", sans-serif', '"Poppins", sans-serif'],
+  serif: ["Classic", "Lora:wght@400;600;700&family=Playfair+Display:wght@600;700", '"Playfair Display", serif', '"Lora", serif'],
+  hand: ["Handwritten", "Patrick+Hand", '"Patrick Hand", cursive', '"Patrick Hand", cursive'],
+  comic: ["Comic", "Comic+Neue:wght@400;700", '"Comic Neue", cursive', '"Comic Neue", cursive'],
+  mono: ["Typewriter", "Space+Mono:wght@400;700", '"Space Mono", monospace', '"Space Mono", monospace']
+};
+const SIZES = [["S", 90], ["M", 100], ["L", 112], ["XL", 125]];
+const EMOJIS = ["🧬", "🔬", "🧪", "🧠", "🌿", "🫀", "🦠", "📚", "✏️", "⭐", "🔥", "🚀", "🐱", "🐶", "🦊", "🐼", "🐸", "🌸", "⚽", "🎧"];
+let look = store.get("bioa-look", {}); if (!look || typeof look !== "object") look = {};
+const fontLoaded = {};
+function loadFont(k) { const fam = FONTS[k] && FONTS[k][1]; if (!fam || fontLoaded[k]) return; fontLoaded[k] = 1;
+  const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=" + fam + "&display=swap"; document.head.appendChild(l); }
+function saveLook() { try { localStorage.setItem("bioa-look", JSON.stringify(look)); } catch { alert("Could not save: storage is full. Try a smaller photo."); } applyLook(); }
+function applyLook() {
+  const r = document.documentElement, st = r.style;
+  if (look.mode === "light" || look.mode === "dark") r.dataset.theme = look.mode; else delete r.dataset.theme;
+  [["accent", "--accent"], ["bg", "--bg"], ["card", "--surface"], ["ink", "--ink"]].forEach(([k, v]) => look[k] ? st.setProperty(v, look[k]) : st.removeProperty(v));
+  if (look.accent) st.setProperty("--accent-soft", "color-mix(in srgb, var(--accent) 14%, var(--surface))"); else st.removeProperty("--accent-soft");
+  if (look.card || look.ink) st.setProperty("--line", "color-mix(in srgb, var(--ink) 16%, var(--surface))"); else st.removeProperty("--line");
+  if (look.ink) st.setProperty("--muted", "color-mix(in srgb, var(--ink) 65%, var(--surface))"); else st.removeProperty("--muted");
+  const fk = FONTS[look.font] ? look.font : "def"; loadFont(fk);
+  if (fk === "def") { st.removeProperty("--font-display"); st.removeProperty("--font-body"); }
+  else { st.setProperty("--font-display", FONTS[fk][2]); st.setProperty("--font-body", FONTS[fk][3]); }
+  st.fontSize = (SIZES.find(z => z[0] === look.size) || SIZES[1])[1] + "%";
+  $("avatar").innerHTML = look.photo ? `<img src="${look.photo}" alt="">` : esc(look.emoji || "🧬");
+  $("appTitle").textContent = look.title || "Biology revision";
+  if (typeof renderDash === "function" && $("greet").textContent) { const hr = new Date().getHours(); $("greet").textContent = (hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening") + (look.name ? ", " + look.name : ""); }
+  // controls
+  $("lkName").value = look.name || ""; $("lkTitle").value = look.title || "";
+  $("lkEmoji").innerHTML = EMOJIS.map(e => `<button type="button" class="emo" data-emo="${e}" aria-pressed="${!look.photo && (look.emoji || "🧬") === e}">${e}</button>`).join("");
+  $("lkPhotoOff").hidden = !look.photo;
+  $("lkMode").innerHTML = [["auto", "Match device"], ["light", "Light"], ["dark", "Dark"]].map(([k, t]) => `<button type="button" class="chip" data-mode-lk="${k}" aria-pressed="${(look.mode || "auto") === k}">${t}</button>`).join("");
+  const cs = getComputedStyle(r), hex = v => { const c = cs.getPropertyValue(v).trim(); return /^#[0-9a-f]{6}$/i.test(c) ? c : "#888888"; };
+  $("lkAccent").value = look.accent || hex("--accent"); $("lkBg").value = look.bg || hex("--bg"); $("lkCard").value = look.card || hex("--surface"); $("lkInk").value = look.ink || hex("--ink");
+  $("lkFont").innerHTML = Object.entries(FONTS).map(([k, [n, , d]]) => `<button type="button" class="fontbtn" data-font="${k}" style="font-family:${d.replace(/"/g, "'")}" aria-pressed="${fk === k}">${n}</button>`).join("");
+  $("lkSize").innerHTML = SIZES.map(([k]) => `<button type="button" class="chip" data-size="${k}" aria-pressed="${(look.size || "M") === k}">${k}</button>`).join("");
+}
+$("themeBtn").addEventListener("click", () => Object.keys(FONTS).forEach(loadFont));
+$("lkName").addEventListener("change", e => { look.name = e.target.value.trim(); saveLook(); });
+$("lkTitle").addEventListener("change", e => { look.title = e.target.value.trim(); saveLook(); });
+$("lkEmoji").addEventListener("click", e => { const b = e.target.closest("[data-emo]"); if (!b) return; look.emoji = b.dataset.emo; delete look.photo; saveLook(); });
+$("lkPhoto").addEventListener("change", e => {
+  const file = e.target.files[0]; if (!file) return;
+  const rd = new FileReader(); rd.onload = () => { const im = new Image(); im.onload = () => {
+    const z = 160, c = document.createElement("canvas"), m = Math.min(im.width, im.height); c.width = c.height = z;
+    c.getContext("2d").drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, z, z);
+    look.photo = c.toDataURL("image/jpeg", 0.8); saveLook(); }; im.src = rd.result; }; rd.readAsDataURL(file); e.target.value = "";
+});
+$("lkPhotoOff").addEventListener("click", () => { delete look.photo; saveLook(); });
+$("lkMode").addEventListener("click", e => { const b = e.target.closest("[data-mode-lk]"); if (!b) return; look.mode = b.dataset.modeLk; saveLook(); });
+[["lkAccent", "accent"], ["lkBg", "bg"], ["lkCard", "card"], ["lkInk", "ink"]].forEach(([id, k]) => $(id).addEventListener("input", e => { look[k] = e.target.value; saveLook(); }));
+$("lkColReset").addEventListener("click", () => { ["accent", "bg", "card", "ink"].forEach(k => delete look[k]); saveLook(); });
+$("lkFont").addEventListener("click", e => { const b = e.target.closest("[data-font]"); if (!b) return; look.font = b.dataset.font; saveLook(); });
+$("lkSize").addEventListener("click", e => { const b = e.target.closest("[data-size]"); if (!b) return; look.size = b.dataset.size; saveLook(); });
+$("lkReset").addEventListener("click", () => { if (!confirm("Reset your name, picture, colours, font and size?")) return; look = {}; theme = { name: "sunset" }; store.set("bioa-theme", theme); applyTheme(); saveLook(); });
+applyLook();
+
 /* ---------- Home dashboard + exam countdown ---------- */
 const PAPERS3 = [["p1", "Paper 1"], ["p2", "Paper 2"], ["p3", "Paper 3"]];
 let exams = store.get("bioa-exams", {}); if (!exams || typeof exams !== "object") exams = {};
@@ -1475,7 +1563,7 @@ $("examRows").addEventListener("change", e => {
 $("cdBigBtn").addEventListener("click", () => { cdBig = !cdBig; store.set("bioa-cdbig", cdBig); renderExams(); });
 function renderDash() {
   const hr = new Date().getHours();
-  $("greet").textContent = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
+  $("greet").textContent = (hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening") + (look.name ? ", " + look.name : "");
   const sOf = k => { const s = store.get(k, { last: null, n: 0 }); return s && (s.last === today() || s.last === yesterday()) ? s.n : 0; };
   const streak = Math.max(sOf("bioa-dstreak"), sOf("bioa-def-dstreak"));
   $("tStreak").innerHTML = `<span class="t-label">🔥 Daily streak</span><span class="t-big">${streak} day${streak === 1 ? "" : "s"}</span>
