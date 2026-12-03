@@ -254,6 +254,20 @@ body { background:
 #dailyPanel .btn:disabled { opacity: .7; }
 #dailyPanel .linkbtn { color: rgba(255,255,255,.9); }
 @media (min-width: 720px) { .dash { grid-template-columns: repeat(3, 1fr); } .tile.big-cd { grid-column: 1 / -1; } }
+.flash-grid { display: grid; gap: 14px; }
+@media (min-width: 640px) { .flash-grid { grid-template-columns: 1fr 1fr; } }
+.flash { perspective: 1200px; cursor: pointer; outline: none; }
+.flash:focus-visible .fc-face { box-shadow: 0 0 0 3px var(--accent); }
+.fc-inner { display: grid; transition: transform .5s cubic-bezier(.2,.7,.2,1); transform-style: preserve-3d; }
+.flash.flipped .fc-inner { transform: rotateY(180deg); }
+.fc-face { grid-area: 1 / 1; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 22px; padding: 20px; display: grid; gap: 10px; align-content: center; min-height: 190px; box-shadow: 0 12px 30px -18px rgba(25,35,90,.45); }
+.fc-front { background: linear-gradient(135deg, var(--g1), color-mix(in srgb, var(--g1) 45%, var(--g2))); color: #fff; }
+.fc-front .label, .fc-front .hint { color: rgba(255,255,255,.85); }
+.fc-front .lvl { color: #fff; }
+.fc-term { font: 700 1.35rem var(--font-display); line-height: 1.2; }
+.fc-back { background: var(--surface); color: var(--ink); border: 1px solid var(--line); transform: rotateY(180deg); align-content: start; }
+.fc-rate { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+@media (prefers-reduced-motion: reduce) { .fc-inner { transition: none; } }
 </style>
 
 <div class="timer" id="timer" hidden>
@@ -377,7 +391,13 @@ body { background:
     </div>
     <div id="glossary" hidden style="display:grid;gap:14px">
       <input type="search" id="glossSearch" placeholder="Search definitions, e.g. osmosis, antigen, allele" aria-label="Search definitions">
-      <div class="panel"><div class="list" id="glossList"></div></div>
+      <div class="row" id="glossView" style="align-items:center">
+        <div class="chips"><button type="button" class="chip" data-gv="list">List</button><button type="button" class="chip" data-gv="flash">Flashcards</button></div>
+        <button type="button" class="linkbtn" id="flashShuffle" hidden>Shuffle</button>
+        <button type="button" class="linkbtn" id="flashReset" hidden>Flip all back</button>
+      </div>
+      <div class="panel" id="glossPanel"><div class="list" id="glossList"></div></div>
+      <div class="flash-grid" id="flashGrid" hidden></div>
     </div>
 
     <div id="processes" hidden style="display:grid;gap:14px">
@@ -1639,9 +1659,58 @@ function renderProgress() {
   $("resetBtn").hidden = !Object.keys(stats).length;
 }
 
+let glossView = store.get("bioa-glossview", "list"); if (!["list", "flash"].includes(glossView)) glossView = "list";
+let flashOrder = null;
+function renderFlash(items) {
+  if (flashOrder) items = items.slice().sort((a, b) => (flashOrder.get(a.id) ?? 0) - (flashOrder.get(b.id) ?? 0));
+  $("flashGrid").innerHTML = items.length ? items.map(d => `
+    <div class="flash" role="button" tabindex="0" aria-pressed="false" data-fid="${d.id}" aria-label="Flashcard: ${esc(d.term)}. Tap to flip.">
+      <div class="fc-inner">
+        <div class="fc-face fc-front">
+          <span class="label">${esc(SUBS[d.sub])} ${lvlPill(d)}</span>
+          <span class="fc-term">${esc(d.term)}</span>
+          <span class="hint">Tap to reveal the definition</span>
+        </div>
+        <div class="fc-face fc-back">
+          <span class="label">${esc(d.term)}</span>
+          <span>${defHTML(d.def)}</span>
+          <div class="fc-rate"><button type="button" class="btn small" data-rate="1">✓ Knew it</button><button type="button" class="btn secondary small" data-rate="0">✗ Didn't</button></div>
+        </div>
+      </div>
+    </div>`).join("") : `<p class="muted">No definitions match. Try another word or select more subtopics.</p>`;
+}
+$("glossView").addEventListener("click", e => {
+  const v = e.target.closest("[data-gv]");
+  if (v) { glossView = v.dataset.gv; store.set("bioa-glossview", glossView); renderGlossary(); return; }
+  if (e.target.closest("#flashShuffle")) { flashOrder = new Map(shuffle(DEFINITIONS.map(d => d.id)).map((id, i) => [id, i])); renderGlossary(); return; }
+  if (e.target.closest("#flashReset")) document.querySelectorAll(".flash.flipped").forEach(c => { c.classList.remove("flipped"); c.setAttribute("aria-pressed", "false"); });
+});
+function flipCard(c) { c.classList.toggle("flipped"); c.setAttribute("aria-pressed", c.classList.contains("flipped")); }
+$("flashGrid").addEventListener("click", e => {
+  const r = e.target.closest("[data-rate]"), c = e.target.closest(".flash");
+  if (!c) return;
+  if (r) {
+    const d = DEFINITIONS[Number(c.dataset.fid)];
+    record(d, r.dataset.rate === "1");
+    const pill = c.querySelector(".fc-front .lvl"); if (pill) pill.outerHTML = lvlPill(d);
+    c.querySelector(".fc-rate").innerHTML = `<span class="hint">Saved. Next review ${whenText(statOf(d).due)}.</span>`;
+    setTimeout(() => { c.classList.remove("flipped"); c.setAttribute("aria-pressed", "false"); }, 900);
+    return;
+  }
+  flipCard(c);
+});
+$("flashGrid").addEventListener("keydown", e => {
+  const c = e.target.closest(".flash"); if (!c || e.target !== c) return;
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flipCard(c); }
+});
 function renderGlossary() {
   const q = norm($("glossSearch").value || "");
   const items = DEFINITIONS.filter(d => inSel(d) && (!q || norm(d.term + " " + defPlain(d.def)).includes(q)));
+  [...$("glossView").querySelectorAll("[data-gv]")].forEach(b => b.setAttribute("aria-pressed", b.dataset.gv === glossView));
+  const flash = glossView === "flash";
+  $("glossPanel").hidden = flash; $("flashGrid").hidden = !flash;
+  $("flashShuffle").hidden = $("flashReset").hidden = !flash;
+  if (flash) { renderFlash(items); return; }
   $("glossList").innerHTML = items.length ? items.map(d => `
     <div class="item l-${level(d)}">
       <span class="label">${esc(SUBS[d.sub])} ${lvlPill(d)}</span>
