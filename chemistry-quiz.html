@@ -73,8 +73,9 @@ mark { background: var(--mark); color: inherit; padding: 0 2px; border-radius: 3
 .chip .n { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); }
 .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
 .chip[aria-pressed="true"] .n { color: var(--surface); opacity: .8; }
-.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 5px; }
-.tab { font: 600 0.9rem var(--font-body); padding: 10px 6px; border-radius: 8px; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
+.tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 4px; position: sticky; top: 8px; z-index: 20; box-shadow: 0 2px 10px rgba(0,0,0,.05); }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { flex: 1 0 auto; white-space: nowrap; font: 600 0.88rem var(--font-body); padding: 9px 14px; border-radius: 999px; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
 .tab[aria-selected="true"] { background: var(--accent); color: var(--surface); }
 .btn { font: 600 1rem var(--font-body); border-radius: 10px; padding: 12px 20px; cursor: pointer; border: 1px solid var(--accent); background: var(--accent); color: var(--surface); }
 .btn.secondary { background: transparent; color: var(--accent); }
@@ -162,8 +163,27 @@ textarea { min-height: 110px; }
 .btn.small { padding: 7px 12px; font-size: .88rem; }
 .steps { margin: 4px 0 0; padding-left: 1.3rem; display: grid; gap: 4px; }
 .linkbtn { font: 500 .85rem var(--font-body); background: none; border: 0; padding: 0; color: var(--muted); text-decoration: underline; cursor: pointer; justify-self: start; }
+details.topics > summary { list-style: none; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+details.topics > summary::-webkit-details-marker { display: none; }
+details.topics > summary .sum { flex: 1; font-weight: 600; }
+details.topics > summary .edit { font: 600 .85rem var(--font-body); color: var(--accent); }
+details.topics[open] > summary .edit::after { content: " ▲"; } details.topics:not([open]) > summary .edit::after { content: " ▼"; }
+.topics-body { display: grid; gap: 18px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.sub-sec { display: grid; gap: 10px; }
+.set-row { display: grid; gap: 8px; }
+.set-row + .set-row { border-top: 1px solid var(--line); padding-top: 14px; }
+.startbar { position: sticky; bottom: 0; z-index: 15; margin-inline: -16px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--bg) 95%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-top: 1px solid var(--line); }
+.startbar { flex-wrap: nowrap; align-items: center; }
+.startbar .btn { flex: 0 0 auto; }
+.startbar #poolInfo { font-size: .85rem; line-height: 1.3; }
+.dsizes { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.dsizes .chip { padding: 5px 12px; }
+.timer { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom)); right: 16px; z-index: 50; font: 600 .95rem var(--font-mono); padding: 8px 14px; border-radius: 999px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0,0,0,.12); cursor: pointer; }
+.timer.warn { color: var(--warn); border-color: var(--warn); } .timer.over { color: var(--bad); border-color: var(--bad); } .timer.paused { opacity: .6; }
+#modeInfo { font-size: .95rem; }
 </style>
 
+<button class="timer" id="timer" type="button" hidden aria-live="off"></button>
 <main class="wrap">
   <section id="setup">
     <div style="display:grid;gap:8px">
@@ -185,7 +205,10 @@ textarea { min-height: 110px; }
       <div id="dailyBody" style="display:grid;gap:12px"></div>
     </div>
 
-    <div class="panel" id="modPanel">
+    <details class="panel topics" id="topicsBox">
+      <summary><span class="label">Topics</span><span class="sum" id="topicSummary"></span><span class="edit">Edit</span></summary>
+      <div class="topics-body">
+    <div class="sub-sec" id="modPanel">
       <div class="topbar">
         <span class="label">Modules</span>
         <button class="chip" id="toggleMods" type="button">Select all</button>
@@ -193,7 +216,7 @@ textarea { min-height: 110px; }
       <div class="chips" id="modChips"></div>
     </div>
 
-    <div class="panel" id="subPanel">
+    <div class="sub-sec" id="subPanel">
       <div class="topbar">
         <span class="label">Subtopics · tap to include or leave out</span>
         <button class="chip" id="weakestBtn" type="button">Pick my weakest</button>
@@ -201,17 +224,26 @@ textarea { min-height: 110px; }
       <p class="hint" id="subHint">The percentage on a subtopic is your accuracy so far.</p>
       <div id="subList" style="display:grid;gap:14px"></div>
     </div>
+      </div>
+    </details>
 
-    <div class="panel" id="srcPanel">
+    <div class="panel" id="setPanel">
+    <div class="set-row" id="srcPanel">
       <span class="label">Question source</span>
       <div class="chips" id="srcChips"></div>
     </div>
-    <div class="panel" id="lengthPanel">
+    <div class="set-row" id="lengthPanel">
       <span class="label">How many</span>
       <div class="chips" id="lengthChips"></div>
     </div>
+    <div class="set-row" id="timerRow">
+      <span class="label">Exam timer</span>
+      <div class="chips"><button class="chip" id="timerChip" type="button" aria-pressed="false">Off</button></div>
+      <span class="hint" id="timerHint">Times you like the real exam: 1.2 minutes per mark. Tap the clock to pause.</span>
+    </div>
+    </div>
 
-    <div class="row" id="startRow">
+    <div class="row startbar" id="startRow">
       <button class="btn" id="startBtn" type="button">Start</button>
       <span class="muted" id="poolInfo"></span>
     </div>
@@ -316,6 +348,7 @@ textarea { min-height: 110px; }
       <button class="btn secondary" id="wBack" type="button">Back to list</button>
     </div>
     <div id="wAnswer" hidden style="display:grid;gap:14px">
+      <p class="hint" id="wTime" hidden></p>
       <div class="ms"><span class="label">OCR mark scheme</span><div id="wMS" class="ppimg"></div></div>
       <div class="panel"><span class="label">How many marks would you get?</span><div class="chips" id="wScore"></div></div>
       <div class="row"><button class="btn secondary" id="wBack2" type="button">Back to list</button></div>
@@ -1093,6 +1126,9 @@ function renderSetup() {
   const isQuizLike = mode === "quiz" || mode === "defs";
   $("modPanel").hidden = mode === "rx";
   $("srcPanel").hidden = mode !== "quiz";
+  $("timerRow").hidden = !["quiz", "defs", "pp"].includes(mode);
+  $("setPanel").hidden = !["quiz", "defs", "pp"].includes(mode);
+  $("timerChip").textContent = timed ? "On" : "Off"; $("timerChip").setAttribute("aria-pressed", timed);
   $("dailyPanel").hidden = mode !== "quiz" && mode !== "defs";
   $("subPanel").hidden = mode === "rx";
   $("lengthPanel").hidden = !isQuizLike;
@@ -1109,6 +1145,13 @@ function renderSetup() {
     return `<button type="button" class="chip" data-mod="${m}" aria-pressed="${mods.has(m)}">${esc(MODULES[m])} <span class="n">${n}</span></button>`;
   }).join("");
   $("toggleMods").textContent = mods.size === MOD_KEYS.length ? "Clear all" : "Select all";
+  $("topicsBox").hidden = $("modPanel").hidden;
+  {
+    const withItems = s => src.some(q => q.sub === s);
+    const all = SUB_KEYS.filter(withItems), on = MOD_KEYS.filter(m => mods.has(m)).flatMap(m => subsOf(m)).filter(s => !off.has(s) && withItems(s));
+    $("topicSummary").textContent = !on.length ? "Nothing selected" : on.length === all.length ? "All topics" :
+      `${new Set(on.map(s => MOD_KEYS.find(m => subsOf(m).includes(s)))).size} module${mods.size === 1 ? "" : "s"} · ${on.length} of ${all.length} subtopics`;
+  }
   renderSubs();
 
   if (mode === "gloss") { renderGlossary(); return; }
@@ -1209,12 +1252,12 @@ function renderDaily() {
     <div class="progress"><div style="width:${total ? (done / total) * 100 : 0}%"></div></div>
     <div>${finished ? `<b>Done for today.</b> ${right}/${total} correct.${total - right ? ` The ${total - right} you got wrong will be in tomorrow's set.` : ""}` :
       `<b>${done} of ${total} done</b>${done ? ` · ${right} correct` : ""}.${daily.carried ? ` Includes ${daily.carried} from yesterday to try again.` : ""}`}</div>
-    <div class="chips">${DSIZES.map(n => `<button type="button" class="chip" data-dsize="${n}" aria-pressed="${n === dSize}">${n} a day</button>`).join("")}</div>
+    <div class="dsizes"><span class="hint">Per day</span>${DSIZES.map(n => `<button type="button" class="chip" data-dsize="${n}" aria-pressed="${n === dSize}">${n}</button>`).join("")}</div>
     <div class="row">
       <button class="btn" type="button" id="dayStart" ${finished ? "disabled" : ""}>${finished ? "Come back tomorrow" : done ? `Continue (${left} left)` : `Start today's ${isDefs() ? "definitions" : "questions"}`}</button>
-      ${done ? "" : `<button class="btn secondary" type="button" id="dayRebuild">Rebuild from my topics</button>`}
+      ${done ? "" : `<button class="linkbtn" type="button" id="dayRebuild" style="align-self:center">Rebuild from my topics</button>`}
     </div>
-    <span class="muted" style="font-size:.88rem">Built from the modules and subtopics${isDefs() ? "" : " and question source"} you select below. It mixes questions you got wrong yesterday, then ones due for review, then new ones. A new set is made each day.</span>`;
+    <span class="hint">Uses your topics below. Yesterday's mistakes first, then reviews due, then new ones.</span>`;
 }
 $("dailyBody").addEventListener("click", e => {
   const sz = e.target.closest("[data-dsize]");
@@ -1358,7 +1401,38 @@ $("glossSearch").addEventListener("input", renderGlossary);
 $("rxSearch").addEventListener("input", renderReactions);
 $("rxGroups").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (b) { rxGroup = b.dataset.g; renderReactions(); } });
 
-function show(view) { ["setup", "quiz", "defs", "results", "written"].forEach(v => $(v).hidden = v !== view); window.scrollTo(0, 0); }
+/* ---------- Exam timer (1.2 minutes per mark) ---------- */
+let timed = !!store.get("chemq-timed", false);
+let timer = null;
+const fmt = ms => { const s = Math.round(Math.abs(ms) / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+function startTimer(marks) {
+  stopTimer();
+  if (!timed || !marks) return;
+  timer = { total: marks * 1.2 * 6e4, used: 0, since: Date.now(), paused: false };
+  timer.iv = setInterval(tick, 500); tick(); $("timer").hidden = false;
+}
+function used() { return timer.used + (timer.paused ? 0 : Date.now() - timer.since); }
+function tick() {
+  if (!timer) return;
+  const left = timer.total - used(), el = $("timer");
+  el.textContent = (timer.paused ? "⏸ " : "⏱ ") + (left >= 0 ? fmt(left) : "+" + fmt(left) + " over");
+  el.className = "timer" + (left < 0 ? " over" : left < timer.total * 0.2 ? " warn" : "") + (timer.paused ? " paused" : "");
+}
+function stopTimer() {
+  if (!timer) return null;
+  clearInterval(timer.iv);
+  const r = { used: used(), total: timer.total };
+  timer = null; $("timer").hidden = true; return r;
+}
+const timeLine = r => r ? `Time: ${fmt(r.used)} (target ${fmt(r.total)})${r.used > r.total ? `, ${fmt(r.used - r.total)} over` : ", inside the time"}.` : "";
+$("timer").addEventListener("click", () => {
+  if (!timer) return;
+  if (timer.paused) { timer.since = Date.now(); timer.paused = false; } else { timer.used += Date.now() - timer.since; timer.paused = true; }
+  tick();
+});
+$("timerChip").addEventListener("click", () => { timed = !timed; store.set("chemq-timed", timed); renderSetup(); });
+function show(view) {
+  if (view === "setup") stopTimer(); ["setup", "quiz", "defs", "results", "written"].forEach(v => $(v).hidden = v !== view); window.scrollTo(0, 0); }
 const cap = list => (length === "All" ? list : list.slice(0, length));
 function begin(list, weak) {
   if (!list.length) return;
@@ -1398,6 +1472,7 @@ $("resetBtn").addEventListener("click", () => {
 function startQuiz(questions) {
   state = { kind: "quiz", list: questions.map(q => ({ ...q, shuffled: shuffle(q.options) })), i: 0, correct: 0, answers: [] };
   show("quiz"); renderQuestion();
+  startTimer(state.list.length);
 }
 function renderQuestion() {
   const q = state.list[state.i], total = state.list.length;
@@ -1464,6 +1539,7 @@ document.addEventListener("keydown", e => {
 function startDefs(list) {
   state = { kind: "defs", list, i: 0, correct: 0, answers: [] };
   show("defs"); renderDef();
+  startTimer(list.reduce((t, d) => t + Math.max(1, d.checks.length), 0));
 }
 function renderDef() {
   const d = state.list[state.i], total = state.list.length;
@@ -1561,10 +1637,13 @@ function openWritten(w) {
   $("wAnswer").hidden = true; $("wRevealRow").hidden = false;
   putImg($("wQ"), w.key, "q" + w.n);
   show("written");
+  $("wTime").hidden = true;
+  startTimer(w.marks);
 }
 $("ppItems").addEventListener("click", e => { const b = e.target.closest("[data-w]"); if (b) openWritten(WRITTEN[Number(b.dataset.w)]); });
 $("wReveal").addEventListener("click", () => {
   putImg($("wMS"), wCur.key, "m" + wCur.n);
+  const tr = stopTimer(); $("wTime").hidden = !tr; $("wTime").textContent = timeLine(tr);
   $("wScore").innerHTML = Array.from({ length: wCur.marks + 1 }, (_, k) => `<button type="button" class="chip" data-score="${k}">${k}</button>`).join("");
   $("wInput").disabled = true; $("wRevealRow").hidden = true; $("wAnswer").hidden = false;
 });
@@ -1585,6 +1664,7 @@ $("wBack2").addEventListener("click", wBack);
 
 /* ---------- Results ---------- */
 function finish() {
+  const tres = stopTimer();
   const total = state.answers.length;
   const pct = total ? Math.round((state.correct / total) * 100) : 0;
   const isQuiz = state.kind === "quiz";
@@ -1595,7 +1675,7 @@ function finish() {
               pct >= 40 ? "Getting there. Review the list below, then retry." :
                           "Keep going. Learn the wording below, then retry the missed ones.";
   const weakLeft = (isQuiz ? QUESTIONS : DEFINITIONS).filter(isWeak).length;
-  $("scoreLine").textContent = `${state.correct} out of ${total} ${isQuiz ? "correct" : "secure"}. ${msg} You have ${weakLeft} weak spot${weakLeft === 1 ? "" : "s"} saved.`;
+  $("scoreLine").textContent = `${state.correct} out of ${total} ${isQuiz ? "correct" : "secure"}. ${msg} You have ${weakLeft} weak spot${weakLeft === 1 ? "" : "s"} saved.` + (tres ? " " + timeLine(tres) : "");
   const key = "chemq-best-" + state.kind;
   const best = store.get(key, null);
   if (!state.weak && total >= 5 && (!best || pct > best.pct)) store.set(key, { pct, correct: state.correct, total });
