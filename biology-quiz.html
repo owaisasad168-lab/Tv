@@ -1440,7 +1440,22 @@ const THEMES = {
   forest: ["Forest", "#2e7d4f", "#8cc63f", "#1f9e89"],
   berry: ["Berry", "#b5179e", "#ff5d8f", "#7209b7"],
   citrus: ["Citrus", "#e8590c", "#f5a300", "#d6336c"],
-  mono: ["Mono", "#2b2f3a", "#7a8194", "#3f4656"]
+  mono: ["Mono", "#2b2f3a", "#7a8194", "#3f4656"],
+  lavender: ["Lavender", "#7b61ff", "#c3a6ff", "#9d7bea"],
+  peach: ["Peach", "#ff8a5b", "#ffc387", "#ff6f91"],
+  mint: ["Mint", "#11998e", "#38ef7d", "#0fa3b1"],
+  midnight: ["Midnight", "#141e30", "#243b55", "#4b6cb7"],
+  candy: ["Candy", "#ff5fa2", "#7ec8ff", "#b98cff"],
+  aurora: ["Aurora", "#00c9a7", "#845ec2", "#4d8af0"],
+  coral: ["Coral", "#ff6b6b", "#feca57", "#ff9ff3"],
+  rosegold: ["Rose gold", "#b76e79", "#e8b4a0", "#c9877e"],
+  neon: ["Neon", "#ff00a8", "#00e5ff", "#7a00ff"],
+  coffee: ["Coffee", "#6f4e37", "#c69c6d", "#8b5e3c"],
+  sky: ["Sky", "#4facfe", "#00f2fe", "#6a8dff"],
+  galaxy: ["Galaxy", "#2b1055", "#7597de", "#d53369"],
+  lemon: ["Lemon", "#f7b733", "#fc4a1a", "#f9d423"],
+  ruby: ["Ruby", "#9b1b30", "#e0405c", "#5c0f1e"],
+  ice: ["Ice", "#74b9ff", "#a29bfe", "#81ecec"]
 };
 let theme = store.get("bioa-theme", { name: "sunset" });
 if (!theme || typeof theme !== "object") theme = { name: "sunset" };
@@ -1474,7 +1489,21 @@ const FONTS = {
   serif: ["Classic", "Lora:wght@400;600;700&family=Playfair+Display:wght@600;700", '"Playfair Display", serif', '"Lora", serif'],
   hand: ["Handwritten", "Patrick+Hand", '"Patrick Hand", cursive', '"Patrick Hand", cursive'],
   comic: ["Comic", "Comic+Neue:wght@400;700", '"Comic Neue", cursive', '"Comic Neue", cursive'],
-  mono: ["Typewriter", "Space+Mono:wght@400;700", '"Space Mono", monospace', '"Space Mono", monospace']
+  mono: ["Typewriter", "Space+Mono:wght@400;700", '"Space Mono", monospace', '"Space Mono", monospace'],
+  quick: ["Quicksand", "Quicksand:wght@400;500;600;700", '"Quicksand", sans-serif', '"Quicksand", sans-serif'],
+  mont: ["Montserrat", "Montserrat:wght@400;500;600;700", '"Montserrat", sans-serif', '"Montserrat", sans-serif'],
+  raleway: ["Elegant", "Raleway:wght@400;500;600;700", '"Raleway", sans-serif', '"Raleway", sans-serif'],
+  dm: ["Clean", "DM+Sans:wght@400;500;700", '"DM Sans", sans-serif', '"DM Sans", sans-serif'],
+  outfit: ["Outfit", "Outfit:wght@400;500;600;700", '"Outfit", sans-serif', '"Outfit", sans-serif'],
+  grotesk: ["Techy", "Space+Grotesk:wght@400;500;600;700", '"Space Grotesk", sans-serif', '"Space Grotesk", sans-serif'],
+  atkinson: ["Extra clear", "Atkinson+Hyperlegible:wght@400;700", '"Atkinson Hyperlegible", sans-serif', '"Atkinson Hyperlegible", sans-serif'],
+  fredoka: ["Bubbly", "Fredoka:wght@400;500;600", '"Fredoka", sans-serif', '"Fredoka", sans-serif'],
+  baloo: ["Playful", "Baloo+2:wght@400;500;700", '"Baloo 2", sans-serif', '"Baloo 2", sans-serif'],
+  merri: ["Bookish", "Merriweather:wght@400;700", '"Merriweather", serif', '"Merriweather", serif'],
+  slab: ["Slab", "Roboto+Slab:wght@400;600;700", '"Roboto Slab", serif', '"Roboto Slab", serif'],
+  caveat: ["Notebook", "Caveat:wght@500;700&family=Kalam:wght@400;700", '"Caveat", cursive', '"Kalam", cursive'],
+  pacifico: ["Retro", "Pacifico&family=Nunito:wght@400;600;700", '"Pacifico", cursive', '"Nunito", sans-serif'],
+  bebas: ["Bold headings", "Bebas+Neue&family=Inter:wght@400;500;600", '"Bebas Neue", sans-serif', '"Inter", sans-serif']
 };
 const SIZES = [["S", 90], ["M", 100], ["L", 112], ["XL", 125]];
 const EMOJIS = ["🧬", "🔬", "🧪", "🧠", "🌿", "🫀", "🦠", "📚", "✏️", "⭐", "🔥", "🚀", "🐱", "🐶", "🦊", "🐼", "🐸", "🌸", "⚽", "🎧"];
