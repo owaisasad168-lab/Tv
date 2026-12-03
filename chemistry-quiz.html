@@ -268,6 +268,27 @@ body { background:
 .fc-back { background: var(--surface); color: var(--ink); border: 1px solid var(--line); transform: rotateY(180deg); align-content: start; }
 .fc-rate { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 @media (prefers-reduced-motion: reduce) { .fc-inner { transition: none; } }
+.mine-img { max-width: 100%; max-height: 240px; border-radius: 12px; border: 1px solid var(--line); justify-self: start; }
+.fc-face .mine-img { max-height: 130px; }
+#mineForm { display: grid; gap: 12px; }
+#mineForm label { display: grid; gap: 6px; font-size: .9rem; }
+#mineForm input[type=text], #mineForm textarea, #mineForm select { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; }
+#mineForm textarea { min-height: 70px; resize: vertical; }
+.mine-row { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
+.mine-del { color: var(--bad); }
+details.mech { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; background: var(--surface); color: var(--ink); }
+details.mech summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+.mech-body { display: grid; gap: 6px; margin-top: 8px; overflow-x: auto; }
+.mech-svg { width: 100%; min-width: 320px; height: auto; }
+.mech-svg .at { fill: currentColor; font-family: var(--font-body); }
+.mech-svg .dl { fill: var(--muted); }
+.mech-svg .st { fill: var(--muted); }
+.mech-svg .bd, .mech-svg .ring { stroke: currentColor; stroke-width: 2; fill: none; }
+.mech-svg .ca { stroke: var(--accent); stroke-width: 2; fill: none; }
+.mech-svg .mk { fill: var(--accent); }
+.mech-svg .ra { stroke: currentColor; stroke-width: 2; }
+.mech-svg .mk2, .mech-svg .lp { fill: currentColor; }
+.mech-eq { white-space: pre; font-family: var(--font-mono); font-size: .82rem; overflow-x: auto; }
 </style>
 
 <div class="timer" id="timer" hidden>
@@ -312,6 +333,7 @@ body { background:
       <button class="tab" role="tab" data-mode="gloss" type="button">Glossary</button>
       <button class="tab" role="tab" data-mode="pp" type="button">Past papers</button>
       <button class="tab" role="tab" data-mode="rx" type="button">Reactions</button>
+      <button class="tab" role="tab" data-mode="mine" type="button">Add your own</button>
     </div>
     <p class="muted" id="modeInfo"></p>
     <div class="panel" id="dailyPanel">
@@ -389,6 +411,14 @@ body { background:
       <p class="muted" id="ppInfo"></p>
       <div id="ppItems" style="display:grid;gap:10px"></div>
     </div>
+    <div id="mine" hidden style="display:grid;gap:14px">
+      <div class="panel">
+        <span class="label">What do you want to add?</span>
+        <div class="chips" id="mineKinds"><button type="button" class="chip" data-k="mcq">Question</button><button type="button" class="chip" data-k="defs">Definition</button><button type="button" class="chip" data-k="rx">Reaction</button></div>
+        <form id="mineForm" autocomplete="off"></form>
+      </div>
+      <div class="panel"><span class="label">Your items</span><div class="list" id="mineList"></div></div>
+    </div>
     <div id="glossary" hidden style="display:grid;gap:14px">
       <input type="search" id="glossSearch" placeholder="Search definitions, e.g. enthalpy, ligand, isomer" aria-label="Search definitions">
       <div class="row" id="glossView" style="align-items:center">
@@ -421,6 +451,7 @@ body { background:
     <div class="progress"><div id="progressFill"></div></div>
     <span class="label" id="qTopic" style="color:var(--accent)"></span>
     <h2 id="qText"></h2>
+    <div id="qImg"></div>
     <div class="options" id="options"></div>
     <div id="feedback" hidden style="display:grid;gap:12px"></div>
     <div class="row" style="justify-content:space-between">
@@ -1150,7 +1181,14 @@ MCQ.push(
 ["O.S", "Which process does not involve infrared radiation?\n\n[June 2025 Paper 2, Q12]", ["Catalytic ozone depletion", "Monitoring toxic gases in the air", "Measuring ethanol in breathalyser tests", "Global warming"], "Answer from the OCR mark scheme.", ""]
 );
 
-
+/* ---------- Your own items (stored on this device) ---------- */
+const MINE = (() => { try { const v = JSON.parse(localStorage.getItem("chemq-mine") || "{}"); return { mcq: v.mcq || [], defs: v.defs || [], rx: v.rx || [] }; } catch { return { mcq: [], defs: [], rx: [] }; } })();
+const IMG = {};
+MINE.mcq.forEach(m => { if (!SUBS[m.sub]) return; const t = m.q + " [Your question]"; MCQ.push([m.sub, t, [m.a, ...m.w], m.ex || "Your own question.", ""]); if (m.img) IMG["q:" + t] = m.img; });
+MINE.defs.forEach(d => { if (!SUBS[d.sub]) return; let def = d.def; const keys = d.keys.filter(Boolean);
+  keys.forEach(k => { const i = def.toLowerCase().indexOf(k.toLowerCase()); if (i >= 0 && !def.slice(0, i).includes("{{" + k)) def = def.slice(0, i) + "{{" + def.slice(i, i + k.length) + "}}" + def.slice(i + k.length); });
+  DEFS.push([d.sub, d.term, def, keys]); if (d.img) IMG["d:" + d.term] = d.img; });
+MINE.rx.forEach(r => { if (!RX_GROUPS.includes(r.group)) return; RX.push([r.group, r.name, r.rc, r.type, r.type, r.eq, r.tip || "", null]); if (r.img) IMG["r:" + r.name] = r.img; });
 
 const MOD_KEYS = Object.keys(MODULES);
 const SUB_KEYS = Object.keys(SUBS);
@@ -1177,7 +1215,7 @@ function norm(s) { return String(s).toLowerCase().replace(/[₀-₉⁺⁻−–�
 
 /* ---------- Saved state (this device only) ---------- */
 let mode = store.get("chemq-mode", "quiz");
-if (!["quiz", "defs", "gloss", "rx", "pp"].includes(mode)) mode = "quiz";
+if (!["quiz", "defs", "gloss", "rx", "pp", "mine"].includes(mode)) mode = "quiz";
 let mods = new Set(store.get("chemq-mods", MOD_KEYS).filter(m => MOD_KEYS.includes(m)));
 if (!mods.size) mods = new Set(MOD_KEYS);
 let off = new Set(store.get("chemq-off", []).filter(s => SUB_KEYS.includes(s)));
@@ -1326,6 +1364,81 @@ $("tDue").addEventListener("click", e => {
   if (mode !== "quiz" && mode !== "defs") { mode = "quiz"; store.set("chemq-mode", mode); renderSetup(); }
   const b = $("srBtn"); if (b && !b.disabled) b.click();
 });
+const MECH = {"Nucleophilic substitution": ["Nucleophilic substitution · hydrolysis of bromoethane", "<svg viewBox=\"0 0 460 270\" role=\"img\" class=\"mech-svg\" xmlns=\"http://www.w3.org/2000/svg\"><defs><marker id=\"ca-ns\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mk\"/></marker><marker id=\"ra-ns\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mk2\"/></marker></defs><text x=\"44\" y=\"95\" class=\"at\" font-size=\"20\" text-anchor=\"middle\" dominant-baseline=\"central\">HO</text><circle cx=\"68\" cy=\"90\" r=\"2.2\" class=\"lp\"/><circle cx=\"68\" cy=\"100\" r=\"2.2\" class=\"lp\"/><text x=\"70\" y=\"73\" class=\"at\" font-size=\"16\" text-anchor=\"middle\" dominant-baseline=\"central\">−</text><text x=\"190\" y=\"95\" class=\"at\" font-size=\"20\" text-anchor=\"middle\" dominant-baseline=\"central\">C</text><text x=\"212\" y=\"73\" class=\"dl\" font-size=\"13\" text-anchor=\"middle\" dominant-baseline=\"central\">δ+</text><line x1=\"190\" y1=\"83\" x2=\"190\" y2=\"51\" class=\"bd\"/><text x=\"190\" y=\"39\" class=\"at\" font-size=\"20\" text-anchor=\"middle\" dominant-baseline=\"central\">H</text><line x1=\"181\" y1=\"104\" x2=\"160\" y2=\"125\" class=\"bd\"/><text x=\"150\" y=\"137\" class=\"at\" font-size=\"20\" text-anchor=\"middle\" dominant-baseline=\"central\">H</text><line x1=\"199\" y1=\"104\" x2=\"214\" y2=\"129\" class=\"bd\"/><text x=\"226\" y=\"143\" class=\"at\" font-size=\"20\" text-anchor=\"middle\" dominant-baseline=\"central\">CH<tspan baseline-shift=\"sub\" font-size=\"70%\">3</tspan></text><line x1=\"202\" y1=\"95\" x2=\"268\" y2=\"95\" class=\"bd\"/><text x=\"292\" y=\"95\" class=\"at\" font-size=\"20\" text-anchor=\"middle\" dominant-baseline=\"central\">Br</text><text x=\"292\" y=\"71\" class=\"dl\" font-size=\"13\" text-anchor=\"middle\" dominant-baseline=\"central\">δ−</text><path d=\"M74,85 Q120,25 178,85\" class=\"ca\" marker-end=\"url(#ca-ns)\"/><path d=\"M235,91 Q258,49 288,81\" class=\"ca\" marker-end=\"url(#ca-ns)\"/><line x1=\"150\" y1=\"200\" x2=\"210\" y2=\"200\" class=\"ra\" marker-end=\"url(#ra-ns)\"/><text x=\"300\" y=\"200\" class=\"at\" font-size=\"18\" text-anchor=\"middle\" dominant-baseline=\"central\">CH<tspan baseline-shift=\"sub\" font-size=\"70%\">3</tspan>CH<tspan baseline-shift=\"sub\" font-size=\"70%\">2</tspan>OH  +  Br<tspan baseline-shift=\"super\" font-size=\"70%\">−</tspan></text><text x=\"230\" y=\"250\" class=\"st\" font-size=\"13\" text-anchor=\"middle\" dominant-baseline=\"central\">OH⁻ attacks the δ+ carbon; the C–Br bond breaks heterolytically.</text></svg>"], "Electrophilic addition": ["Electrophilic addition · ethene + HBr", "<svg viewBox=\"0 0 460 280\" role=\"img\" class=\"mech-svg\" xmlns=\"http://www.w3.org/2000/svg\"><defs><marker id=\"ca-ea\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mk\"/></marker><marker id=\"ra-ea\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mk2\"/></marker></defs><text x=\"60\" y=\"120\" class=\"at\" font-size=\"20\" text-anchor=\"middle\" dominant-baseline=\"central\">H<tspan baseline-shift=\"sub\" font-size=\"70%\">2</tspan>C</text><line x1=\"84\" y1=\"115\" x2=\"124\" y2=\"115\" class=\"bd\"/><line x1=\"84\" y1=\"125\" x2=\"124\" y2=\"125\" class=\"bd\"/><text x=\"148\" y=\"120\" class=\"at\" font-size=\"20\" text-anchor=\"middle\" dominant-baseline=\"central\">CH<tspan baseline-shift=\"sub\" font-size=\"70%\">2</tspan></text><text x=\"104\" y=\"48\" class=\"at\" font-size=\"20\" text-anchor=\"middle\" dominant-baseline=\"central\">H</text><text x=\"86\" y=\"40\" class=\"dl\" font-size=\"13\" text-anchor=\"middle\" dominant-baseline=\"central\">δ+</text><line x1=\"116\" y1=\"44\" x2=\"160\" y2=\"30\" class=\"bd\"/><text x=\"182\" y=\"26\" class=\"at\" font-size=\"20\" text-anchor=\"middle\" dominant-baseline=\"central\">Br</text><text x=\"208\" y=\"40\" class=\"dl\" font-size=\"13\" text-anchor=\"middle\" dominant-baseline=\"central\">δ−</text><path d=\"M104,110 Q88,80 100,62\" class=\"ca\" marker-end=\"url(#ca-ea)\"/><path d=\"M138,37 Q170,62 182,42\" class=\"ca\" marker-end=\"url(#ca-ea)\"/><line x1=\"230\" y1=\"120\" x2=\"270\" y2=\"120\" class=\"ra\" marker-end=\"url(#ra-ea)\"/><text x=\"320\" y=\"120\" class=\"at\" font-size=\"20\" text-anchor=\"middle\" dominant-baseline=\"central\">CH<tspan baseline-shift=\"sub\" font-size=\"70%\">3</tspan></text><line x1=\"344\" y1=\"120\" x2=\"366\" y2=\"120\" class=\"bd\"/><text x=\"390\" y=\"120\" class=\"at\" font-size=\"20\" text-anchor=\"middle\" dominant-baseline=\"central\">CH<tspan baseline-shift=\"sub\" font-size=\"70%\">2</tspan></text><text x=\"416\" y=\"104\" class=\"at\" font-size=\"18\" text-anchor=\"middle\" dominant-baseline=\"central\">+</text><text x=\"390\" y=\"184\" class=\"at\" font-size=\"20\" text-anchor=\"middle\" dominant-baseline=\"central\">Br</text><circle cx=\"366\" cy=\"179\" r=\"2.2\" class=\"lp\"/><circle cx=\"366\" cy=\"189\" r=\"2.2\" class=\"lp\"/><text x=\"410\" y=\"172\" class=\"at\" font-size=\"16\" text-anchor=\"middle\" dominant-baseline=\"central\">−</text><path d=\"M362,172 Q350,152 382,136\" class=\"ca\" marker-end=\"url(#ca-ea)\"/><line x1=\"150\" y1=\"232\" x2=\"210\" y2=\"232\" class=\"ra\" marker-end=\"url(#ra-ea)\"/><text x=\"300\" y=\"232\" class=\"at\" font-size=\"18\" text-anchor=\"middle\" dominant-baseline=\"central\">CH<tspan baseline-shift=\"sub\" font-size=\"70%\">3</tspan>CH<tspan baseline-shift=\"sub\" font-size=\"70%\">2</tspan>Br</text><text x=\"230\" y=\"262\" class=\"st\" font-size=\"13\" text-anchor=\"middle\" dominant-baseline=\"central\">π electrons attack H; carbocation forms; Br⁻ bonds to C⁺.</text></svg>"], "Nucleophilic addition": ["Nucleophilic addition · reduction of ethanal with NaBH₄", "<svg viewBox=\"0 0 460 290\" role=\"img\" class=\"mech-svg\" xmlns=\"http://www.w3.org/2000/svg\"><defs><marker id=\"ca-na\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mk\"/></marker><marker id=\"ra-na\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mk2\"/></marker></defs><text x=\"36\" y=\"110\" class=\"at\" font-size=\"20\" text-anchor=\"middle\" dominant-baseline=\"central\">H</text><circle cx=\"52\" cy=\"105\" r=\"2.2\" class=\"lp\"/><circle cx=\"52\" cy=\"115\" r=\"2.2\" class=\"lp\"/><text x=\"58\" y=\"94\" class=\"at\" font-size=\"16\" text-anchor=\"middle\" dominant-baseline=\"central\">−</text><text x=\"170\" y=\"110\" class=\"at\" font-size=\"20\" text-anchor=\"middle\" dominant-baseline=\"central\">C</text><text x=\"150\" y=\"90\" class=\"dl\" font-size=\"13\" text-anchor=\"middle\" dominant-baseline=\"central\">δ+</text><line x1=\"165\" y1=\"98\" x2=\"165\" y2=\"54\" class=\"bd\"/><line x1=\"175\" y1=\"98\" x2=\"175\" y2=\"54\" class=\"bd\"/><text x=\"170\" y=\"40\" class=\"at\" font-size=\"20\" text-anchor=\"middle\" dominant-baseline=\"central\">O</text><text x=\"196\" y=\"34\" class=\"dl\" font-size=\"13\" text-anchor=\"middle\" dominant-baseline=\"central\">δ−</text><line x1=\"160\" y1=\"119\" x2=\"138\" y2=\"140\" class=\"bd\"/><text x=\"118\" y=\"154\" class=\"at\" font-size=\"20\" text-anchor=\"middle\" dominant-baseline=\"central\">H<tspan baseline-shift=\"sub\" font-size=\"70%\">3</tspan>C</text><line x1=\"180\" y1=\"119\" x2=\"200\" y2=\"140\" class=\"bd\"/><text x=\"210\" y=\"154\" class=\"at\" font-size=\"20\" text-anchor=\"middle\" dominant-baseline=\"central\">H</text><path d=\"M58,102 Q100,70 156,104\" class=\"ca\" marker-end=\"url(#ca-na)\"/><path d=\"M178,74 Q210,66 184,44\" class=\"ca\" marker-end=\"url(#ca-na)\"/><line x1=\"240\" y1=\"110\" x2=\"276\" y2=\"110\" class=\"ra\" marker-end=\"url(#ra-na)\"/><text x=\"330\" y=\"110\" class=\"at\" font-size=\"18\" text-anchor=\"middle\" dominant-baseline=\"central\">CH<tspan baseline-shift=\"sub\" font-size=\"70%\">3</tspan>CH<tspan baseline-shift=\"sub\" font-size=\"70%\">2</tspan>O</text><text x=\"386\" y=\"94\" class=\"at\" font-size=\"16\" text-anchor=\"middle\" dominant-baseline=\"central\">−</text><circle cx=\"392\" cy=\"105\" r=\"2.2\" class=\"lp\"/><circle cx=\"392\" cy=\"115\" r=\"2.2\" class=\"lp\"/><text x=\"420\" y=\"166\" class=\"at\" font-size=\"20\" text-anchor=\"middle\" dominant-baseline=\"central\">H</text><line x1=\"420\" y1=\"178\" x2=\"420\" y2=\"202\" class=\"bd\"/><text x=\"420\" y=\"216\" class=\"at\" font-size=\"18\" text-anchor=\"middle\" dominant-baseline=\"central\">OH</text><path d=\"M396,118 Q402,140 414,156\" class=\"ca\" marker-end=\"url(#ca-na)\"/><path d=\"M426,190 Q450,200 434,210\" class=\"ca\" marker-end=\"url(#ca-na)\"/><line x1=\"110\" y1=\"240\" x2=\"160\" y2=\"240\" class=\"ra\" marker-end=\"url(#ra-na)\"/><text x=\"280\" y=\"240\" class=\"at\" font-size=\"18\" text-anchor=\"middle\" dominant-baseline=\"central\">CH<tspan baseline-shift=\"sub\" font-size=\"70%\">3</tspan>CH<tspan baseline-shift=\"sub\" font-size=\"70%\">2</tspan>OH  +  OH<tspan baseline-shift=\"super\" font-size=\"70%\">−</tspan></text><text x=\"230\" y=\"270\" class=\"st\" font-size=\"13\" text-anchor=\"middle\" dominant-baseline=\"central\">H⁻ (from NaBH₄) attacks the δ+ carbon; the O⁻ is then protonated by water.</text></svg>"], "Electrophilic substitution": ["Electrophilic substitution · nitration of benzene", "<svg viewBox=\"0 0 460 280\" role=\"img\" class=\"mech-svg\" xmlns=\"http://www.w3.org/2000/svg\"><defs><marker id=\"ca-es\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mk\"/></marker><marker id=\"ra-es\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mk2\"/></marker></defs><polygon points=\"99.4,127.0 70.0,144.0 40.6,127.0 40.6,93.0 70.0,76.0 99.4,93.0\" class=\"ring\"/><circle cx=\"70\" cy=\"110\" r=\"20\" class=\"ring\"/><text x=\"170\" y=\"48\" class=\"at\" font-size=\"20\" text-anchor=\"middle\" dominant-baseline=\"central\">NO<tspan baseline-shift=\"sub\" font-size=\"70%\">2</tspan><tspan baseline-shift=\"super\" font-size=\"70%\">+</tspan></text><path d=\"M74,98 Q110,36 150,48\" class=\"ca\" marker-end=\"url(#ca-es)\"/><line x1=\"200\" y1=\"110\" x2=\"232\" y2=\"110\" class=\"ra\" marker-end=\"url(#ra-es)\"/><polygon points=\"319.4,127.0 290.0,144.0 260.6,127.0 260.6,93.0 290.0,76.0 319.4,93.0\" class=\"ring\"/><path d=\"M260.6,97.0 A20,20 0 1,0 319.4,97.0\" class=\"ring\"/><text x=\"292\" y=\"118\" class=\"at\" font-size=\"20\" text-anchor=\"middle\" dominant-baseline=\"central\">+</text><line x1=\"290.0\" y1=\"76.0\" x2=\"274.0\" y2=\"50.0\" class=\"bd\"/><text x=\"266.0\" y=\"40.0\" class=\"at\" font-size=\"18\" text-anchor=\"middle\" dominant-baseline=\"central\">H</text><line x1=\"290.0\" y1=\"76.0\" x2=\"308.0\" y2=\"50.0\" class=\"bd\"/><text x=\"324.0\" y=\"40.0\" class=\"at\" font-size=\"18\" text-anchor=\"middle\" dominant-baseline=\"central\">NO<tspan baseline-shift=\"sub\" font-size=\"70%\">2</tspan></text><path d=\"M281.0,62.0 Q256.0,82.0 276.0,100.0\" class=\"ca\" marker-end=\"url(#ca-es)\"/><line x1=\"350\" y1=\"110\" x2=\"382\" y2=\"110\" class=\"ra\" marker-end=\"url(#ra-es)\"/><polygon points=\"442.5,123.0 420.0,136.0 397.5,123.0 397.5,97.0 420.0,84.0 442.5,97.0\" class=\"ring\"/><circle cx=\"420\" cy=\"110\" r=\"15\" class=\"ring\"/><line x1=\"420\" y1=\"84\" x2=\"420\" y2=\"64\" class=\"bd\"/><text x=\"420\" y=\"52\" class=\"at\" font-size=\"16\" text-anchor=\"middle\" dominant-baseline=\"central\">NO<tspan baseline-shift=\"sub\" font-size=\"70%\">2</tspan></text><text x=\"420\" y=\"160\" class=\"at\" font-size=\"16\" text-anchor=\"middle\" dominant-baseline=\"central\">+ H<tspan baseline-shift=\"super\" font-size=\"70%\">+</tspan></text><text x=\"230\" y=\"210\" class=\"st\" font-size=\"13\" text-anchor=\"middle\" dominant-baseline=\"central\">Electrophile: HNO₃ + H₂SO₄ → NO₂⁺ + HSO₄⁻ + H₂O</text><text x=\"230\" y=\"236\" class=\"st\" font-size=\"13\" text-anchor=\"middle\" dominant-baseline=\"central\">Delocalised π electrons attack NO₂⁺; C–H bond electrons restore the ring.</text><text x=\"230\" y=\"262\" class=\"st\" font-size=\"13\" text-anchor=\"middle\" dominant-baseline=\"central\">H⁺ + HSO₄⁻ → H₂SO₄ (catalyst regenerated)</text></svg>"], "Radical substitution": ["Radical substitution · methane + chlorine", "<div class=\"mech-eq\"><b>Initiation</b> (UV light): Cl₂ → 2Cl•\n<b>Propagation</b>: CH₄ + Cl• → •CH₃ + HCl\n                •CH₃ + Cl₂ → CH₃Cl + Cl•\n<b>Termination</b>: Cl• + Cl• → Cl₂\n                •CH₃ + •CH₃ → C₂H₆\n                •CH₃ + Cl• → CH₃Cl</div>"]};
+
+function mechTag(t) { return MECH[t] ? `<details class="mech" data-mech="${esc(t)}"><summary>Show mechanism</summary><div class="mech-body"></div></details>` : ""; }
+document.addEventListener("toggle", e => {
+  const d = e.target; if (!d.matches || !d.matches("details.mech")) return;
+  const [title, html] = MECH[d.dataset.mech]; d.querySelector(".mech-body").innerHTML = d.open ? `<span class="label">${esc(title)}</span>${html}` : "";
+}, true);
+
+function imgTag(src) { return src ? `<img class="mine-img" src="${src}" alt="Your picture" loading="lazy">` : ""; }
+let mineKind = store.get("chemq-minekind", "mcq");
+function renderMine() {
+  if (!["mcq", "defs", "rx"].includes(mineKind)) mineKind = "mcq";
+  [...$("mineKinds").children].forEach(b => b.setAttribute("aria-pressed", b.dataset.k === mineKind));
+  const subOpts = MOD_KEYS.map(m => `<optgroup label="${esc(MODULES[m])}">${subsOf(m).map(k => `<option value="${k}">${esc(SUBS[k])}</option>`).join("")}</optgroup>`).join("");
+  const img = `<label>Picture (optional)<input type="file" name="img" accept="image/*"></label>`;
+  $("mineForm").innerHTML = (mineKind === "mcq" ? `<label>Subtopic<select name="sub">${subOpts}</select></label>
+     <label>Question<textarea name="q" required></textarea></label>
+     <label>Correct answer<input type="text" name="a" required></label>
+     <label>Wrong answer 1<input type="text" name="w1" required></label>
+     <label>Wrong answer 2<input type="text" name="w2" required></label>
+     <label>Wrong answer 3<input type="text" name="w3" required></label>
+     <label>Explanation (optional)<input type="text" name="ex"></label>` :
+    mineKind === "defs" ? `<label>Subtopic<select name="sub">${subOpts}</select></label>
+     <label>Term<input type="text" name="term" required></label>
+     <label>Definition<textarea name="def" required></textarea></label>
+     <label>Key words examiners look for, comma separated (each must appear in the definition)<input type="text" name="keys" required placeholder="e.g. same function, group of cells"></label>` :
+    `<label>Group<select name="group">${RX_GROUPS.map(g => `<option>${esc(g)}</option>`).join("")}</select></label>
+     <label>Reaction name<input type="text" name="name" required placeholder="e.g. Propanal → propan-1-ol"></label>
+     <label>Reagents &amp; conditions<input type="text" name="rc" required placeholder="e.g. NaBH₄ in water"></label>
+     <label>Reaction type<input type="text" name="type" required list="mineTypes" placeholder="e.g. Nucleophilic addition"><datalist id="mineTypes">${[...new Set(RX.map(r => r[3]))].map(t => `<option value="${esc(t)}">`).join("")}</datalist></label>
+     <label>Equation<input type="text" name="eq" required placeholder="e.g. CH₃CH₂CHO + 2[H] → CH₃CH₂CH₂OH"></label>
+     <label>Tip (optional)<input type="text" name="tip"></label>`) + img + `<div class="row"><button type="submit" class="btn">Save</button><span class="muted" id="mineMsg"></span></div>`;
+  const all = [...MINE.mcq.map(x => ["mcq", x, x.q]), ...MINE.defs.map(x => ["defs", x, x.term]), ...MINE.rx.map(x => ["rx", x, x.name])];
+  const kn = { mcq: "Question", defs: "Definition", rx: "Reaction" };
+  $("mineList").innerHTML = all.length ? all.map(([k, x, t]) => `<div class="item"><div class="mine-row"><span><span class="label">${kn[k]}${x.img ? " · picture" : ""}</span><br>${esc(t)}</span><button type="button" class="linkbtn mine-del" data-del="${k}:${x.id}">Delete</button></div></div>`).join("")
+    : `<p class="muted">Nothing added yet.</p>`;
+}
+function saveMine() {
+  try { localStorage.setItem("chemq-mine", JSON.stringify(MINE)); return true; }
+  catch { alert("Could not save: this device's storage is full. Try a smaller picture or delete some items."); return false; }
+}
+function shrinkImg(file) {
+  return new Promise((ok, no) => {
+    const r = new FileReader();
+    r.onload = () => { const im = new Image(); im.onload = () => {
+      const k = Math.min(1, 900 / Math.max(im.width, im.height)), c = document.createElement("canvas");
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+      ok(c.toDataURL("image/jpeg", 0.7)); }; im.onerror = no; im.src = r.result; };
+    r.onerror = no; r.readAsDataURL(file);
+  });
+}
+$("mineKinds").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (!b) return; mineKind = b.dataset.k; store.set("chemq-minekind", mineKind); renderMine(); });
+$("mineList").addEventListener("click", e => {
+  const b = e.target.closest("[data-del]"); if (!b) return;
+  const [k, id] = b.dataset.del.split(":");
+  if (!confirm("Delete this item?")) return;
+  MINE[k] = MINE[k].filter(x => String(x.id) !== id);
+  if (saveMine()) location.reload();
+});
+$("mineForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const F = new FormData($("mineForm")), v = n => String(F.get(n) || "").trim();
+  const item = { id: Date.now() };
+  if (mineKind === "mcq") Object.assign(item, { sub: v("sub"), q: v("q"), a: v("a"), w: [v("w1"), v("w2"), v("w3")], ex: v("ex") });
+  else if (mineKind === "defs") {
+    const keys = v("keys").split(",").map(x => x.trim()).filter(Boolean), miss = keys.filter(k => !v("def").toLowerCase().includes(k.toLowerCase()));
+    if (miss.length) { $("mineMsg").textContent = `Not found in the definition: ${miss.join(", ")}`; return; }
+    Object.assign(item, { sub: v("sub"), term: v("term"), def: v("def"), keys });
+  } else Object.assign(item, { group: v("group"), name: v("name"), rc: v("rc"), type: v("type"), eq: v("eq"), tip: v("tip") });
+  const file = F.get("img");
+  if (file && file.size) { try { item.img = await shrinkImg(file); } catch { $("mineMsg").textContent = "That picture could not be read."; return; } }
+  MINE[mineKind].push(item);
+  if (saveMine()) { store.set("chemq-mode", "mine"); location.reload(); } else MINE[mineKind].pop();
+});
 function renderSetup() {
   renderDash();
   [...$("modeTabs").children].forEach(b => b.setAttribute("aria-selected", b.dataset.mode === mode));
@@ -1334,17 +1447,18 @@ function renderSetup() {
     defs: "You get a term. Write the definition, then check it against the marking points examiners look for.",
     pp: "Written questions from real OCR papers. Read the question, write your answer, then mark it yourself against the official mark scheme.",
     gloss: "Every definition, with the marking points highlighted. Filtered by the modules and subtopics you select.",
+    mine: "Add your own questions, definitions and reactions, with an optional photo. They join the quizzes, daily sets, active recall and flashcards. Saved on this device only.",
     rx: "Every reaction you need: reagents, conditions, type and equation. Test yourself with the Reactions & conditions module in Multiple choice."
   }[mode];
   const isQuizLike = mode === "quiz" || mode === "defs";
-  $("modPanel").hidden = mode === "rx";
+  $("modPanel").hidden = mode === "rx" || mode === "mine";
   $("srcPanel").hidden = mode !== "quiz";
   $("timerRow").hidden = !["quiz", "defs", "pp"].includes(mode);
   $("setPanel").hidden = !["quiz", "defs", "pp"].includes(mode);
   $("timerChip").textContent = timed ? "On" : "Off"; $("timerChip").setAttribute("aria-pressed", timed);
   $("perMarkRow").hidden = !timed; $("perMark").value = perMark; $("perMarkReset").hidden = perMark === 1.2;
   $("dailyPanel").hidden = mode !== "quiz" && mode !== "defs";
-  $("subPanel").hidden = mode === "rx";
+  $("subPanel").hidden = mode === "rx" || mode === "mine";
   $("lengthPanel").hidden = !isQuizLike;
   $("startRow").hidden = !isQuizLike;
   $("bestInfo").hidden = !isQuizLike;
@@ -1368,6 +1482,8 @@ function renderSetup() {
   }
   renderSubs();
 
+  $("mine").hidden = mode !== "mine";
+  if (mode === "mine") { renderMine(); return; }
   if (mode === "gloss") { renderGlossary(); return; }
   if (mode === "pp") { renderPP(); return; }
   if (mode === "rx") { renderReactions(); return; }
@@ -1562,7 +1678,7 @@ function renderFlash(items) {
         </div>
         <div class="fc-face fc-back">
           <span class="label">${esc(d.term)}</span>
-          <span>${defHTML(d.def)}</span>
+          <span>${defHTML(d.def)}</span>${imgTag(IMG["d:" + d.term])}
           <div class="fc-rate"><button type="button" class="btn small" data-rate="1">✓ Knew it</button><button type="button" class="btn secondary small" data-rate="0">✗ Didn't</button></div>
         </div>
       </div>
@@ -1604,7 +1720,7 @@ function renderGlossary() {
     <div class="item l-${level(d)}">
       <span class="label">${esc(SUBS[d.sub])} ${lvlPill(d)}</span>
       <span class="gloss-term">${esc(d.term)}</span>
-      <span>${defHTML(d.def)}</span>
+      <span>${defHTML(d.def)}</span>${imgTag(IMG["d:" + d.term])}
     </div>`).join("") : `<p class="muted">No definitions match. Try another word or select more subtopics.</p>`;
 }
 
@@ -1617,7 +1733,7 @@ $("rxView").addEventListener("click", e => {
   if (a && a.dataset.act === "shuffle") { rxOrder = new Map(shuffle(RX.map((_, i) => i)).map((x, i) => [x, i])); renderReactions(); return; }
   if (a && a.dataset.act === "reset") $("rxFlash").querySelectorAll(".flash.flipped").forEach(c => { c.classList.remove("flipped"); c.setAttribute("aria-pressed", "false"); });
 });
-$("rxFlash").addEventListener("click", e => { const c = e.target.closest(".flash"); if (c) flipCard(c); });
+$("rxFlash").addEventListener("click", e => { if (e.target.closest("details")) return; const c = e.target.closest(".flash"); if (c) flipCard(c); });
 $("rxFlash").addEventListener("keydown", e => {
   const c = e.target.closest(".flash"); if (!c || e.target !== c) return;
   if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flipCard(c); }
@@ -1637,7 +1753,7 @@ function renderReactions() {
       if (rxOrder) list = items.slice().sort((a, b) => rxOrder.get(RX.indexOf(a)) - rxOrder.get(RX.indexOf(b)));
       $("rxFlash").innerHTML = list.length ? list.map(it => `
         <div class="flash" role="button" tabindex="0" aria-pressed="false" aria-label="Flashcard: ${esc(it[1])}. Tap to flip.">
-          <div class="fc-inner"><div class="fc-face fc-front">${`<span class="label">${esc(it[0])} · ${esc(it[3])}</span><span class="fc-term">${esc(it[1])}</span><span class="hint">Tap to see reagents, conditions and equation</span>`}</div><div class="fc-face fc-back">${`<span class="label">${esc(it[1])}</span><span><b>Reagents &amp; conditions:</b> ${esc(it[2])}</span><span style="font-family:var(--font-mono);font-size:.88rem;overflow-wrap:anywhere">${esc(it[5])}</span>${it[6] ? `<span class="muted">${esc(it[6])}</span>` : ""}`}</div></div>
+          <div class="fc-inner"><div class="fc-face fc-front">${`<span class="label">${esc(it[0])} · ${esc(it[3])}</span><span class="fc-term">${esc(it[1])}</span><span class="hint">Tap to see reagents, conditions and equation</span>`}</div><div class="fc-face fc-back">${`<span class="label">${esc(it[1])}</span><span><b>Reagents &amp; conditions:</b> ${esc(it[2])}</span><span style="font-family:var(--font-mono);font-size:.88rem;overflow-wrap:anywhere">${esc(it[5])}</span>${it[6] ? `<span class="muted">${esc(it[6])}</span>` : ""}${imgTag(IMG["r:" + it[1]])}${mechTag(it[4])}`}</div></div>
         </div>`).join("") : `<p class="muted">No reactions match.</p>`;
       return;
     }
@@ -1648,7 +1764,7 @@ function renderReactions() {
       <span class="gloss-term">${esc(name)}</span>
       <span><b>Reagents &amp; conditions:</b> ${esc(rc)}</span>
       <span style="font-family:var(--font-mono);font-size:.88rem;overflow-wrap:anywhere">${esc(eq)}</span>
-      ${tip ? `<span class="muted">${esc(tip)}</span>` : ""}
+      ${tip ? `<span class="muted">${esc(tip)}</span>` : ""}${imgTag(IMG["r:" + name])}${mechTag(t)}
     </div>`).join("") : `<p class="muted">No reactions match.</p>`;
 }
 
@@ -1837,6 +1953,7 @@ function renderQuestion() {
   $("progressFill").style.width = `${(state.i / total) * 100}%`;
   $("qTopic").innerHTML = `${esc(MODULES[q.mod])} · ${esc(SUBS[q.sub])} ${lvlPill(q)}`;
   $("qText").textContent = q.text;
+  $("qImg").innerHTML = imgTag(IMG["q:" + q.text]);
   $("options").innerHTML = q.shuffled.map((o, k) =>
     `<button type="button" class="opt" data-k="${k}"><span class="key">${"ABCD"[k]}</span><span>${esc(o)}</span></button>`).join("");
   $("feedback").hidden = true;
@@ -1913,7 +2030,7 @@ function renderDef() {
 $("dReveal").addEventListener("click", () => {
   const d = state.list[state.i];
   const typed = norm($("dInput").value);
-  $("dModel").innerHTML = defHTML(d.def);
+  $("dModel").innerHTML = defHTML(d.def) + imgTag(IMG["d:" + d.term]);
   const points = [...d.def.matchAll(/\{\{(.+?)\}\}/g)].map(m => m[1]);
   if (typed) {
     const results = d.checks.map((c, i) => {

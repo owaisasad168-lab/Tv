@@ -268,6 +268,27 @@ body { background:
 .fc-back { background: var(--surface); color: var(--ink); border: 1px solid var(--line); transform: rotateY(180deg); align-content: start; }
 .fc-rate { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 @media (prefers-reduced-motion: reduce) { .fc-inner { transition: none; } }
+.mine-img { max-width: 100%; max-height: 240px; border-radius: 12px; border: 1px solid var(--line); justify-self: start; }
+.fc-face .mine-img { max-height: 130px; }
+#mineForm { display: grid; gap: 12px; }
+#mineForm label { display: grid; gap: 6px; font-size: .9rem; }
+#mineForm input[type=text], #mineForm textarea, #mineForm select { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; }
+#mineForm textarea { min-height: 70px; resize: vertical; }
+.mine-row { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
+.mine-del { color: var(--bad); }
+details.mech { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; background: var(--surface); color: var(--ink); }
+details.mech summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+.mech-body { display: grid; gap: 6px; margin-top: 8px; overflow-x: auto; }
+.mech-svg { width: 100%; min-width: 320px; height: auto; }
+.mech-svg .at { fill: currentColor; font-family: var(--font-body); }
+.mech-svg .dl { fill: var(--muted); }
+.mech-svg .st { fill: var(--muted); }
+.mech-svg .bd, .mech-svg .ring { stroke: currentColor; stroke-width: 2; fill: none; }
+.mech-svg .ca { stroke: var(--accent); stroke-width: 2; fill: none; }
+.mech-svg .mk { fill: var(--accent); }
+.mech-svg .ra { stroke: currentColor; stroke-width: 2; }
+.mech-svg .mk2, .mech-svg .lp { fill: currentColor; }
+.mech-eq { white-space: pre; font-family: var(--font-mono); font-size: .82rem; overflow-x: auto; }
 </style>
 
 <div class="timer" id="timer" hidden>
@@ -312,6 +333,7 @@ body { background:
       <button class="tab" role="tab" data-mode="gloss" type="button">Glossary</button>
       <button class="tab" role="tab" data-mode="pp" type="button">Past papers</button>
       <button class="tab" role="tab" data-mode="proc" type="button">Processes</button>
+      <button class="tab" role="tab" data-mode="mine" type="button">Add your own</button>
     </div>
     <p class="muted" id="modeInfo"></p>
     <div class="panel" id="dailyPanel">
@@ -389,6 +411,14 @@ body { background:
       <p class="muted" id="ppInfo"></p>
       <div id="ppItems" style="display:grid;gap:10px"></div>
     </div>
+    <div id="mine" hidden style="display:grid;gap:14px">
+      <div class="panel">
+        <span class="label">What do you want to add?</span>
+        <div class="chips" id="mineKinds"><button type="button" class="chip" data-k="mcq">Question</button><button type="button" class="chip" data-k="defs">Definition</button><button type="button" class="chip" data-k="proc">Process</button></div>
+        <form id="mineForm" autocomplete="off"></form>
+      </div>
+      <div class="panel"><span class="label">Your items</span><div class="list" id="mineList"></div></div>
+    </div>
     <div id="glossary" hidden style="display:grid;gap:14px">
       <input type="search" id="glossSearch" placeholder="Search definitions, e.g. osmosis, antigen, allele" aria-label="Search definitions">
       <div class="row" id="glossView" style="align-items:center">
@@ -421,6 +451,7 @@ body { background:
     <div class="progress"><div id="progressFill"></div></div>
     <span class="label" id="qTopic" style="color:var(--accent)"></span>
     <h2 id="qText"></h2>
+    <div id="qImg"></div>
     <div class="options" id="options"></div>
     <div id="feedback" hidden style="display:grid;gap:12px"></div>
     <div class="row" style="justify-content:space-between">
@@ -1259,6 +1290,14 @@ MCQ.push(
 ["G5", "Land can be used for producing food for human populations.\n\nA 50 m2 field can support a larger human population if used for growing crops for plant-based\nfoods than if it was used for grazing animals, such as cows, for meat production.\n\nWhich option explains why the same field supports a larger human population if plant crops are\ngrown?\n\n[June 2025 Paper 2, Q14]", ["Biomass is lost between trophic levels in a food chain.", "Less energy is lost during respiration when humans eat plant-based foods.", "Plant-based foods are more easily digested than meat.", "The risk of heart disease is likely to be lower if humans eat plant-based foods rather than meat."], "Answer from the OCR mark scheme.", ""],
 ["G5", "Ecosystems can provide resources in a sustainable way.\n\nWhich option describes the meaning of sustainable in the above sentence?\n\n[June 2025 Paper 2, Q15]", ["Use of a resource in such a way that it will not run out.", "Cost-effective use of a resource by humans.", "Managing a resource so biodiversity is maintained.", "Preventing human access to a resource so that it remains at its current level."], "Answer from the OCR mark scheme.", ""]
 );
+/* ---------- Your own items (stored on this device) ---------- */
+const MINE = (() => { try { const v = JSON.parse(localStorage.getItem("bioa-mine") || "{}"); return { mcq: v.mcq || [], defs: v.defs || [], proc: v.proc || [] }; } catch { return { mcq: [], defs: [], proc: [] }; } })();
+const IMG = {};
+MINE.mcq.forEach(m => { if (!SUBS[m.sub]) return; const t = m.q + " [Your question]"; MCQ.push([m.sub, t, [m.a, ...m.w], m.ex || "Your own question.", ""]); if (m.img) IMG["q:" + t] = m.img; });
+MINE.defs.forEach(d => { if (!SUBS[d.sub]) return; let def = d.def; const keys = d.keys.filter(Boolean);
+  keys.forEach(k => { const i = def.toLowerCase().indexOf(k.toLowerCase()); if (i >= 0 && !def.slice(0, i).includes("{{" + k)) def = def.slice(0, i) + "{{" + def.slice(i, i + k.length) + "}}" + def.slice(i + k.length); });
+  DEFS.push([d.sub, d.term, def, keys]); if (d.img) IMG["d:" + d.term] = d.img; });
+MINE.proc.forEach(p => { if (!SUBS[p.sub] || p.steps.length < 2) return; PROCS.push([p.sub, p.name, p.steps, p.tip || ""]); if (p.img) IMG["p:" + p.name] = p.img; });
 /* ---------- Build the question bank ---------- */
 PROCS.forEach(([sub, name, steps, tip]) => {
   const seq = steps.map((s, i) => `${i + 1}. ${s}`).join("  ");
@@ -1294,7 +1333,7 @@ function norm(s) { return String(s).toLowerCase().replace(/[₀-₉⁺⁻−–�
 
 /* ---------- Saved state (this device only) ---------- */
 let mode = store.get("bioa-mode", "quiz");
-if (!["quiz", "defs", "gloss", "proc", "pp"].includes(mode)) mode = "quiz";
+if (!["quiz", "defs", "gloss", "proc", "pp", "mine"].includes(mode)) mode = "quiz";
 let mods = new Set(store.get("bioa-mods", MOD_KEYS).filter(m => MOD_KEYS.includes(m)));
 if (!mods.size) mods = new Set(MOD_KEYS);
 let off = new Set(store.get("bioa-off", []).filter(s => SUB_KEYS.includes(s)));
@@ -1443,6 +1482,76 @@ $("tDue").addEventListener("click", e => {
   if (mode !== "quiz" && mode !== "defs") { mode = "quiz"; store.set("bioa-mode", mode); renderSetup(); }
   const b = $("srBtn"); if (b && !b.disabled) b.click();
 });
+
+function imgTag(src) { return src ? `<img class="mine-img" src="${src}" alt="Your picture" loading="lazy">` : ""; }
+let mineKind = store.get("bioa-minekind", "mcq");
+function renderMine() {
+  if (!["mcq", "defs", "proc"].includes(mineKind)) mineKind = "mcq";
+  [...$("mineKinds").children].forEach(b => b.setAttribute("aria-pressed", b.dataset.k === mineKind));
+  const subOpts = MOD_KEYS.map(m => `<optgroup label="${esc(MODULES[m])}">${subsOf(m).map(k => `<option value="${k}">${esc(SUBS[k])}</option>`).join("")}</optgroup>`).join("");
+  const img = `<label>Picture (optional)<input type="file" name="img" accept="image/*"></label>`;
+  $("mineForm").innerHTML = (mineKind === "mcq" ? `<label>Subtopic<select name="sub">${subOpts}</select></label>
+     <label>Question<textarea name="q" required></textarea></label>
+     <label>Correct answer<input type="text" name="a" required></label>
+     <label>Wrong answer 1<input type="text" name="w1" required></label>
+     <label>Wrong answer 2<input type="text" name="w2" required></label>
+     <label>Wrong answer 3<input type="text" name="w3" required></label>
+     <label>Explanation (optional)<input type="text" name="ex"></label>` :
+    mineKind === "defs" ? `<label>Subtopic<select name="sub">${subOpts}</select></label>
+     <label>Term<input type="text" name="term" required></label>
+     <label>Definition<textarea name="def" required></textarea></label>
+     <label>Key words examiners look for, comma separated (each must appear in the definition)<input type="text" name="keys" required placeholder="e.g. same function, group of cells"></label>` :
+    `<label>Subtopic<select name="sub">${subOpts}</select></label>
+     <label>Process name<input type="text" name="name" required placeholder="e.g. Blood clotting"></label>
+     <label>Steps, one per line (at least 2)<textarea name="steps" required rows="5"></textarea></label>
+     <label>Tip (optional)<input type="text" name="tip"></label>`) + img + `<div class="row"><button type="submit" class="btn">Save</button><span class="muted" id="mineMsg"></span></div>`;
+  const all = [...MINE.mcq.map(x => ["mcq", x, x.q]), ...MINE.defs.map(x => ["defs", x, x.term]), ...MINE.proc.map(x => ["proc", x, x.name])];
+  const kn = { mcq: "Question", defs: "Definition", proc: "Process" };
+  $("mineList").innerHTML = all.length ? all.map(([k, x, t]) => `<div class="item"><div class="mine-row"><span><span class="label">${kn[k]}${x.img ? " · picture" : ""}</span><br>${esc(t)}</span><button type="button" class="linkbtn mine-del" data-del="${k}:${x.id}">Delete</button></div></div>`).join("")
+    : `<p class="muted">Nothing added yet.</p>`;
+}
+function saveMine() {
+  try { localStorage.setItem("bioa-mine", JSON.stringify(MINE)); return true; }
+  catch { alert("Could not save: this device's storage is full. Try a smaller picture or delete some items."); return false; }
+}
+function shrinkImg(file) {
+  return new Promise((ok, no) => {
+    const r = new FileReader();
+    r.onload = () => { const im = new Image(); im.onload = () => {
+      const k = Math.min(1, 900 / Math.max(im.width, im.height)), c = document.createElement("canvas");
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+      ok(c.toDataURL("image/jpeg", 0.7)); }; im.onerror = no; im.src = r.result; };
+    r.onerror = no; r.readAsDataURL(file);
+  });
+}
+$("mineKinds").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (!b) return; mineKind = b.dataset.k; store.set("bioa-minekind", mineKind); renderMine(); });
+$("mineList").addEventListener("click", e => {
+  const b = e.target.closest("[data-del]"); if (!b) return;
+  const [k, id] = b.dataset.del.split(":");
+  if (!confirm("Delete this item?")) return;
+  MINE[k] = MINE[k].filter(x => String(x.id) !== id);
+  if (saveMine()) location.reload();
+});
+$("mineForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const F = new FormData($("mineForm")), v = n => String(F.get(n) || "").trim();
+  const item = { id: Date.now() };
+  if (mineKind === "mcq") Object.assign(item, { sub: v("sub"), q: v("q"), a: v("a"), w: [v("w1"), v("w2"), v("w3")], ex: v("ex") });
+  else if (mineKind === "defs") {
+    const keys = v("keys").split(",").map(x => x.trim()).filter(Boolean), miss = keys.filter(k => !v("def").toLowerCase().includes(k.toLowerCase()));
+    if (miss.length) { $("mineMsg").textContent = `Not found in the definition: ${miss.join(", ")}`; return; }
+    Object.assign(item, { sub: v("sub"), term: v("term"), def: v("def"), keys });
+  } else {
+    const steps = v("steps").split("\n").map(x => x.trim()).filter(Boolean);
+    if (steps.length < 2) { $("mineMsg").textContent = "Add at least 2 steps."; return; }
+    Object.assign(item, { sub: v("sub"), name: v("name"), steps, tip: v("tip") });
+  }
+  const file = F.get("img");
+  if (file && file.size) { try { item.img = await shrinkImg(file); } catch { $("mineMsg").textContent = "That picture could not be read."; return; } }
+  MINE[mineKind].push(item);
+  if (saveMine()) { store.set("bioa-mode", "mine"); location.reload(); } else MINE[mineKind].pop();
+});
 function renderSetup() {
   renderDash();
   [...$("modeTabs").children].forEach(b => b.setAttribute("aria-selected", b.dataset.mode === mode));
@@ -1451,17 +1560,18 @@ function renderSetup() {
     defs: "You get a term. Write the definition, then check it against the marking points examiners look for.",
     pp: "Written questions from real OCR papers. Read the question, write your answer, then mark it yourself against the official mark scheme.",
     gloss: "Every definition, with the marking points highlighted. Filtered by the modules and subtopics you select.",
+    mine: "Add your own questions, definitions and processes, with an optional photo. They join the quizzes, daily sets, active recall and flashcards. Saved on this device only.",
     proc: "Step-by-step sequences examiners ask about. The Multiple choice quiz tests the order of these steps too."
   }[mode];
   const isQuizLike = mode === "quiz" || mode === "defs";
-  $("modPanel").hidden = mode === "proc";
+  $("modPanel").hidden = mode === "proc" || mode === "mine";
   $("srcPanel").hidden = mode !== "quiz";
   $("timerRow").hidden = !["quiz", "defs", "pp"].includes(mode);
   $("setPanel").hidden = !["quiz", "defs", "pp"].includes(mode);
   $("timerChip").textContent = timed ? "On" : "Off"; $("timerChip").setAttribute("aria-pressed", timed);
   $("perMarkRow").hidden = !timed; $("perMark").value = perMark; $("perMarkReset").hidden = perMark === 1.2;
   $("dailyPanel").hidden = mode !== "quiz" && mode !== "defs";
-  $("subPanel").hidden = mode === "proc";
+  $("subPanel").hidden = mode === "proc" || mode === "mine";
   $("lengthPanel").hidden = !isQuizLike;
   $("startRow").hidden = !isQuizLike;
   $("bestInfo").hidden = !isQuizLike;
@@ -1485,6 +1595,8 @@ function renderSetup() {
   }
   renderSubs();
 
+  $("mine").hidden = mode !== "mine";
+  if (mode === "mine") { renderMine(); return; }
   if (mode === "gloss") { renderGlossary(); return; }
   if (mode === "pp") { renderPP(); return; }
   if (mode === "proc") { renderProcesses(); return; }
@@ -1679,7 +1791,7 @@ function renderFlash(items) {
         </div>
         <div class="fc-face fc-back">
           <span class="label">${esc(d.term)}</span>
-          <span>${defHTML(d.def)}</span>
+          <span>${defHTML(d.def)}</span>${imgTag(IMG["d:" + d.term])}
           <div class="fc-rate"><button type="button" class="btn small" data-rate="1">✓ Knew it</button><button type="button" class="btn secondary small" data-rate="0">✗ Didn't</button></div>
         </div>
       </div>
@@ -1721,7 +1833,7 @@ function renderGlossary() {
     <div class="item l-${level(d)}">
       <span class="label">${esc(SUBS[d.sub])} ${lvlPill(d)}</span>
       <span class="gloss-term">${esc(d.term)}</span>
-      <span>${defHTML(d.def)}</span>
+      <span>${defHTML(d.def)}</span>${imgTag(IMG["d:" + d.term])}
     </div>`).join("") : `<p class="muted">No definitions match. Try another word or select more subtopics.</p>`;
 }
 
@@ -1754,8 +1866,8 @@ function renderProcesses() {
       if (procOrder) list = items.slice().sort((a, b) => procOrder.get(PROCS.indexOf(a)) - procOrder.get(PROCS.indexOf(b)));
       $("procFlash").innerHTML = list.length ? list.map(it => `
         <div class="flash" role="button" tabindex="0" aria-pressed="false" aria-label="Flashcard: ${esc(it[1])}. Tap to flip.">
-          <div class="fc-inner"><div class="fc-face fc-front">${`<span class="label">${esc(SUBS[it[0]])}</span><span class="fc-term">${esc(it[1])}</span><span class="hint">Tap to see the steps</span>`}</div><div class="fc-face fc-back">${`<span class="label">${esc(it[1])}</span><ol class="steps">${it[2].map(s => `<li>${esc(s)}</li>`).join("")}</ol>${it[3] ? `<span class="muted">${esc(it[3])}</span>` : ""}`}</div></div>
-        </div>`).join("") : `<p class="muted">No processs match.</p>`;
+          <div class="fc-inner"><div class="fc-face fc-front">${`<span class="label">${esc(SUBS[it[0]])}</span><span class="fc-term">${esc(it[1])}</span><span class="hint">Tap to see the steps</span>`}</div><div class="fc-face fc-back">${`<span class="label">${esc(it[1])}</span><ol class="steps">${it[2].map(s => `<li>${esc(s)}</li>`).join("")}</ol>${it[3] ? `<span class="muted">${esc(it[3])}</span>` : ""}${imgTag(IMG["p:" + it[1]])}`}</div></div>
+        </div>`).join("") : `<p class="muted">No processes match.</p>`;
       return;
     }
   }
@@ -1764,7 +1876,7 @@ function renderProcesses() {
       <span class="label">${esc(SUBS[sub])}</span>
       <span class="gloss-term">${esc(name)}</span>
       <ol class="steps">${steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>
-      ${tip ? `<span class="muted">${esc(tip)}</span>` : ""}
+      ${tip ? `<span class="muted">${esc(tip)}</span>` : ""}${imgTag(IMG["p:" + name])}
     </div>`).join("") : `<p class="muted">No processes match.</p>`;
 }
 
@@ -1953,6 +2065,7 @@ function renderQuestion() {
   $("progressFill").style.width = `${(state.i / total) * 100}%`;
   $("qTopic").innerHTML = `${esc(MODULES[q.mod])} · ${esc(SUBS[q.sub])} ${lvlPill(q)}`;
   $("qText").textContent = q.text;
+  $("qImg").innerHTML = imgTag(IMG["q:" + q.text]);
   $("options").innerHTML = q.shuffled.map((o, k) =>
     `<button type="button" class="opt" data-k="${k}"><span class="key">${"ABCD"[k]}</span><span>${esc(o)}</span></button>`).join("");
   $("feedback").hidden = true;
@@ -2029,7 +2142,7 @@ function renderDef() {
 $("dReveal").addEventListener("click", () => {
   const d = state.list[state.i];
   const typed = norm($("dInput").value);
-  $("dModel").innerHTML = defHTML(d.def);
+  $("dModel").innerHTML = defHTML(d.def) + imgTag(IMG["d:" + d.term]);
   const points = [...d.def.matchAll(/\{\{(.+?)\}\}/g)].map(m => m[1]);
   if (typed) {
     const results = d.checks.map((c, i) => {
