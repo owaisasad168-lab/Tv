@@ -377,6 +377,17 @@ a.spec-link { font-size: inherit; font-weight: inherit; }
 .cpad-keys .op { background: var(--accent-soft, var(--bg)); color: var(--accent); }
 .cpad-keys .eq { background: var(--accent); color: #fff; border-color: var(--accent); }
 .cpad-keys .fn { font-size: .88rem; }
+.rf-bar { height: 6px; background: var(--line); border-radius: 9px; overflow: hidden; }
+.rf-bar i { display: block; height: 100%; background: var(--accent); transition: width .25s linear; }
+.rf-q { font-size: 1.25rem; margin: 14px 0 10px; }
+.rf-meter { height: 18px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.rf-meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--g1, var(--accent)), var(--g2, var(--accent)), var(--g3, var(--accent))); transition: width 1.6s cubic-bezier(.2,.8,.2,1); }
+.rf-big { font: 800 2.6rem var(--font-display, inherit); text-align: center; margin: 8px 0 0; }
+.rf-tier { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: .78rem; font-weight: 700; color: #fff; }
+.rf-t0 { background: #8a8f98; } .rf-t1 { background: #2f9e5b; } .rf-t2 { background: #2d74d6; } .rf-t3 { background: #8a46d1; } .rf-t4 { background: #d49a12; } .rf-tx { background: var(--bad); }
+.rf-row { display: grid; gap: 4px; padding: 10px 0; border-top: 1px solid var(--line); }
+.rf-row summary { cursor: pointer; color: var(--muted); font-size: .85rem; }
+.rf-tiers { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 </style>
 
 <div class="timer" id="timer" hidden>
@@ -1869,6 +1880,7 @@ function logDay(right) {
 function weekKey(t = new Date()) { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ymd(d); }
 
 const TOOLS = [
+  ["rare", "💎", "Rare Find", "Daily game: 7 open prompts, rarer correct answers score more."],
   ["calc", "🧮", "Calculations", "Endless practice with new numbers each time and worked answers."],
   ["spec", "✅", "Spec checklist", "Every topic rated red, amber or green, from your results and your own rating."],
   ["blurt", "🧠", "Blurting", "Write everything you remember on a topic, then see what you missed."],
@@ -1888,7 +1900,115 @@ function renderTools() {
   if (!tool) { $("toolGrid").innerHTML = TOOLS.map(([k, i, n, d]) => `<button type="button" class="tool-card" data-tool="${k}"><span class="tool-ic">${i}</span><b>${n}</b><span class="hint">${d}</span></button>`).join(""); return; }
   const [, i, n] = TOOLS.find(t => t[0] === tool);
   $("toolView").innerHTML = `<div class="row" style="align-items:center"><button type="button" class="linkbtn" data-tools-home>← All tools</button></div><h2 class="tool-h">${i} ${n}</h2><div id="tv"></div>`;
-  ({ calc: tCalc, spec: tSpec, blurt: tBlurt, mock: tMock, match: tMatch, focus: tFocus, plan: tPlan, stats: tStats, friends: tFriends })[tool]($("tv"));
+  ({ rare: tRare, calc: tCalc, spec: tSpec, blurt: tBlurt, mock: tMock, match: tMatch, focus: tFocus, plan: tPlan, stats: tStats, friends: tFriends })[tool]($("tv"));
+}
+
+
+/* ----- Rare Find ----- */
+const RF_T = [["Common", 10, "⬜"], ["Solid", 25, "🟩"], ["Sharp", 50, "🟦"], ["Rare", 75, "🟪"], ["Genius", 100, "🟨"]];
+const RF_P = [["Name a monosaccharide.", ["glucose/alpha glucose/beta glucose", "fructose/fruit sugar;galactose", "ribose;deoxyribose", "glyceraldehyde/triose;ribulose;triose phosphate", "xylose;mannose;sedoheptulose;erythrose"], "sucrose;maltose;lactose;starch"], ["Name an organelle found in eukaryotic cells.", ["nucleus/nuclei;mitochondrion/mitochondria", "ribosome;chloroplast;golgi apparatus/golgi/golgi body;vacuole", "rough endoplasmic reticulum/rer/endoplasmic reticulum/er;smooth endoplasmic reticulum/ser;lysosome", "centriole;vesicle;nucleolus;peroxisome", "flagellum/flagella;cilium/cilia;centrosome;cytoskeleton"], ""], ["Name a hormone in the human body.", ["insulin;adrenaline/epinephrine", "glucagon;testosterone;oestrogen/estrogen", "adh/antidiuretic hormone/vasopressin;progesterone;thyroxine;fsh/follicle stimulating hormone;lh/luteinising hormone/luteinizing hormone", "cortisol;aldosterone;oxytocin;melatonin;growth hormone/gh;hcg/human chorionic gonadotrophin", "calcitonin;gastrin;secretin;leptin;ghrelin;prolactin;acth/adrenocorticotropic hormone;erythropoietin/epo"], ""], ["Name a disease caused by a pathogen (animal or plant).", ["influenza/flu;covid/covid19/coronavirus", "malaria;hiv/aids;tuberculosis/tb;measles", "cholera;tobacco mosaic virus/tmv;potato blight/late blight/tomato blight;bacterial meningitis/meningitis", "athletes foot;ringworm;black sigatoka;ring rot;chlamydia", "crown gall;dutch elm disease;sleeping sickness/trypanosomiasis;rabies;chagas disease"], ""], ["Name an amino acid.", ["glycine", "alanine", "cysteine;serine;leucine;valine", "lysine;tryptophan;phenylalanine;glutamine;glutamic acid/glutamate", "methionine;isoleucine;threonine;histidine;arginine;tyrosine;asparagine;aspartic acid/aspartate;proline;selenocysteine"], ""], ["Name a cell or molecule involved in the immune response.", ["antibody;white blood cell/leucocyte", "phagocyte;lymphocyte;antigen;neutrophil;macrophage", "t helper cell/helper t cell;b cell/b lymphocyte;t killer cell/killer t cell;memory cell;plasma cell", "t regulatory cell/regulatory t cell;antigen presenting cell/apc;monocyte;cytokine;opsonin", "interleukin;interferon;lysozyme;complement;dendritic cell;mast cell;histamine;agglutinin;antitoxin"], ""], ["Name an enzyme.", ["amylase", "lipase;protease;pepsin", "dna polymerase;catalase;trypsin;atp synthase/atp synthetase", "rna polymerase;helicase/dna helicase;dna ligase/ligase;maltase;lactase", "rubisco;restriction enzyme/restriction endonuclease;sucrase;carbonic anhydrase;acetylcholinesterase;reverse transcriptase;lysozyme;peptidase"], ""], ["Name a part of the heart or its conducting system.", ["ventricle/left ventricle/right ventricle;atrium/atria/left atrium/right atrium", "aorta;septum;valve", "pulmonary artery;vena cava/venae cavae;pulmonary vein;atrioventricular valve/av valve;tricuspid valve;bicuspid valve/mitral valve", "sinoatrial node/san/sa node;atrioventricular node/avn/av node;bundle of his;coronary artery", "purkyne fibres/purkinje fibres/purkyne tissue;chordae tendineae;papillary muscle;semilunar valve"], ""], ["Name a plant tissue, cell type or structure.", ["leaf;root;stem", "xylem;phloem;stomata/stoma", "guard cell;palisade mesophyll/palisade cell;root hair cell/root hair", "companion cell;sieve tube element/sieve tube;cambium;spongy mesophyll", "casparian strip;endodermis;plasmodesmata;lenticel;pericycle;cuticle"], ""], ["Name a part of the nephron or kidney.", ["loop of henle", "glomerulus;bowmans capsule/renal capsule;collecting duct", "proximal convoluted tubule/pct;distal convoluted tubule/dct", "afferent arteriole;efferent arteriole;podocyte;cortex;medulla", "basement membrane;vasa recta;ascending limb;descending limb;renal pelvis;ureter"], ""], ["Name a molecule that contains phosphate.", ["atp;dna", "rna;phospholipid;adp", "nadp;triose phosphate/tp/g3p;glycerate 3 phosphate/gp", "rubp/ribulose bisphosphate;nad;camp/cyclic amp;amp", "fad;creatine phosphate;glucose phosphate;hexose bisphosphate;coenzyme a"], ""], ["Name one of the five kingdoms or three domains.", ["animalia/animals;plantae/plants", "fungi", "bacteria;prokaryotae/prokaryotes", "protoctista/protoctists", "archaea;eukarya/eukaryota"], ""], ["Name a molecule involved in respiration.", ["glucose;oxygen", "carbon dioxide/co2;atp;water", "pyruvate/pyruvic acid;nad/reduced nad/nadh;lactate/lactic acid", "acetyl coenzyme a/acetyl coa;fad/reduced fad;citrate;oxaloacetate;ethanol", "coenzyme a/coa;ethanal;triose phosphate;hexose bisphosphate;alpha ketoglutarate/5 carbon compound"], ""], ["Name a part of a neurone or synapse.", ["axon", "dendrite;synapse/synaptic cleft", "myelin sheath/myelin;cell body", "node of ranvier/nodes of ranvier;schwann cell;synaptic knob/presynaptic knob;vesicle;receptor", "acetylcholinesterase;dendron;voltage gated channel;postsynaptic membrane;axon terminal;acetylcholine"], ""], ["Name a factor that affects enzyme activity.", ["temperature;ph", "substrate concentration;enzyme concentration", "competitive inhibitor;non competitive inhibitor/noncompetitive inhibitor;inhibitor", "cofactor;coenzyme", "end product inhibition;prosthetic group;allosteric site;mutation"], ""], ["Name a gas exchange surface or structure.", ["lungs;alveoli/alveolus", "gills;stomata", "trachea;bronchi/bronchus;bronchioles;leaf", "gill filaments;gill lamellae/lamellae;spiracles;tracheoles", "operculum;gill plates;tracheal system;capillaries;intercostal muscles"], ""], ["Name a technique used in genetic engineering or DNA analysis.", ["pcr/polymerase chain reaction", "gel electrophoresis/electrophoresis;dna sequencing/sequencing", "restriction enzymes;dna profiling/genetic fingerprinting/dna fingerprinting;plasmid", "dna ligase;vector;sanger sequencing;bioinformatics", "reverse transcriptase;electroporation;crispr/crispr cas9;gene gun;sticky ends;microinjection"], ""]];
+const RF_SEC = 25;
+const rfNorm = x => String(x).normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().trim().replace(/^(the|an?)\s+/, "").replace(/[^a-z0-9]/g, "");
+function rfLev(a, b) { if (Math.abs(a.length - b.length) > 2) return 9; let p = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[b.length]; }
+function rfEntries(p) { const out = []; p[1].forEach((t, tier) => t.split(";").filter(Boolean).forEach(e => { const names = e.split("/"); out.push({ name: names[0], tier, keys: names.map(rfNorm) }); })); return out; }
+function rfLook(p, ans) {
+  const n = rfNorm(ans); if (!n) return null;
+  const bad = (p[2] || "").split(";").filter(Boolean).map(rfNorm);
+  const n2 = n.replace(/(ions?|isomerism|isomers?|cells?|groups?|bonds?|forces?)$/, "") || n, vs = [n, n2, n.replace(/es$/, ""), n.replace(/s$/, ""), n2.replace(/s$/, "")];
+  if (vs.some(v => bad.includes(v))) return null;
+  const E = rfEntries(p);
+  for (const e of E) if (e.keys.some(k => vs.includes(k) || vs.includes(k.replace(/s$/, "")))) return e;
+  if (n.length < 6) return null;
+  let best = null, bd = 9;
+  for (const e of E) for (const k of e.keys) { const d = rfLev(n, k); if (d < bd) { bd = d; best = e; } }
+  return bd <= (n.length >= 10 ? 2 : 1) ? best : null;
+}
+const rfDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+function rfDaily(day) {
+  let h = 2166136261; for (const c of "bioa" + day) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  const rnd = () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+  const a = RF_P.map((p, i) => i); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a.slice(0, 7);
+}
+const rfChip = t => t < 0 ? `<span class="rf-tier rf-tx">0</span>` : `<span class="rf-tier rf-t${t}">${RF_T[t][0]} · ${RF_T[t][1]}</span>`;
+const rfScore = res => res.reduce((s, r) => s + (r.t >= 0 ? RF_T[r.t][1] : 0), 0);
+const rfTitle = s => s >= 600 ? "Examiner level" : s >= 450 ? "Top grade" : s >= 300 ? "Sharp mind" : s >= 150 ? "Getting there" : "Warming up";
+let RF = null;
+function tRare(el) {
+  const st = store.get("bioa-rare", {}), today = rfDay(), done = st.day === today && st.over;
+  el.innerHTML = `<p class="hint">Seven prompts, ${RF_SEC} seconds each, one answer per prompt. Any correct answer scores, but the rarer it is, the more it's worth. Max 700.</p>
+    <div class="rf-tiers">${RF_T.map((t, i) => rfChip(i)).join("")}</div>
+    <div class="row"><button type="button" class="btn" id="rfD" ${done ? "disabled" : ""}>${done ? "Today's game done ✓" : st.day === today ? "Finish today's game" : "Play today's game"}</button><button type="button" class="btn" id="rfU">Practice (unlimited)</button></div>
+    <p class="hint">🔥 Streak: <b>${st.day === today || st.day === rfDay(new Date(Date.now() - 864e5)) ? st.streak || 0 : 0}</b> day(s) · Best: <b>${st.best || 0}</b> · Everyone gets the same seven prompts each day.</p>
+    <div id="rfLast"></div>`;
+  if (done) rfResults(el.querySelector("#rfLast"), st.set, st.res, true, false);
+  el.querySelector("#rfD").onclick = () => rfStart(el, true);
+  el.querySelector("#rfU").onclick = () => rfStart(el, false);
+}
+function rfStart(el, daily) {
+  const today = rfDay();
+  let st = store.get("bioa-rare", {});
+  if (daily && st.day !== today) {
+    const y = rfDay(new Date(Date.now() - 864e5));
+    st = { day: today, set: rfDaily(today), res: [], over: false, streak: st.day === y ? (st.streak || 0) + 1 : 1, best: st.best || 0 };
+    store.set("bioa-rare", st);
+  }
+  RF = { el, daily, set: daily ? st.set : shuffle(RF_P.map((p, i) => i)).slice(0, 7), res: daily ? st.res.slice() : [] };
+  rfQ();
+}
+function rfQ() {
+  const g = RF, p = RF_P[g.set[g.res.length]];
+  if (!p) return rfEnd();
+  g.el.innerHTML = `<div class="topbar"><span class="pill">${g.res.length + 1} / 7${g.daily ? " · Daily" : " · Practice"}</span><span class="pill" id="rfT">${RF_SEC}s</span><span class="pill">${rfScore(g.res)} pts</span></div>
+    <div class="rf-bar"><i id="rfBar" style="width:100%"></i></div>
+    <h3 class="rf-q">${esc(p[0])}</h3>
+    <div class="look-row"><input type="text" id="rfIn" placeholder="Type an answer" autocomplete="off" spellcheck="false"><button type="button" class="btn small" id="rfGo">Submit</button></div>
+    <div class="row"><button type="button" class="linkbtn" id="rfSkip">Pass</button></div><div id="rfOut"></div>`;
+  const inp = g.el.querySelector("#rfIn"); inp.focus();
+  g.end = Date.now() + RF_SEC * 1000; clearInterval(g.iv);
+  g.iv = setInterval(() => {
+    const t = g.el.querySelector("#rfT"); if (!document.body.contains(t)) return clearInterval(g.iv);
+    const left = Math.max(0, g.end - Date.now()); t.textContent = Math.ceil(left / 1000) + "s"; g.el.querySelector("#rfBar").style.width = left / RF_SEC / 10 + "%";
+    if (!left) rfAnswer(inp.value, true);
+  }, 100);
+  g.el.querySelector("#rfGo").onclick = () => rfAnswer(inp.value);
+  g.el.querySelector("#rfSkip").onclick = () => rfAnswer("");
+  inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); rfAnswer(inp.value); } };
+}
+function rfAnswer(txt, timeout) {
+  const g = RF; if (g.locked) return; clearInterval(g.iv);
+  const p = RF_P[g.set[g.res.length]], hit = txt.trim() ? rfLook(p, txt) : null;
+  g.res.push({ a: txt.trim().slice(0, 60), m: hit ? hit.name : "", t: hit ? hit.tier : -1 });
+  if (g.daily) { const st = store.get("bioa-rare", {}); st.res = g.res; store.set("bioa-rare", st); }
+  g.el.querySelector("#rfIn").disabled = true; g.el.querySelector("#rfGo").disabled = true; g.el.querySelector("#rfSkip").hidden = true;
+  const rarer = rfEntries(p).filter(e => e.tier >= 3 && (!hit || e.name !== hit.name)).slice(0, 4).map(e => e.name);
+  const msg = hit ? `${rfChip(hit.tier)} <span>Accepted as <b>${esc(hit.name)}</b>.</span>` : `<strong>${timeout && !txt.trim() ? "Time's up" : txt.trim() ? "Not on the list" : "Passed"}</strong>${txt.trim() ? `<span>“${esc(txt.trim())}” isn't one of the accepted answers.</span>` : ""}`;
+  const last = g.res.length === 7;
+  g.el.querySelector("#rfOut").innerHTML = `<div class="feedback ${hit ? "good" : "bad"}">${msg}<span class="hint">Rarer answers: ${rarer.map(esc).join(", ")}</span></div>
+    <div class="row"><button type="button" class="btn" id="rfNext">${last ? "See results" : "Next prompt"}</button></div>`;
+  const nx = g.el.querySelector("#rfNext"); setTimeout(() => nx.focus(), 50); g.locked = true;
+  nx.onclick = () => { g.locked = false; last ? rfEnd() : rfQ(); };
+}
+function rfEnd() {
+  const g = RF, sc = rfScore(g.res); logDay(true);
+  if (g.daily) { const st = store.get("bioa-rare", {}); st.res = g.res; st.over = true; st.best = Math.max(st.best || 0, sc); store.set("bioa-rare", st); }
+  g.el.innerHTML = `<div id="rfR"></div><div class="row"><button type="button" class="btn" id="rfAgain">Practice round</button><button type="button" class="linkbtn" id="rfHome">Back</button></div>`;
+  rfResults(g.el.querySelector("#rfR"), g.set, g.res, g.daily, true);
+  g.el.querySelector("#rfAgain").onclick = () => rfStart(g.el, false);
+  g.el.querySelector("#rfHome").onclick = () => tRare(g.el);
+}
+function rfResults(box, set, res, daily, anim) {
+  const sc = rfScore(res), subj = "Biology";
+  const share = `Rare Find · ${subj}${daily ? " · " + rfDay() : " · practice"}\n${res.map(r => r.t >= 0 ? RF_T[r.t][2] : "❌").join("")}\n${sc}/700 · ${rfTitle(sc)}`;
+  box.innerHTML = `<div class="panel"><p class="rf-big" id="rfNum">${anim ? 0 : sc}</p><p class="hint" style="text-align:center">out of 700 · <b>${rfTitle(sc)}</b></p>
+    <div class="rf-meter"><i id="rfM"></i></div><p style="text-align:center;font-size:1.4rem;letter-spacing:4px">${share.split("\n")[1]}</p>
+    <div class="row" style="justify-content:center"><button type="button" class="btn small" id="rfCopy">Copy result</button></div>
+    ${res.map((r, i) => { const p = RF_P[set[i]]; return `<div class="rf-row"><b>${esc(p[0])}</b><span>${r.a ? esc(r.a) : "<i>no answer</i>"} ${rfChip(r.t)}</span>
+      <details><summary>All accepted answers</summary>${p[1].map((t, k) => t ? `<p>${rfChip(k)} ${esc(t.split(";").map(e => e.split("/")[0]).join(", "))}</p>` : "").join("")}</details></div>`; }).join("")}</div>`;
+  const m = box.querySelector("#rfM"); requestAnimationFrame(() => requestAnimationFrame(() => { m.style.width = sc / 7 + "%"; }));
+  if (!anim) m.style.transition = "none";
+  if (anim) { const n = box.querySelector("#rfNum"), t0 = performance.now(); const step = t => { const k = Math.min(1, (t - t0) / 1600); n.textContent = Math.round(sc * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
+  box.querySelector("#rfCopy").onclick = async e => { try { await navigator.clipboard.writeText(share); e.target.textContent = "Copied!"; } catch { prompt("Copy your result:", share); } };
 }
 
 /* ----- Calculations ----- */
