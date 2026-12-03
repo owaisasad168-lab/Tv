@@ -52,6 +52,13 @@ h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter
 h1 { font-size: clamp(1.7rem, 5vw, 2.3rem); line-height: 1.15; }
 h2 { font-size: 1.25rem; line-height: 1.4; }
 #qText { white-space: pre-line; }
+.ppimg { background:#fff; border-radius:10px; overflow:hidden; border:1px solid var(--line, #ccc); }
+.ppimg img { display:block; width:100%; height:auto; }
+.ppimg img { cursor: zoom-in; }
+.ppimg.zoom { overflow-x: auto; }
+.ppimg.zoom img { width: 220%; max-width: none; cursor: zoom-out; }
+.ppimg p { color:#555; padding:12px; margin:0; }
+.pp-item { display:flex; gap:12px; align-items:center; justify-content:space-between; }
 p { margin: 0; }
 mark { background: var(--mark); color: inherit; padding: 0 2px; border-radius: 3px; }
 .label { font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -162,6 +169,7 @@ textarea { min-height: 110px; }
       <button class="tab" role="tab" data-mode="quiz" type="button">Multiple choice</button>
       <button class="tab" role="tab" data-mode="defs" type="button">Definitions test</button>
       <button class="tab" role="tab" data-mode="gloss" type="button">Glossary</button>
+      <button class="tab" role="tab" data-mode="pp" type="button">Past papers</button>
       <button class="tab" role="tab" data-mode="proc" type="button">Processes</button>
     </div>
     <p class="muted" id="modeInfo"></p>
@@ -214,6 +222,14 @@ textarea { min-height: 110px; }
       <button class="linkbtn" id="resetBtn" type="button">Reset my progress</button>
     </div>
 
+    <div id="ppList" hidden style="display:grid;gap:14px">
+      <div class="panel">
+        <span class="label">Paper</span>
+        <div class="chips" id="ppPapers"></div>
+      </div>
+      <p class="muted" id="ppInfo"></p>
+      <div id="ppItems" style="display:grid;gap:10px"></div>
+    </div>
     <div id="glossary" hidden style="display:grid;gap:14px">
       <input type="search" id="glossSearch" placeholder="Search definitions, e.g. osmosis, antigen, allele" aria-label="Search definitions">
       <div class="panel"><div class="list" id="glossList"></div></div>
@@ -271,6 +287,26 @@ textarea { min-height: 110px; }
         <button class="btn good" id="dGot" type="button">I'd get full marks</button>
         <button class="btn bad" id="dMissed" type="button">I missed a point</button>
       </div>
+    </div>
+  </section>
+
+  <section id="written" hidden>
+    <div class="topbar">
+      <span class="label" id="wCounter"></span>
+      <span class="pill" id="wMarks"></span>
+    </div>
+    <span class="label" id="wTopic" style="color:var(--accent)"></span>
+    <div id="wQ" class="ppimg"></div>
+    <label class="hint" for="wInput">Tap the page to zoom in or out. Write your answer (optional), then compare it with the mark scheme.</label>
+    <textarea id="wInput" placeholder="Your answer…"></textarea>
+    <div class="row" id="wRevealRow">
+      <button class="btn" id="wReveal" type="button">Show mark scheme</button>
+      <button class="btn secondary" id="wBack" type="button">Back to list</button>
+    </div>
+    <div id="wAnswer" hidden style="display:grid;gap:14px">
+      <div class="ms"><span class="label">OCR mark scheme</span><div id="wMS" class="ppimg"></div></div>
+      <div class="panel"><span class="label">How many marks would you get?</span><div class="chips" id="wScore"></div></div>
+      <div class="row"><button class="btn secondary" id="wBack2" type="button">Back to list</button></div>
     </div>
   </section>
 
@@ -1067,6 +1103,10 @@ const subsOf = m => SUB_KEYS.filter(s => s[0] === m);
 const QUESTIONS = MCQ.map(([sub, q, opts, ex, ms], id) => ({ id, sub, mod: sub[0], text: q, options: opts, answer: opts[0], explain: ex, ms }));
 const DEFINITIONS = DEFS.map(([sub, term, d, checks], id) => ({ id, sub, mod: sub[0], term, def: d, checks }));
 const LENGTHS = [10, 20, 40, "All"];
+/* ---------- Written past-paper questions: [paper file, label, question number, marks, subtopic] ---------- */
+const WQ = [["bio-n20-1", "Nov 2020 Paper 1", 16, 16, "C3"], ["bio-n20-1", "Nov 2020 Paper 1", 17, 12, "H7"], ["bio-n20-1", "Nov 2020 Paper 1", 18, 7, "H3"], ["bio-n20-1", "Nov 2020 Paper 1", 19, 10, "C1"], ["bio-n20-1", "Nov 2020 Paper 1", 20, 22, "H8"], ["bio-n20-1", "Nov 2020 Paper 1", 21, 18, "X1"], ["bio-n21-1", "Nov 2021 Paper 1", 16, 15, "X2"], ["bio-n21-1", "Nov 2021 Paper 1", 17, 17, "H4"], ["bio-n21-1", "Nov 2021 Paper 1", 18, 8, "H2"], ["bio-n21-1", "Nov 2021 Paper 1", 19, 15, "H7"], ["bio-n21-1", "Nov 2021 Paper 1", 20, 17, "X3"], ["bio-n21-1", "Nov 2021 Paper 1", 21, 13, "X2"], ["bio-23-1", "June 2023 Paper 1", 16, 21, "X2"], ["bio-23-1", "June 2023 Paper 1", 17, 15, "H5"], ["bio-23-1", "June 2023 Paper 1", 18, 9, "H3"], ["bio-23-1", "June 2023 Paper 1", 19, 15, "H2"], ["bio-23-1", "June 2023 Paper 1", 20, 13, "H1"], ["bio-23-1", "June 2023 Paper 1", 21, 12, "C2"], ["bio-24-1", "June 2024 Paper 1", 16, 8, "C2"], ["bio-24-1", "June 2024 Paper 1", 17, 14, "H7"], ["bio-24-1", "June 2024 Paper 1", 18, 16, "H2"], ["bio-24-1", "June 2024 Paper 1", 19, 11, "H5"], ["bio-24-1", "June 2024 Paper 1", 20, 15, "X1"], ["bio-24-1", "June 2024 Paper 1", 21, 15, "C4"], ["bio-24-1", "June 2024 Paper 1", 22, 6, "C5"], ["bio-25-1", "June 2025 Paper 1", 16, 15, "H7"], ["bio-25-1", "June 2025 Paper 1", 17, 15, "H8"], ["bio-25-1", "June 2025 Paper 1", 18, 13, "H5"], ["bio-25-1", "June 2025 Paper 1", 19, 14, "H7"], ["bio-25-1", "June 2025 Paper 1", 20, 16, "X2"], ["bio-25-1", "June 2025 Paper 1", 21, 12, "X1"], ["bio-17-2", "June 2017 Paper 2", 16, 11, "D2"], ["bio-17-2", "June 2017 Paper 2", 17, 19, "G2"], ["bio-17-2", "June 2017 Paper 2", 18, 14, "G4"], ["bio-17-2", "June 2017 Paper 2", 19, 13, "P3"], ["bio-17-2", "June 2017 Paper 2", 20, 16, "C2"], ["bio-17-2", "June 2017 Paper 2", 21, 12, "G4"], ["bio-18-2", "June 2018 Paper 2", 16, 11, "C6"], ["bio-18-2", "June 2018 Paper 2", 17, 10, "P3"], ["bio-18-2", "June 2018 Paper 2", 18, 6, "G3"], ["bio-18-2", "June 2018 Paper 2", 19, 18, "G4"], ["bio-18-2", "June 2018 Paper 2", 20, 20, "D2"], ["bio-18-2", "June 2018 Paper 2", 21, 12, "G4"], ["bio-18-2", "June 2018 Paper 2", 22, 8, "G5"], ["bio-19-2", "June 2019 Paper 2", 16, 19, "C5"], ["bio-19-2", "June 2019 Paper 2", 17, 11, "G4"], ["bio-19-2", "June 2019 Paper 2", 18, 17, "G5"], ["bio-19-2", "June 2019 Paper 2", 19, 14, "G4"], ["bio-19-2", "June 2019 Paper 2", 20, 13, "G4"], ["bio-19-2", "June 2019 Paper 2", 21, 11, "C2"], ["bio-22-2", "June 2022 Paper 2", 16, 14, "C2"], ["bio-22-2", "June 2022 Paper 2", 17, 17, "G4"], ["bio-22-2", "June 2022 Paper 2", 18, 11, "G5"], ["bio-22-2", "June 2022 Paper 2", 19, 11, "G5"], ["bio-22-2", "June 2022 Paper 2", 20, 10, "D2"], ["bio-22-2", "June 2022 Paper 2", 21, 16, "G4"], ["bio-22-2", "June 2022 Paper 2", 22, 6, "G1"], ["bio-23-2", "June 2023 Paper 2", 16, 13, "C6"], ["bio-23-2", "June 2023 Paper 2", 17, 17, "C4"], ["bio-23-2", "June 2023 Paper 2", 18, 10, "G4"], ["bio-23-2", "June 2023 Paper 2", 19, 16, "D1"], ["bio-23-2", "June 2023 Paper 2", 20, 16, "G5"], ["bio-23-2", "June 2023 Paper 2", 21, 13, "G5"], ["bio-24-2", "June 2024 Paper 2", 16, 14, "G4"], ["bio-24-2", "June 2024 Paper 2", 17, 11, "C1"], ["bio-24-2", "June 2024 Paper 2", 18, 17, "G4"], ["bio-24-2", "June 2024 Paper 2", 19, 12, "D1"], ["bio-24-2", "June 2024 Paper 2", 20, 16, "D2"], ["bio-24-2", "June 2024 Paper 2", 21, 15, "C6"], ["bio-25-2", "June 2025 Paper 2", 16, 16, "C6"], ["bio-25-2", "June 2025 Paper 2", 17, 10, "G4"], ["bio-25-2", "June 2025 Paper 2", 18, 19, "D2"], ["bio-25-2", "June 2025 Paper 2", 19, 19, "D2"], ["bio-25-2", "June 2025 Paper 2", 20, 9, "G2"], ["bio-25-2", "June 2025 Paper 2", 21, 12, "D1"]];
+const WRITTEN = WQ.map(([key, lab, n, marks, sub], id) => ({ id, key, lab, n, marks, sub, mod: sub[0], wkey: key + "-" + n }));
+const PAPERS = [...new Set(WQ.map(w => w[1]))];
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -1082,7 +1122,7 @@ function norm(s) { return String(s).toLowerCase().replace(/[₀-₉⁺⁻−–�
 
 /* ---------- Saved state (this device only) ---------- */
 let mode = store.get("bioa-mode", "quiz");
-if (!["quiz", "defs", "gloss", "proc"].includes(mode)) mode = "quiz";
+if (!["quiz", "defs", "gloss", "proc", "pp"].includes(mode)) mode = "quiz";
 let mods = new Set(store.get("bioa-mods", MOD_KEYS).filter(m => MOD_KEYS.includes(m)));
 if (!mods.size) mods = new Set(MOD_KEYS);
 let off = new Set(store.get("bioa-off", []).filter(s => SUB_KEYS.includes(s)));
@@ -1093,7 +1133,7 @@ if (!stats || typeof stats !== "object") stats = {};
 let state = null;
 const saveSel = () => { store.set("bioa-mods", [...mods]); store.set("bioa-off", [...off]); };
 
-const keyOf = q => (q.term ? "d:" + q.term : "q:" + q.text);
+const keyOf = q => (q.wkey ? "w:" + q.wkey : q.term ? "d:" + q.term : "q:" + q.text);
 const statOf = q => stats[keyOf(q)];
 const isWeak = q => { const s = statOf(q); return !!s && s.miss > 0 && s.streak < 2; };
 function record(q, right) {
@@ -1108,7 +1148,7 @@ const SRCS = { all: "All questions", notes: "From notes", pp: "Past papers only"
 let qsrc = store.get("bioa-src", "all"); if (!SRCS[qsrc]) qsrc = "all";
 const isPP = q => q.explain === "Answer from the OCR mark scheme.";
 const srcOk = q => qsrc === "all" || (qsrc === "pp") === isPP(q);
-const source = () => (mode === "defs" || mode === "gloss" ? DEFINITIONS : QUESTIONS.filter(srcOk));
+const source = () => (mode === "pp" ? WRITTEN : mode === "defs" || mode === "gloss" ? DEFINITIONS : QUESTIONS.filter(srcOk));
 const inSel = x => mods.has(x.mod) && !off.has(x.sub);
 const pool = () => source().filter(inSel);
 function subAcc(sub, src) {
@@ -1123,6 +1163,7 @@ function renderSetup() {
   $("modeInfo").textContent = {
     quiz: "Pick the right answer from four options. After each one you see the explanation and the mark-scheme wording.",
     defs: "You get a term. Write the definition, then check it against the marking points examiners look for.",
+    pp: "Written questions from real OCR papers. Read the question, write your answer, then mark it yourself against the official mark scheme.",
     gloss: "Every definition, with the marking points highlighted. Filtered by the modules and subtopics you select.",
     proc: "Step-by-step sequences examiners ask about. The Multiple choice quiz tests the order of these steps too."
   }[mode];
@@ -1135,6 +1176,7 @@ function renderSetup() {
   $("bestInfo").hidden = !isQuizLike;
   $("progressPanel").hidden = !isQuizLike;
   $("glossary").hidden = mode !== "gloss";
+  $("ppList").hidden = mode !== "pp";
   $("processes").hidden = mode !== "proc";
 
   const src = source();
@@ -1146,6 +1188,7 @@ function renderSetup() {
   renderSubs();
 
   if (mode === "gloss") { renderGlossary(); return; }
+  if (mode === "pp") { renderPP(); return; }
   if (mode === "proc") { renderProcesses(); return; }
   $("srcChips").innerHTML = Object.keys(SRCS).map(k =>
     `<button type="button" class="chip" data-src="${k}" aria-pressed="${k === qsrc}">${SRCS[k]} <span class="n">${QUESTIONS.filter(q => k === "all" || (k === "pp") === isPP(q)).length}</span></button>`).join("");
@@ -1278,7 +1321,7 @@ $("glossSearch").addEventListener("input", renderGlossary);
 $("procSearch").addEventListener("input", renderProcesses);
 $("procMods").addEventListener("click", e => { const b = e.target.closest("[data-pm]"); if (b) { procMod = b.dataset.pm; renderProcesses(); } });
 
-function show(view) { ["setup", "quiz", "defs", "results"].forEach(v => $(v).hidden = v !== view); window.scrollTo(0, 0); }
+function show(view) { ["setup", "quiz", "defs", "results", "written"].forEach(v => $(v).hidden = v !== view); window.scrollTo(0, 0); }
 const cap = list => (length === "All" ? list : list.slice(0, length));
 function begin(list, weak) {
   if (!list.length) return;
@@ -1415,6 +1458,75 @@ function markDef(right) {
 $("dGot").addEventListener("click", () => markDef(true));
 $("dMissed").addEventListener("click", () => markDef(false));
 $("dQuit").addEventListener("click", () => { if (state.answers.length) finish(); else { show("setup"); renderSetup(); } });
+
+/* ---------- Written past-paper questions ---------- */
+let ppPaper = store.get("bioa-pp-paper", "All");
+if (ppPaper !== "All" && !PAPERS.includes(ppPaper)) ppPaper = "All";
+const ppVisible = () => WRITTEN.filter(w => inSel(w) && (ppPaper === "All" || w.lab === ppPaper));
+function renderPP() {
+  $("ppPapers").innerHTML = ["All", ...PAPERS].map(p =>
+    `<button type="button" class="chip" data-paper="${esc(p)}" aria-pressed="${p === ppPaper}">${p === "All" ? "All papers" : esc(p)}</button>`).join("");
+  const items = ppVisible();
+  const done = items.filter(statOf).length;
+  $("ppInfo").textContent = items.length ? `${items.length} question${items.length === 1 ? "" : "s"} · ${done} attempted. Questions are shown as images of the paper; tap one to start.` : "No written questions match. Select more modules, subtopics or papers.";
+  $("ppItems").innerHTML = items.map(w => {
+    const st = statOf(w);
+    const last = st && st.last !== undefined ? `<span class="acc ${st.last / w.marks < 0.6 ? "lo" : st.last / w.marks < 0.8 ? "mid" : "hi"}">${st.last}/${w.marks}</span>` : "";
+    return `<div class="item pp-item"><div><span class="label">${esc(SUBS[w.sub] || "")}</span><div><b>${esc(w.lab)}, Q${w.n}</b> · ${w.marks} marks ${last}</div></div>
+      <button class="btn secondary small" type="button" data-w="${w.id}">${st ? "Redo" : "Start"}</button></div>`;
+  }).join("");
+}
+$("ppPapers").addEventListener("click", e => {
+  const b = e.target.closest("[data-paper]"); if (!b) return;
+  ppPaper = b.dataset.paper; store.set("bioa-pp-paper", ppPaper); renderPP();
+});
+["wQ", "wMS"].forEach(id => $(id).addEventListener("click", e => { if (e.target.tagName === "IMG") $(id).classList.toggle("zoom"); }));
+const loaded = {};
+function loadPaper(key) {
+  if (!loaded[key]) loaded[key] = new Promise((res, rej) => {
+    const s = document.createElement("script"); s.src = "pp/" + key + ".js";
+    s.onload = res; s.onerror = () => { delete loaded[key]; rej(); }; document.head.appendChild(s);
+  });
+  return loaded[key];
+}
+function putImg(el, key, id) {
+  el.classList.remove("zoom");
+  el.innerHTML = "<p>Loading…</p>";
+  loadPaper(key).then(() => { el.innerHTML = `<img alt="" src="${window.PPIMG[key][id]}">`; })
+    .catch(() => { el.innerHTML = "<p>Couldn't load this paper. Check your connection and try again.</p>"; });
+}
+let wCur = null;
+function openWritten(w) {
+  wCur = w;
+  const list = ppVisible(), i = list.indexOf(w);
+  $("wCounter").textContent = `${w.lab}, Q${w.n}` + (i >= 0 ? ` · ${i + 1} of ${list.length}` : "");
+  $("wMarks").textContent = `${w.marks} marks`;
+  $("wTopic").textContent = `${MODULES[w.mod]} · ${SUBS[w.sub]}`;
+  $("wInput").value = ""; $("wInput").disabled = false;
+  $("wAnswer").hidden = true; $("wRevealRow").hidden = false;
+  putImg($("wQ"), w.key, "q" + w.n);
+  show("written");
+}
+$("ppItems").addEventListener("click", e => { const b = e.target.closest("[data-w]"); if (b) openWritten(WRITTEN[Number(b.dataset.w)]); });
+$("wReveal").addEventListener("click", () => {
+  putImg($("wMS"), wCur.key, "m" + wCur.n);
+  $("wScore").innerHTML = Array.from({ length: wCur.marks + 1 }, (_, k) => `<button type="button" class="chip" data-score="${k}">${k}</button>`).join("");
+  $("wInput").disabled = true; $("wRevealRow").hidden = true; $("wAnswer").hidden = false;
+});
+$("wScore").addEventListener("click", e => {
+  const b = e.target.closest("[data-score]"); if (!b || !wCur) return;
+  const score = Number(b.dataset.score), k = keyOf(wCur);
+  const st = stats[k] || (stats[k] = { a: 0, c: 0, miss: 0, streak: 0 });
+  st.a += wCur.marks; st.c += score; st.last = score;
+  if (score / wCur.marks >= 0.6) st.streak++; else { st.miss++; st.streak = 0; }
+  store.set("bioa-stats", stats);
+  const list = ppVisible(), i = list.indexOf(wCur);
+  const next = list.slice(i + 1).find(x => !statOf(x) || x === undefined) || list[i + 1];
+  if (next) openWritten(next); else { show("setup"); renderSetup(); }
+});
+const wBack = () => { show("setup"); renderSetup(); };
+$("wBack").addEventListener("click", wBack);
+$("wBack2").addEventListener("click", wBack);
 
 /* ---------- Results ---------- */
 function finish() {
