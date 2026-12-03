@@ -20,6 +20,7 @@
   --bad: #b8323a;
   --bad-soft: #f8e1e2;
   --mark: #fde8a6;
+  --warn: #9a6b00;
   --font-display: "Sora", "Segoe UI", system-ui, sans-serif;
   --font-body: "Inter", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
@@ -28,14 +29,14 @@
   :root:not([data-theme="light"]) {
     --bg: #1a1411; --surface: #241c18; --ink: #f1e8e2; --muted: #b3a296; --line: #3a2e28;
     --accent: #ff9a62; --accent-soft: #3f2417; --ms: #8cc4ef; --ms-soft: #182b3a;
-    --good: #5fd08f; --good-soft: #163626; --bad: #ff8a90; --bad-soft: #3d1c1f; --mark: #5a4a1a;
+    --good: #5fd08f; --good-soft: #163626; --bad: #ff8a90; --bad-soft: #3d1c1f; --warn: #e8b84a; --mark: #5a4a1a;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #1a1411; --surface: #241c18; --ink: #f1e8e2; --muted: #b3a296; --line: #3a2e28;
   --accent: #ff9a62; --accent-soft: #3f2417; --ms: #8cc4ef; --ms-soft: #182b3a;
-  --good: #5fd08f; --good-soft: #163626; --bad: #ff8a90; --bad-soft: #3d1c1f; --mark: #5a4a1a;
+  --good: #5fd08f; --good-soft: #163626; --bad: #ff8a90; --bad-soft: #3d1c1f; --warn: #e8b84a; --mark: #5a4a1a;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -135,15 +136,25 @@ textarea { min-height: 110px; }
   .tabs { grid-template-columns: repeat(2, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.subgroup { display: grid; gap: 8px; }
+.chip.sub { font-size: .85rem; padding: 6px 12px; }
+.acc { font-family: var(--font-mono); font-size: .72rem; padding: 1px 6px; border-radius: 999px; background: var(--bg); }
+.acc.lo { color: var(--bad); }
+.acc.mid { color: var(--warn); }
+.acc.hi { color: var(--good); }
+.chip[aria-pressed="true"] .acc { background: var(--surface); }
+.ws-row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; border-top: 1px solid var(--line); padding-top: 8px; }
+.btn.small { padding: 7px 12px; font-size: .88rem; }
+.steps { margin: 4px 0 0; padding-left: 1.3rem; display: grid; gap: 4px; }
+.linkbtn { font: 500 .85rem var(--font-body); background: none; border: 0; padding: 0; color: var(--muted); text-decoration: underline; cursor: pointer; justify-self: start; }
 </style>
 
 <main class="wrap">
-  <!-- SETUP -->
   <section id="setup">
     <div style="display:grid;gap:8px">
       <span class="label">OCR A Level Chemistry A · H432</span>
       <h1>OCR A Chemistry Revision</h1>
-      <p class="muted">Questions and definitions built from your module notes. Every answer comes with the wording examiners look for.</p>
+      <p class="muted">Questions, definitions and reactions built from your module notes. Every answer comes with the wording examiners look for.</p>
     </div>
 
     <div class="tabs" role="tablist" id="modeTabs">
@@ -154,12 +165,21 @@ textarea { min-height: 110px; }
     </div>
     <p class="muted" id="modeInfo"></p>
 
-    <div class="panel" id="topicPanel">
+    <div class="panel" id="modPanel">
       <div class="topbar">
         <span class="label">Modules</span>
-        <button class="chip" id="toggleAll" type="button">Select all</button>
+        <button class="chip" id="toggleMods" type="button">Select all</button>
       </div>
-      <div class="chips" id="topicChips"></div>
+      <div class="chips" id="modChips"></div>
+    </div>
+
+    <div class="panel" id="subPanel">
+      <div class="topbar">
+        <span class="label">Subtopics · tap to include or leave out</span>
+        <button class="chip" id="weakestBtn" type="button">Pick my weakest</button>
+      </div>
+      <p class="hint" id="subHint">The percentage on a subtopic is your accuracy so far.</p>
+      <div id="subList" style="display:grid;gap:14px"></div>
     </div>
 
     <div class="panel" id="lengthPanel">
@@ -182,10 +202,12 @@ textarea { min-height: 110px; }
         </div>
         <button class="btn secondary" id="weakBtn" type="button">Practise my weak spots</button>
       </div>
-      <div class="breakdown" id="mastery"></div>
+      <div id="weakSubs" style="display:grid;gap:8px">
+        <span class="label">Your weakest subtopics</span>
+        <div id="weakSubList" style="display:grid;gap:8px"></div>
+      </div>
       <button class="linkbtn" id="resetBtn" type="button">Reset my progress</button>
     </div>
-
 
     <div id="glossary" hidden style="display:grid;gap:14px">
       <input type="search" id="glossSearch" placeholder="Search definitions, e.g. enthalpy, ligand, isomer" aria-label="Search definitions">
@@ -199,7 +221,6 @@ textarea { min-height: 110px; }
     </div>
   </section>
 
-  <!-- MCQ QUIZ -->
   <section id="quiz" hidden>
     <div class="topbar">
       <span class="label" id="qCounter"></span>
@@ -209,7 +230,7 @@ textarea { min-height: 110px; }
     <span class="label" id="qTopic" style="color:var(--accent)"></span>
     <h2 id="qText"></h2>
     <div class="options" id="options"></div>
-    <div id="feedback" hidden></div>
+    <div id="feedback" hidden style="display:grid;gap:12px"></div>
     <div class="row" style="justify-content:space-between">
       <button class="btn secondary" id="quitBtn" type="button">End quiz</button>
       <button class="btn" id="nextBtn" type="button" hidden>Next question</button>
@@ -217,7 +238,6 @@ textarea { min-height: 110px; }
     <p class="hint">Keyboard: A–D or 1–4 to answer, Enter for the next question.</p>
   </section>
 
-  <!-- DEFINITIONS TEST -->
   <section id="defs" hidden>
     <div class="topbar">
       <span class="label" id="dCounter"></span>
@@ -249,7 +269,6 @@ textarea { min-height: 110px; }
     </div>
   </section>
 
-  <!-- RESULTS -->
   <section id="results" hidden>
     <div style="display:grid;gap:6px">
       <span class="label" id="resLabel">Your result</span>
@@ -257,7 +276,7 @@ textarea { min-height: 110px; }
       <p id="scoreLine" class="muted"></p>
     </div>
     <div class="panel">
-      <span class="label">By module</span>
+      <span class="label">By subtopic</span>
       <div class="breakdown" id="breakdown"></div>
     </div>
     <div class="row">
@@ -272,7 +291,7 @@ textarea { min-height: 110px; }
 </main>
 
 <script>
-const T = {
+const MODULES = {
   P: "M1 Practical skills",
   F: "M2 Foundations",
   R: "M3 Periodic table & energy",
@@ -760,22 +779,68 @@ const RX = [
 ["Inorganic","Iodine + thiosulfate","Na₂S₂O₃(aq), starch near the end point","Redox","","I₂ + 2S₂O₃²⁻ → 2I⁻ + S₄O₆²⁻","Blue-black → colourless at the end point.",null],
 ["Inorganic","Fe²⁺ + H₂O₂","Acidified H₂O₂","Redox","","2Fe²⁺ + H₂O₂ + 2H⁺ → 2Fe³⁺ + 2H₂O","Pale green → yellow/orange.",null]
 ];
+const RX_GROUPS = [...new Set(RX.map(r => r[0]))];
+const RXK = Object.fromEntries(RX_GROUPS.map((g, i) => [g, "ABCDEFGHIJKLMN"[i]]));
 const RX_POOL = ["Radical substitution","Electrophilic addition","Nucleophilic substitution","Nucleophilic addition","Electrophilic substitution","Elimination","Oxidation","Reduction","Hydrolysis","Esterification","Addition polymerisation","Condensation polymerisation","Neutralisation"];
 RX.forEach(([g, name, rc, type, t, eq, tip, wrong, extra]) => {
   const ex = `Equation: ${eq}. Type: ${type}.` + (tip ? ` ${tip}` : "");
-  if (wrong) MCQ.push(["Q", `Which reagents and conditions are needed for: ${name}?`, [rc, ...wrong], ex, "Give both the reagent and its conditions, e.g. 'NaOH(aq), heat under reflux'. 'Acid' or 'heat' alone rarely scores."]);
+  if (wrong) MCQ.push(["Q." + RXK[g], `Which reagents and conditions are needed for: ${name}?`, [rc, ...wrong], ex, "Give both the reagent and its conditions, e.g. 'NaOH(aq), heat under reflux'. 'Acid' or 'heat' alone rarely scores."]);
   if (t) {
     const lt = type.toLowerCase();
     const d = shuffle(RX_POOL.filter(p => p !== t && !lt.includes(p.toLowerCase()))).slice(0, 3);
-    MCQ.push(["Q", `What type of reaction is: ${name} (${rc})?`, [t, ...d], ex, "Be precise: 'electrophilic addition', not just 'addition'."]);
+    MCQ.push(["Q." + RXK[g], `What type of reaction is: ${name} (${rc})?`, [t, ...d], ex, "Be precise: 'electrophilic addition', not just 'addition'."]);
   }
-  (extra || []).forEach(([q, o, e]) => MCQ.push(["Q", q, o, (e ? e + " " : "") + `Equation: ${eq}.`, tip]));
+  (extra || []).forEach(([q, o, e]) => MCQ.push(["Q." + RXK[g], q, o, (e ? e + " " : "") + `Equation: ${eq}.`, tip]));
 });
 
-const TOPIC_KEYS = Object.keys(T);
-const QUESTIONS = MCQ.map(([t, q, opts, ex, ms], id) => ({ id, topic: T[t], text: q, options: opts, answer: opts[0], explain: ex, ms }));
-const DEFINITIONS = DEFS.map(([t, term, d, checks], id) => ({ id, topic: T[t], term, def: d, checks }));
-const TOPICS = TOPIC_KEYS.map(k => T[k]);
+/* Subtopics: each module's questions and definitions are tagged, in order, by these letter strings */
+const SUBS = {
+  "P.T": "Titrations & standard solutions", "P.U": "Uncertainty & errors", "P.O": "Organic practical techniques", "P.D": "Data, observations & safety",
+  "F.A": "Atoms, isotopes & formulae", "F.M": "Amount of substance", "F.Q": "Acids & redox", "F.E": "Electron structure", "F.B": "Bonding & shapes", "F.I": "Intermolecular forces",
+  "R.P": "Periodicity & ionisation energy", "R.G": "Group 2", "R.H": "Halogens & qualitative tests", "R.N": "Enthalpy", "R.K": "Rates & catalysts", "R.Q": "Equilibrium",
+  "O.B": "Basics, naming & isomerism", "O.A": "Alkanes & radicals", "O.L": "Alkenes & polymers", "O.C": "Alcohols", "O.H": "Haloalkanes & ozone", "O.S": "IR & mass spectrometry",
+  "X.G": "Curly arrows & identifying mechanisms", "X.R": "Radical substitution", "X.A": "Electrophilic addition", "X.N": "Nucleophilic substitution", "X.D": "Nucleophilic addition", "X.S": "Electrophilic substitution",
+  "E.K": "Rates & orders", "E.P": "Equilibrium & Kp", "E.A": "Acids, pH & buffers", "E.L": "Lattice enthalpy & entropy", "E.R": "Redox & electrode potentials", "E.T": "Transition elements",
+  "S.B": "Benzene & phenol", "S.C": "Carbonyls", "S.A": "Carboxylic acids & derivatives", "S.N": "Amines, amino acids & chirality", "S.Y": "Polymers & synthesis", "S.M": "Chromatography & NMR"
+};
+const SUB_ORDER = ["P", "F", "R", "O", "X", "Q", "E", "S"];
+RX_GROUPS.forEach(g => { SUBS["Q." + RXK[g]] = g; });
+const MCQ_TAGS = {
+  P: "UUUTTTTTTTOOOOOOOOUUUDDDDDDDT",
+  F: "AAAAAAAMMMMMQMQQQQEEEBBBIIIIIIQB",
+  R: "PPPPPPPPPPGGGHHHHHHHNNNNNNNKKKQQQQQ",
+  O: "BBBBBAAALBBLLLCCCCCHHHHHSSSSS",
+  X: "GAAAANNDDSSSRDSGGRRRRRAAAAAAANNNNNNNDDDDDSSSSSSGGGGR",
+  E: "KKKKKKKKPPAAAAAAAAALLLLLLLRRRRRRRRTTTTTTTTTTTT",
+  S: "BBBBBBBBCCCCCAAAANNNNNYYYMMMMMMMMMY"
+};
+const DEF_TAGS = {
+  P: "UUUUUUUUU",
+  F: "AAAMMMMMMMMQQQQQQQQQEBBBBII",
+  R: "PPPHKNNNNNNNKKKKQQ",
+  O: "BBBBBBBBBBBBBBBBBLLL",
+  E: "KKKKKPPAAAAALLLLLLRTTTTTR",
+  S: "BNNNNYMMMMM"
+};
+function tagAll(arr, tags) {
+  const ctr = {};
+  arr.forEach(e => {
+    const m = e[0];
+    if (m.includes(".")) return;
+    const i = ctr[m] = (ctr[m] || 0);
+    ctr[m]++;
+    e[0] = m + "." + ((tags[m] && tags[m][i]) || "?");
+  });
+}
+tagAll(MCQ, MCQ_TAGS);
+tagAll(DEFS, DEF_TAGS);
+
+
+const MOD_KEYS = Object.keys(MODULES);
+const SUB_KEYS = Object.keys(SUBS);
+const subsOf = m => SUB_KEYS.filter(s => s.split(".")[0] === m);
+const QUESTIONS = MCQ.map(([sub, q, opts, ex, ms], id) => ({ id, sub, mod: sub.split(".")[0], text: q, options: opts, answer: opts[0], explain: ex, ms }));
+const DEFINITIONS = DEFS.map(([sub, term, d, checks], id) => ({ id, sub, mod: sub.split(".")[0], term, def: d, checks }));
 const LENGTHS = [10, 20, 40, "All"];
 
 const $ = id => document.getElementById(id);
@@ -783,8 +848,26 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function defHTML(d) { return esc(d).replace(/\{\{(.+?)\}\}/g, "<mark>$1</mark>"); }
+function defPlain(d) { return d.replace(/\{\{|\}\}/g, ""); }
+const CH = { "₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","⁺":"+","⁻":"-","−":"-","–":"-","—":"-","‐":"-" };
+function norm(s) { return String(s).toLowerCase().replace(/[₀-₉⁺⁻−–—‐]/g, c => CH[c]).replace(/-/g, " ").replace(/\s+/g, " ").trim(); }
+
+/* ---------- Saved state (this device only) ---------- */
+let mode = store.get("chemq-mode", "quiz");
+if (!["quiz", "defs", "gloss", "rx"].includes(mode)) mode = "quiz";
+let mods = new Set(store.get("chemq-mods", MOD_KEYS).filter(m => MOD_KEYS.includes(m)));
+if (!mods.size) mods = new Set(MOD_KEYS);
+let off = new Set(store.get("chemq-off", []).filter(s => SUB_KEYS.includes(s)));
+let length = store.get("chemq-length", 20);
+if (!LENGTHS.includes(length)) length = 20;
 let stats = store.get("chemq-stats", {});
 if (!stats || typeof stats !== "object") stats = {};
+let state = null;
+const saveSel = () => { store.set("chemq-mods", [...mods]); store.set("chemq-off", [...off]); };
+
 const keyOf = q => (q.term ? "d:" + q.term : "q:" + q.text);
 const statOf = q => stats[keyOf(q)];
 const isWeak = q => { const s = statOf(q); return !!s && s.miss > 0 && s.streak < 2; };
@@ -796,57 +879,50 @@ function record(q, right) {
   store.set("chemq-stats", stats);
   return st;
 }
-function weakList() {
-  return shuffle(pool().filter(isWeak)).sort((x, y) => statOf(x).streak - statOf(y).streak);
-}
-function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
-function defHTML(d) { return esc(d).replace(/\{\{(.+?)\}\}/g, "<mark>$1</mark>"); }
-function defPlain(d) { return d.replace(/\{\{|\}\}/g, ""); }
-const SUBS = { "₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","⁺":"+","⁻":"-","−":"-","–":"-","—":"-","‐":"-" };
-function norm(s) { return String(s).toLowerCase().replace(/[₀-₉⁺⁻−–—‐]/g, c => SUBS[c]).replace(/-/g, " ").replace(/\s+/g, " ").trim(); }
-
-let mode = store.get("chemq-mode", "quiz");
-if (!["quiz", "defs", "gloss", "rx"].includes(mode)) mode = "quiz";
-let selected = new Set(store.get("chemq-topics", TOPICS).filter(t => TOPICS.includes(t)));
-if (!selected.size) selected = new Set(TOPICS);
-let length = store.get("chemq-length", 20);
-let state = null;
-
-function pool() {
-  return (mode === "quiz" ? QUESTIONS : DEFINITIONS).filter(x => selected.has(x.topic));
+const source = () => (mode === "defs" || mode === "gloss" ? DEFINITIONS : QUESTIONS);
+const inSel = x => mods.has(x.mod) && !off.has(x.sub);
+const pool = () => source().filter(inSel);
+function subAcc(sub, src) {
+  let a = 0, c = 0, tried = 0;
+  src.forEach(q => { if (q.sub !== sub) return; const st = statOf(q); if (st) { tried++; a += st.a; c += st.c; } });
+  return { a, c, tried, pct: a ? Math.round((c / a) * 100) : null };
 }
 
+/* ---------- Setup screen ---------- */
 function renderSetup() {
   [...$("modeTabs").children].forEach(b => b.setAttribute("aria-selected", b.dataset.mode === mode));
   $("modeInfo").textContent = {
     quiz: "Pick the right answer from four options. After each one you see the explanation and the mark-scheme wording.",
     defs: "You get a term. Write the definition, then check it against the marking points examiners look for.",
-    gloss: "Every definition you need, with the marking points highlighted.",
-    rx: "Every reaction you need: reagents, conditions, type and equation. Test yourself on them with the Reactions & conditions module in Multiple choice."
+    gloss: "Every definition, with the marking points highlighted. Filtered by the modules and subtopics you select.",
+    rx: "Every reaction you need: reagents, conditions, type and equation. Test yourself with the Reactions & conditions module in Multiple choice."
   }[mode];
-  const source = mode === "quiz" ? QUESTIONS : DEFINITIONS;
-  $("topicChips").innerHTML = TOPICS.map(t => {
-    const n = source.filter(q => q.topic === t).length;
-    if (!n) return "";
-    return `<button type="button" class="chip" data-topic="${esc(t)}" aria-pressed="${selected.has(t)}">${esc(t)} <span class="n">${n}</span></button>`;
+  const isQuizLike = mode === "quiz" || mode === "defs";
+  $("modPanel").hidden = mode === "rx";
+  $("subPanel").hidden = mode === "rx";
+  $("lengthPanel").hidden = !isQuizLike;
+  $("startRow").hidden = !isQuizLike;
+  $("bestInfo").hidden = !isQuizLike;
+  $("progressPanel").hidden = !isQuizLike;
+  $("glossary").hidden = mode !== "gloss";
+  $("reactions").hidden = mode !== "rx";
+
+  const src = source();
+  $("modChips").innerHTML = MOD_KEYS.map(m => {
+    const n = src.filter(q => q.mod === m).length;
+    return `<button type="button" class="chip" data-mod="${m}" aria-pressed="${mods.has(m)}">${esc(MODULES[m])} <span class="n">${n}</span></button>`;
   }).join("");
-  $("toggleAll").textContent = selected.size === TOPICS.length ? "Clear all" : "Select all";
-  const isGloss = mode === "gloss", isRx = mode === "rx";
-  $("topicPanel").hidden = isRx;
-  $("lengthPanel").hidden = isGloss || isRx;
-  $("startRow").hidden = isGloss || isRx;
-  $("bestInfo").hidden = isGloss || isRx;
-  $("progressPanel").hidden = isGloss || isRx;
-  $("glossary").hidden = !isGloss;
-  $("reactions").hidden = !isRx;
-  if (isGloss) { renderGlossary(); return; }
-  if (isRx) { renderReactions(); return; }
+  $("toggleMods").textContent = mods.size === MOD_KEYS.length ? "Clear all" : "Select all";
+  renderSubs();
+
+  if (mode === "gloss") { renderGlossary(); return; }
+  if (mode === "rx") { renderReactions(); return; }
   $("lengthChips").innerHTML = LENGTHS.map(l =>
     `<button type="button" class="chip" data-len="${l}" aria-pressed="${l === length}">${l === "All" ? "All available" : l}</button>`).join("");
   const p = pool().length;
   const count = length === "All" ? p : Math.min(length, p);
-  $("poolInfo").textContent = p ? `${count} ${mode === "quiz" ? "question" : "definition"}${count === 1 ? "" : "s"} from ${p} available` : "Choose at least one module";
+  const noun = mode === "quiz" ? "question" : "definition";
+  $("poolInfo").textContent = p ? `${count} ${noun}${count === 1 ? "" : "s"} from ${p} available` : "Choose at least one subtopic";
   $("startBtn").disabled = !p;
   $("startBtn").textContent = mode === "quiz" ? "Start quiz" : "Start definitions test";
   const best = store.get("chemq-best-" + mode, null);
@@ -854,75 +930,62 @@ function renderSetup() {
   renderProgress();
 }
 
+function renderSubs() {
+  const src = source();
+  const active = MOD_KEYS.filter(m => mods.has(m));
+  if (!active.length) { $("subList").innerHTML = `<p class="muted">Select a module to see its subtopics.</p>`; return; }
+  $("subList").innerHTML = active.map(m => `
+    <div class="subgroup">
+      <div class="topbar"><span class="label">${esc(MODULES[m])}</span>
+        <button class="linkbtn" type="button" data-only="${m}">${subsOf(m).every(s => !off.has(s)) ? "Clear" : "All"}</button></div>
+      <div class="chips">${subsOf(m).map(s => {
+        const n = src.filter(q => q.sub === s).length;
+        if (!n) return "";
+        const acc = subAcc(s, src);
+        const badge = acc.pct === null ? "" : `<span class="acc ${acc.pct < 60 ? "lo" : acc.pct < 80 ? "mid" : "hi"}">${acc.pct}%</span>`;
+        return `<button type="button" class="chip sub" data-sub="${s}" aria-pressed="${!off.has(s)}">${esc(SUBS[s])} <span class="n">${n}</span>${badge}</button>`;
+      }).join("")}</div>
+    </div>`).join("");
+}
+
+function weakestSubs() {
+  const src = source();
+  return SUB_KEYS.map(s => ({ s, ...subAcc(s, src) }))
+    .filter(x => x.a >= 3 && x.pct < 100)
+    .sort((x, y) => x.pct - y.pct || y.a - x.a)
+    .slice(0, 3);
+}
+
 function renderProgress() {
-  const noun = mode === "quiz" ? "question" : "definition";
   const weak = pool().filter(isWeak).length;
   $("weakCount").textContent = weak;
   $("weakNote").textContent = weak
-    ? `weak spot${weak === 1 ? "" : "s"} in the selected modules. Get each one right twice in a row to clear it.`
-    : (Object.keys(stats).length ? `No weak spots in the selected modules. Anything you get wrong will appear here.` : `Anything you get wrong will be saved here so you can practise it.`);
+    ? `weak spot${weak === 1 ? "" : "s"} in your selection. Get each one right twice in a row to clear it.`
+    : (Object.keys(stats).length ? "No weak spots in your selection. Anything you get wrong will appear here." : "Anything you get wrong will be saved here so you can practise it.");
   $("weakBtn").disabled = !weak;
-  $("weakBtn").textContent = weak ? `Practise my weak spots (${Math.min(weak, length === "All" ? weak : length)})` : "Practise my weak spots";
-  const source = mode === "quiz" ? QUESTIONS : DEFINITIONS;
-  const rows = TOPICS.map(t => {
-    const items = source.filter(q => q.topic === t);
-    if (!items.length) return "";
-    let seen = 0, a = 0, c = 0;
-    items.forEach(q => { const st = statOf(q); if (st) { seen++; a += st.a; c += st.c; } });
-    if (!seen) return "";
-    const acc = a ? Math.round((c / a) * 100) : 0;
-    return `<div class="bar-row" title="${seen} of ${items.length} ${noun}s tried; ${acc}% of answers correct"><span>${esc(t)}</span><div class="track"><div class="fill" style="width:${a ? acc : 0}%"></div></div><span class="pct">${a ? acc + "%" : "–"}</span></div><div class="streak" style="margin-top:-4px">${seen}/${items.length} tried${a ? `, ${c}/${a} answers correct` : ""}</div>`;
-  }).join("");
-  $("mastery").innerHTML = rows ? `<span class="label">Accuracy by module (all attempts)</span>` + rows : "";
+  $("weakBtn").textContent = weak ? `Practise my weak spots (${length === "All" ? weak : Math.min(weak, length)})` : "Practise my weak spots";
+  const ws = weakestSubs();
+  $("weakSubs").hidden = !ws.length;
+  $("weakSubList").innerHTML = ws.map(x => `
+    <div class="ws-row">
+      <div><div>${esc(SUBS[x.s])}</div><div class="streak">${esc(MODULES[x.s.split(".")[0]])} · ${x.c}/${x.a} correct</div></div>
+      <span class="acc ${x.pct < 60 ? "lo" : x.pct < 80 ? "mid" : "hi"}">${x.pct}%</span>
+      <button class="btn secondary small" type="button" data-practise="${x.s}">Practise</button>
+    </div>`).join("");
   $("resetBtn").hidden = !Object.keys(stats).length;
 }
-$("weakBtn").addEventListener("click", () => {
-  const w = weakList();
-  const list = length === "All" ? w : w.slice(0, length);
-  if (!list.length) return;
-  mode === "quiz" ? startQuiz(list) : startDefs(list);
-  state.weak = true;
-});
-$("resetBtn").addEventListener("click", () => {
-  if (!confirm("Clear all your saved progress and weak spots on this device?")) return;
-  stats = {}; store.set("chemq-stats", stats);
-  ["quiz", "defs"].forEach(m => { try { localStorage.removeItem("chemq-best-" + m); } catch {} });
-  renderSetup();
-});
 
 function renderGlossary() {
   const q = norm($("glossSearch").value || "");
-  const items = DEFINITIONS.filter(d => selected.has(d.topic) && (!q || norm(d.term + " " + defPlain(d.def)).includes(q)));
+  const items = DEFINITIONS.filter(d => inSel(d) && (!q || norm(d.term + " " + defPlain(d.def)).includes(q)));
   $("glossList").innerHTML = items.length ? items.map(d => `
     <div class="item">
-      <span class="label">${esc(d.topic)}</span>
+      <span class="label">${esc(SUBS[d.sub])}</span>
       <span class="gloss-term">${esc(d.term)}</span>
       <span>${defHTML(d.def)}</span>
-    </div>`).join("") : `<p class="muted">No definitions match. Try another word or select more modules.</p>`;
+    </div>`).join("") : `<p class="muted">No definitions match. Try another word or select more subtopics.</p>`;
 }
 
-$("modeTabs").addEventListener("click", e => {
-  const b = e.target.closest("[data-mode]"); if (!b) return;
-  mode = b.dataset.mode; store.set("chemq-mode", mode); renderSetup();
-});
-$("topicChips").addEventListener("click", e => {
-  const b = e.target.closest("[data-topic]"); if (!b) return;
-  const t = b.dataset.topic;
-  selected.has(t) ? selected.delete(t) : selected.add(t);
-  store.set("chemq-topics", [...selected]); renderSetup();
-});
-$("lengthChips").addEventListener("click", e => {
-  const b = e.target.closest("[data-len]"); if (!b) return;
-  length = b.dataset.len === "All" ? "All" : Number(b.dataset.len);
-  store.set("chemq-length", length); renderSetup();
-});
-$("toggleAll").addEventListener("click", () => {
-  selected = selected.size === TOPICS.length ? new Set() : new Set(TOPICS);
-  store.set("chemq-topics", [...selected]); renderSetup();
-});
-$("glossSearch").addEventListener("input", renderGlossary);
-
-const RX_GROUPS = [...new Set(RX.map(r => r[0]))];
 let rxGroup = "All";
 function renderReactions() {
   $("rxGroups").innerHTML = ["All", ...RX_GROUPS].map(g =>
@@ -938,15 +1001,69 @@ function renderReactions() {
       ${tip ? `<span class="muted">${esc(tip)}</span>` : ""}
     </div>`).join("") : `<p class="muted">No reactions match.</p>`;
 }
-$("rxGroups").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (b) { rxGroup = b.dataset.g; renderReactions(); } });
+
+$("modeTabs").addEventListener("click", e => {
+  const b = e.target.closest("[data-mode]"); if (!b) return;
+  mode = b.dataset.mode; store.set("chemq-mode", mode); renderSetup();
+});
+$("modChips").addEventListener("click", e => {
+  const b = e.target.closest("[data-mod]"); if (!b) return;
+  const m = b.dataset.mod;
+  if (mods.has(m)) mods.delete(m); else { mods.add(m); subsOf(m).forEach(s => off.delete(s)); }
+  saveSel(); renderSetup();
+});
+$("toggleMods").addEventListener("click", () => {
+  if (mods.size === MOD_KEYS.length) mods = new Set(); else { mods = new Set(MOD_KEYS); off = new Set(); }
+  saveSel(); renderSetup();
+});
+$("subList").addEventListener("click", e => {
+  const s = e.target.closest("[data-sub]");
+  if (s) { const k = s.dataset.sub; off.has(k) ? off.delete(k) : off.add(k); saveSel(); renderSetup(); return; }
+  const o = e.target.closest("[data-only]");
+  if (o) {
+    const m = o.dataset.only, subs = subsOf(m);
+    if (subs.every(x => !off.has(x))) subs.forEach(x => off.add(x)); else subs.forEach(x => off.delete(x));
+    saveSel(); renderSetup();
+  }
+});
+$("weakestBtn").addEventListener("click", () => {
+  const ws = weakestSubs().map(x => x.s);
+  if (!ws.length) { $("subHint").textContent = "Answer a few questions first, then this picks the subtopics you score lowest on."; return; }
+  mods = new Set(ws.map(s => s.split(".")[0]));
+  off = new Set(SUB_KEYS.filter(s => !ws.includes(s)));
+  $("subHint").textContent = "Selected your weakest subtopics: " + ws.map(s => SUBS[s]).join(", ") + ".";
+  saveSel(); renderSetup();
+});
+$("lengthChips").addEventListener("click", e => {
+  const b = e.target.closest("[data-len]"); if (!b) return;
+  length = b.dataset.len === "All" ? "All" : Number(b.dataset.len);
+  store.set("chemq-length", length); renderSetup();
+});
+$("glossSearch").addEventListener("input", renderGlossary);
 $("rxSearch").addEventListener("input", renderReactions);
+$("rxGroups").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (b) { rxGroup = b.dataset.g; renderReactions(); } });
 
 function show(view) { ["setup", "quiz", "defs", "results"].forEach(v => $(v).hidden = v !== view); window.scrollTo(0, 0); }
-
-$("startBtn").addEventListener("click", () => {
-  const p = shuffle(pool());
-  const list = length === "All" ? p : p.slice(0, length);
-  mode === "quiz" ? startQuiz(list) : startDefs(list);
+const cap = list => (length === "All" ? list : list.slice(0, length));
+function begin(list, weak) {
+  if (!list.length) return;
+  mode === "defs" ? startDefs(list) : startQuiz(list);
+  state.weak = !!weak;
+}
+$("startBtn").addEventListener("click", () => begin(cap(shuffle(pool()))));
+$("weakBtn").addEventListener("click", () => {
+  const w = shuffle(pool().filter(isWeak)).sort((x, y) => statOf(x).streak - statOf(y).streak);
+  begin(cap(w), true);
+});
+$("weakSubList").addEventListener("click", e => {
+  const b = e.target.closest("[data-practise]"); if (!b) return;
+  begin(cap(shuffle(source().filter(q => q.sub === b.dataset.practise))));
+});
+$("resetBtn").addEventListener("click", () => {
+  if (!confirm("Clear all your saved progress and weak spots on this device?")) return;
+  stats = {}; store.set("chemq-stats", stats);
+  ["quiz", "defs"].forEach(m => { try { localStorage.removeItem("chemq-best-" + m); } catch {} });
+  renderSetup();
 });
 
 /* ---------- Multiple choice ---------- */
@@ -959,7 +1076,7 @@ function renderQuestion() {
   $("qCounter").textContent = `Question ${state.i + 1} of ${total}`;
   $("liveScore").textContent = `${state.correct} correct`;
   $("progressFill").style.width = `${(state.i / total) * 100}%`;
-  $("qTopic").textContent = q.topic;
+  $("qTopic").textContent = `${MODULES[q.mod]} · ${SUBS[q.sub]}`;
   $("qText").textContent = q.text;
   $("options").innerHTML = q.shuffled.map((o, k) =>
     `<button type="button" class="opt" data-k="${k}"><span class="key">${"ABCD"[k]}</span><span>${esc(o)}</span></button>`).join("");
@@ -988,8 +1105,6 @@ function choose(k) {
     else b.classList.add("faded");
   });
   const fb = $("feedback");
-  fb.className = "";
-  fb.style.display = "grid"; fb.style.gap = "12px";
   fb.innerHTML =
     `<div class="feedback ${right ? "good" : "bad"}"><strong>${right ? "Correct" : "Not quite"}</strong>` +
     (right ? "" : `<span>The answer is: <b>${esc(q.answer)}</b></span>`) +
@@ -1024,7 +1139,7 @@ function renderDef() {
   $("dCounter").textContent = `Definition ${state.i + 1} of ${total}`;
   $("dScore").textContent = `${state.correct} secure`;
   $("dProgress").style.width = `${(state.i / total) * 100}%`;
-  $("dTopic").textContent = d.topic;
+  $("dTopic").textContent = `${MODULES[d.mod]} · ${SUBS[d.sub]}`;
   $("dTerm").textContent = d.term;
   $("dInput").value = "";
   $("dInput").disabled = false;
@@ -1059,7 +1174,7 @@ function markDef(right) {
   const d = state.list[state.i];
   if (right) state.correct++;
   record(d, right);
-  state.answers.push({ q: d, right, typed: $("dInput").value });
+  state.answers.push({ q: d, right });
   if (state.i + 1 < state.list.length) { state.i++; renderDef(); } else finish();
 }
 $("dGot").addEventListener("click", () => markDef(true));
@@ -1077,18 +1192,17 @@ function finish() {
               pct >= 60 ? "Good. Tighten up the ones below." :
               pct >= 40 ? "Getting there. Review the list below, then retry." :
                           "Keep going. Learn the wording below, then retry the missed ones.";
-  const src = isQuiz ? QUESTIONS : DEFINITIONS;
-  const weakLeft = src.filter(isWeak).length;
+  const weakLeft = (isQuiz ? QUESTIONS : DEFINITIONS).filter(isWeak).length;
   $("scoreLine").textContent = `${state.correct} out of ${total} ${isQuiz ? "correct" : "secure"}. ${msg} You have ${weakLeft} weak spot${weakLeft === 1 ? "" : "s"} saved.`;
   const key = "chemq-best-" + state.kind;
   const best = store.get(key, null);
-  if (total >= 5 && (!best || pct > best.pct)) store.set(key, { pct, correct: state.correct, total });
+  if (!state.weak && total >= 5 && (!best || pct > best.pct)) store.set(key, { pct, correct: state.correct, total });
 
-  const byTopic = {};
-  state.answers.forEach(a => { const t = byTopic[a.q.topic] ||= { c: 0, n: 0 }; t.n++; if (a.right) t.c++; });
-  $("breakdown").innerHTML = TOPICS.filter(t => byTopic[t]).map(t => {
-    const v = byTopic[t], p = Math.round((v.c / v.n) * 100);
-    return `<div class="bar-row"><span>${esc(t)}</span><div class="track"><div class="fill" style="width:${p}%"></div></div><span class="pct">${v.c}/${v.n}</span></div>`;
+  const bySub = {};
+  state.answers.forEach(a => { const t = bySub[a.q.sub] || (bySub[a.q.sub] = { c: 0, n: 0 }); t.n++; if (a.right) t.c++; });
+  $("breakdown").innerHTML = SUB_KEYS.filter(s => bySub[s]).map(s => {
+    const v = bySub[s], p = Math.round((v.c / v.n) * 100);
+    return `<div class="bar-row"><span>${esc(SUBS[s])}</span><div class="track"><div class="fill" style="width:${p}%"></div></div><span class="pct">${v.c}/${v.n}</span></div>`;
   }).join("");
 
   const missed = state.answers.filter(a => !a.right);
@@ -1097,7 +1211,7 @@ function finish() {
   $("missedLabel").textContent = isQuiz ? "Questions to revise" : "Definitions to learn";
   $("missedList").innerHTML = missed.map(a => isQuiz ? `
     <div class="item">
-      <span class="label">${esc(a.q.topic)}</span>
+      <span class="label">${esc(SUBS[a.q.sub])}</span>
       <strong>${esc(a.q.text)}</strong>
       <span class="yours">Your answer: ${esc(a.picked)}</span>
       <span class="right">Correct: ${esc(a.q.answer)}</span>
@@ -1105,7 +1219,7 @@ function finish() {
       ${a.q.ms ? `<span style="color:var(--ms)">Mark scheme: ${esc(a.q.ms)}</span>` : ""}
     </div>` : `
     <div class="item">
-      <span class="label">${esc(a.q.topic)}</span>
+      <span class="label">${esc(SUBS[a.q.sub])}</span>
       <span class="gloss-term">${esc(a.q.term)}</span>
       <span>${defHTML(a.q.def)}</span>
     </div>`).join("");
