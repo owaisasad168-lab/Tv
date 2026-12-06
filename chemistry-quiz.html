@@ -503,6 +503,16 @@ dialog.qc.mini .rev-b { display: none; }
 .sb-form { font: 600 .95rem var(--font-mono); }
 .sb-saved { display: grid; gap: 4px; }
 .sb-saved .row { justify-content: space-between; align-items: center; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; }
+
+.qchat { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.qchat-log { display: grid; gap: 6px; max-height: 340px; overflow-y: auto; }
+.qchat-m { padding: 8px 11px; border-radius: 12px; font-size: .92rem; line-height: 1.45; max-width: 92%; white-space: pre-wrap; overflow-wrap: anywhere; }
+.qchat-m.u { justify-self: end; background: var(--accent); color: var(--surface); }
+.qchat-m.a { justify-self: start; background: var(--bg); border: 1px solid var(--line); }
+.qchat-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.qchat-chips button { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 600 .8rem var(--font-body); cursor: pointer; }
+.qchat-in { display: flex; gap: 6px; }
+.qchat-in input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; }
 </style>
 
 <div class="timer" id="timer" hidden>
@@ -688,6 +698,7 @@ dialog.qc.mini .rev-b { display: none; }
     <div id="qImg"></div>
     <div class="options" id="options"></div>
     <div id="feedback" hidden style="display:grid;gap:12px"></div>
+    <div id="qChat" hidden></div>
     <div class="row" style="justify-content:space-between">
       <button class="btn secondary" id="quitBtn" type="button">End quiz</button>
       <button class="btn" id="nextBtn" type="button" hidden>Next question</button>
@@ -1968,7 +1979,7 @@ function renderNotes() {
 let SAMPLE = null, AIIMG = false;
 if (window.claude && typeof window.claude.use === "function") claude.use("sample").then(async s => {
   SAMPLE = s; if (s) { const l = await s.limits().catch(() => null); AIIMG = !!(l && l.images); }
-  document.querySelectorAll("[data-ai]").forEach(e => { e.hidden = !SAMPLE; });
+  document.querySelectorAll("[data-ai]").forEach(e => { e.hidden = !SAMPLE; }); qcRender();
 });
 const aiErr = e => ({ not_granted: "AI is turned off for this app. You can allow it in the artifact's Permissions menu.", rate_limited: "Too many requests just now. Try again in a minute.", cancelled: "" }[e && e.code] ?? "Couldn't get an answer from Claude right now. Try again later.");
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -2909,6 +2920,47 @@ function openQCalc() {
 }
 $("qCalcBtn").onclick = openQCalc;
 
+/* ----- Follow-up chat about the current question ----- */
+let QC = { q: null, msgs: [], busy: false, open: false, ctl: null };
+function qcCtx() {
+  const q = QC.q, ans = state.answers.find(a => a.q === q);
+  return `You are a friendly OCR A Level Chemistry A (H432) tutor helping a student understand one multiple-choice question.\nQuestion: ${q.text}\nOptions: ${q.shuffled.map((o, k) => "ABCD"[k] + ") " + o).join(" | ")}\nTopic: ${SUBS[q.sub] || ""}\n` +
+    (ans ? `The student has answered. They chose: ${ans.picked} (${ans.right ? "correct" : "wrong"}). Correct answer: ${q.answer}.\n${q.explain && !isPP(q) ? "Teacher's explanation: " + q.explain + "\n" : ""}You may explain the answer fully.\n`
+         : `The student has NOT answered yet. Do NOT reveal or hint which option is correct, and do not rule options in or out. Help them understand the question: explain terms, what it is asking, and the relevant ideas, so they can work it out themselves.\n`) +
+    `Answer the student's message in plain text (no markdown, no headings), under 120 words, clear and encouraging. Use OCR exam wording where useful.`;
+}
+function qcChips() {
+  const answered = state.answers.some(a => a.q === QC.q), wrong = state.answers.some(a => a.q === QC.q && !a.right);
+  return (answered ? (wrong ? ["Why is my answer wrong?", "Explain it more simply", "Give me a similar question", "How would this be marked?"] : ["Why are the others wrong?", "Explain it more simply", "Give me a harder version"])
+    : ["What is this question asking?", "Explain the key words", "Give me a hint"]);
+}
+function qcRender() {
+  const el = $("qChat"); if (!el) return;
+  el.hidden = !SAMPLE || !QC.q;
+  if (el.hidden) return;
+  if (!QC.open) { el.innerHTML = `<button type="button" class="linkbtn" id="qcOpen">💬 Ask AI about this question</button>`; el.querySelector("#qcOpen").onclick = () => { QC.open = true; qcRender(); setTimeout(() => $("qcIn")?.focus({ preventScroll: true }), 30); }; return; }
+  el.innerHTML = `<div class="qchat"><div class="row" style="justify-content:space-between;align-items:center"><b>💬 Ask about this question</b><button type="button" class="linkbtn" id="qcHide">Hide</button></div>
+    <div class="qchat-log" id="qcLog">${QC.msgs.length ? QC.msgs.map(m => `<div class="qchat-m ${m.role === "user" ? "u" : "a"}">${esc(m.content)}</div>`).join("") : `<span class="hint">${state.answers.some(a => a.q === QC.q) ? "Ask anything about the answer, or pick a suggestion." : "Stuck? Ask what it means. The AI won't give away the answer until you've answered."}</span>`}</div>
+    <div class="qchat-chips">${qcChips().map(c => `<button type="button" data-qc="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+    <form class="qchat-in" id="qcForm"><input id="qcIn" type="text" placeholder="Type a follow-up question" aria-label="Ask a follow-up question" autocomplete="off" ${QC.busy ? "disabled" : ""}><button type="submit" class="btn small" ${QC.busy ? "disabled" : ""}>Ask</button></form></div>`;
+  const log = el.querySelector("#qcLog"); log.scrollTop = log.scrollHeight;
+  el.querySelector("#qcHide").onclick = () => { QC.open = false; qcRender(); };
+  el.querySelector("#qcForm").onsubmit = e => { e.preventDefault(); qcSend($("qcIn").value); };
+  el.querySelectorAll("[data-qc]").forEach(b => b.onclick = () => qcSend(b.dataset.qc));
+}
+async function qcSend(text) {
+  text = String(text || "").trim(); if (!text || QC.busy || !SAMPLE) return;
+  const q = QC.q; QC.msgs.push({ role: "user", content: text }); QC.msgs.push({ role: "assistant", content: "Thinking…" }); QC.busy = true; qcRender();
+  const hist = QC.msgs.slice(0, -1).map(m => ({ ...m })); hist[0] = { role: "user", content: qcCtx() + "\n\nStudent: " + hist[0].content };
+  const last = QC.msgs[QC.msgs.length - 1], setT = t => { if (QC.q !== q) return; last.content = t; const l = $("qcLog"); if (l && l.lastElementChild) { l.lastElementChild.textContent = t; l.scrollTop = l.scrollHeight; } };
+  QC.ctl = new AbortController();
+  try { const r = await SAMPLE(hist, { cache: false, signal: QC.ctl.signal, onText: ({ text }) => setT(text) }); setT(r.text); }
+  catch (e) { setT(aiErr(e) || "Stopped."); }
+  if (QC.q !== q) return;
+  QC.busy = false; qcRender(); setTimeout(() => $("qcIn")?.focus({ preventScroll: true }), 30);
+}
+function qcReset(q) { if (QC.ctl) try { QC.ctl.abort(); } catch {} QC = { q, msgs: [], busy: false, open: QC.open && !!q, ctl: null }; qcRender(); }
+
 /* ----- Spec checklist ----- */
 function subRag(s) {
   const items = [...QUESTIONS, ...DEFINITIONS].filter(x => x.sub === s), tried = items.filter(statOf);
@@ -3706,6 +3758,7 @@ function renderQuestion() {
   $("options").innerHTML = q.shuffled.map((o, k) =>
     `<button type="button" class="opt" data-k="${k}"><span class="key">${"ABCD"[k]}</span><span>${esc(o)}</span></button>`).join("");
   $("feedback").hidden = true;
+  qcReset(q);
   $("nextBtn").hidden = true;
   state.locked = false;
 }
@@ -3742,6 +3795,7 @@ function choose(k) {
     (q.ms ? `<div class="ms"><span class="label">Mark scheme wording</span><span>${esc(q.ms)}</span></div>` : "") +
     `<div data-ai ${SAMPLE ? "" : "hidden"}><button type="button" class="linkbtn" id="aiExplain">Explain more with AI</button><div id="aiExplainOut" class="ai-out"></div></div>`;
   fb.hidden = false;
+  qcRender();
   { const b = $("aiExplain"); if (b) b.onclick = async () => { const out = $("aiExplainOut"); b.disabled = true; out.textContent = "Thinking…";
     try { const r = await SAMPLE(`You are an OCR A Level Chemistry tutor. Question: ${q.text}\nOptions: ${q.shuffled.join(" | ")}\nCorrect answer: ${q.answer}\nThe student chose: ${picked}.\n${q.explain ? "Notes: " + q.explain + "\n" : ""}In under 120 words, plain text, no markdown: explain why the correct answer is right${right ? "" : ", why the student's choice is wrong"}, and give one exam tip for this kind of question.`, { onText: ({ text }) => { out.textContent = text; } }); out.textContent = r.text; }
     catch (e) { out.textContent = aiErr(e); } b.disabled = false; };
