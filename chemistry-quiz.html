@@ -440,7 +440,22 @@ dialog.rev::backdrop { background: rgba(0,0,0,.45); }
 .rev-b { padding: 4px 16px 16px; overflow: auto; max-height: calc(100vh - 110px); }
 .rev-b .rev-hit { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
 .why-b { font-weight: 700; }
-dialog.qc { width: min(420px, calc(100vw - 24px)); }
+dialog.qc { position: fixed; inset: auto; margin: 0; z-index: 50; width: min(380px, calc(100vw - 16px)); box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+dialog.qc .qc-h { cursor: move; touch-action: none; user-select: none; padding: 8px 10px; }
+dialog.qc .rev-b { max-height: calc(100vh - 80px); padding: 0 10px 10px; }
+dialog.qc .cpad > .topbar { display: none; }
+dialog.qc .cpad.panel { border: 0; padding: 6px 0 0; box-shadow: none; background: transparent; }
+dialog.qc.small { width: min(270px, calc(100vw - 16px)); }
+dialog.qc.small .cpad-keys { gap: 4px; }
+dialog.qc.small .cpad-keys button { padding: 6px 0; font-size: .8rem; border-radius: 9px; }
+dialog.qc.small .cpad-res { font-size: 1.1rem; }
+dialog.qc.small .cpad-screen input { font-size: .95rem; }
+dialog.qc.small .hint, dialog.qc.small .qc-h b { font-size: .8rem; }
+dialog.qc.small .cpad .hint { display: none; }
+dialog.qc .qc-h b { white-space: nowrap; }
+dialog.qc.small .qc-h .t { display: none; }
+dialog.qc.mini { width: auto; }
+dialog.qc.mini .rev-b { display: none; }
 .qcalc-btn { display: inline-flex; align-items: center; gap: 6px; }
 </style>
 
@@ -2335,22 +2350,42 @@ function wirePad(root) {
 /* ----- Calculator during questions ----- */
 function openQCalc() {
   let d = document.getElementById("qcDlg");
+  const ui = Object.assign({ x: null, y: null, small: false, mini: false }, store.get("qc-ui", {}));
+  const save = () => store.set("qc-ui", ui);
+  const place = () => {
+    const w = d.offsetWidth, h = d.offsetHeight, vw = innerWidth, vh = innerHeight;
+    if (ui.x === null) { ui.x = vw - w - 12; ui.y = vh - h - 12; }
+    ui.x = Math.max(4, Math.min(vw - w - 4, ui.x)); ui.y = Math.max(4, Math.min(vh - Math.min(h, 56) - 4, ui.y));
+    d.style.left = ui.x + "px"; d.style.top = ui.y + "px";
+  };
+  const paint = () => { d.classList.toggle("small", ui.small); d.classList.toggle("mini", ui.mini);
+    d.querySelector("#qcS").textContent = ui.small ? "A+" : "A−"; d.querySelector("#qcS").setAttribute("aria-label", ui.small ? "Make calculator bigger" : "Make calculator smaller"); d.querySelector("#qcM").textContent = ui.mini ? "▢" : "—";
+    d.querySelector("#qcM").setAttribute("aria-label", ui.mini ? "Expand calculator" : "Minimise calculator"); requestAnimationFrame(place); };
   if (!d) {
     d = document.createElement("dialog"); d.id = "qcDlg"; d.className = "rev qc";
+    const was = PAD.open; PAD.open = true;
+    d.innerHTML = `<div class="rev-h qc-h" title="Drag to move"><b>⠿ 🧮 <span class="t">Calculator</span></b><span class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" class="btn small secondary" id="qcS"></button><button type="button" class="btn small secondary" id="qcM"></button><button type="button" class="btn small" id="qcX" aria-label="Close calculator">✕</button></span></div><div class="rev-b">${padHTML()}</div>`;
+    PAD.open = was;
     document.body.appendChild(d);
-    d.addEventListener("click", e => { if (e.target === d) d.close(); });
+    { const u = d.querySelector('[data-k="Use ↑"]'); u.dataset.k = "sin("; u.textContent = "sin"; u.classList.add("fn");
+      d.querySelector("#padKeys").insertAdjacentHTML("beforeend", [["cos(", "cos"], ["tan(", "tan"], ["asin(", "sin⁻¹"], ["acos(", "cos⁻¹"], ["atan(", "tan⁻¹"]].map(([k, t]) => `<button type="button" class="fn" data-k="${k}">${t}</button>`).join("")); }
+    d.querySelector(".cpad .hint").textContent = "Angles are in degrees. Drag the top bar to move me.";
+    wirePad(d);
+    d.querySelector("#padTog").hidden = true;
+    d.querySelector("#qcX").onclick = () => d.close();
+    d.querySelector("#qcS").onclick = () => { ui.small = !ui.small; ui.mini = false; save(); paint(); };
+    d.querySelector("#qcM").onclick = () => { ui.mini = !ui.mini; save(); paint(); };
+    const h = d.querySelector(".qc-h"); let drag = null;
+    h.addEventListener("pointerdown", e => { if (e.target.closest("button")) return; drag = { dx: e.clientX - ui.x, dy: e.clientY - ui.y }; h.setPointerCapture(e.pointerId); e.preventDefault(); });
+    h.addEventListener("pointermove", e => { if (!drag) return; ui.x = e.clientX - drag.dx; ui.y = e.clientY - drag.dy; place(); });
+    const end = () => { if (drag) { drag = null; save(); } };
+    h.addEventListener("pointerup", end); h.addEventListener("pointercancel", end);
+    h.addEventListener("dblclick", e => { if (!e.target.closest("button")) { ui.mini = !ui.mini; save(); paint(); } });
+    addEventListener("resize", () => { if (d.open) place(); });
   }
-  const was = PAD.open; PAD.open = true;
-  d.innerHTML = `<div class="rev-h"><b>🧮 Calculator</b><button type="button" class="btn small" id="qcX">Close</button></div><div class="rev-b">${padHTML()}</div>`;
-  PAD.open = was;
-  d.querySelector("#qcX").onclick = () => d.close();
-  { const u = d.querySelector('[data-k="Use ↑"]'); u.dataset.k = "sin("; u.textContent = "sin"; u.classList.add("fn");
-    d.querySelector("#padKeys").insertAdjacentHTML("beforeend", [["cos(", "cos"], ["tan(", "tan"], ["asin(", "sin⁻¹"], ["acos(", "cos⁻¹"], ["atan(", "tan⁻¹"]].map(([k, t]) => `<button type="button" class="fn" data-k="${k}">${t}</button>`).join("")); }
-  d.querySelector(".cpad .hint").textContent = "Angles are in degrees. Type or tap, then press = or Enter.";
-  wirePad(d);
-  d.querySelector("#padTog").hidden = true;
-  d.showModal();
-  setTimeout(() => d.querySelector("#padIn").focus({ preventScroll: true }), 30);
+  if (!d.open) d.show();
+  paint();
+  if (!ui.mini) setTimeout(() => d.querySelector("#padIn").focus({ preventScroll: true }), 30);
 }
 $("qCalcBtn").onclick = openQCalc;
 
@@ -3202,7 +3237,7 @@ $("options").addEventListener("click", e => { const b = e.target.closest(".opt")
 $("nextBtn").addEventListener("click", () => { if (state.i + 1 < state.list.length) { state.i++; renderQuestion(); } else finish(); });
 $("quitBtn").addEventListener("click", () => { if (state.answers.length) finish(); else { show("setup"); renderSetup(); } });
 document.addEventListener("keydown", e => {
-  if ($("quiz").hidden || document.querySelector("dialog[open]") || e.ctrlKey || e.metaKey || e.altKey) return;
+  if ($("quiz").hidden || (document.getElementById("revDlg")?.open || e.target.closest?.("dialog,input,textarea")) || e.ctrlKey || e.metaKey || e.altKey) return;
   const key = e.key.toUpperCase();
   let idx = "ABCD".indexOf(key); if (idx < 0) idx = "1234".indexOf(key);
   if (idx >= 0 && key.length === 1 && !state.locked) { choose(idx); e.preventDefault(); }
