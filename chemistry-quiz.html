@@ -489,6 +489,20 @@ dialog.qc.mini .rev-b { display: none; }
 .nmr .tr i { position: absolute; top: 2px; bottom: 2px; border-radius: 4px; background: var(--accent); opacity: .8; }
 .nmr .ax { display: grid; grid-template-columns: minmax(96px, 34%) 1fr; gap: 8px; font-size: .7rem; color: var(--muted); }
 .nmr .ax div { display: flex; justify-content: space-between; }
+
+.sb { display: grid; gap: 8px; }
+.sb-bar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.sb-bar button { min-width: 38px; padding: 6px 9px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 600 .9rem var(--font-body); cursor: pointer; line-height: 1.1; }
+.sb-bar button[aria-pressed="true"] { background: var(--accent); color: var(--surface); border-color: var(--accent); }
+.sb-bar button:disabled { opacity: .4; cursor: default; }
+.sb-bar .sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 3px; }
+.sb-bar input[type=text] { width: 64px; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; }
+.sb-svg { width: 100%; height: min(62vh, 520px); touch-action: none; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); display: block; user-select: none; -webkit-user-select: none; }
+.sb-props { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); }
+.sb-props input { padding: 6px 8px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; min-width: 0; flex: 1 1 120px; }
+.sb-form { font: 600 .95rem var(--font-mono); }
+.sb-saved { display: grid; gap: 4px; }
+.sb-saved .row { justify-content: space-between; align-items: center; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; }
 </style>
 
 <div class="timer" id="timer" hidden>
@@ -1981,6 +1995,7 @@ const TOOLS = [
   ["word", "🔤", "Keyword", "Guess the daily Chemistry word in 6 tries. Words can be any length, and there's a clue if you need it."],
   ["rare", "💎", "Rare Find", "Daily game: 7 open prompts, rarer correct answers score more."],
   ["data", "📋", "Data sheet", "OCR data sheet: periodic table, constants, IR and NMR, plus every equation you need."],
+  ["draw", "⌬", "Structure builder", "Draw molecules, curly-arrow mechanisms and full reactions with conditions. Gives formulas and Mr, and AI can check it."],
   ["calc", "🧮", "Calculations", "Endless practice with new numbers each time and worked answers."],
   ["spec", "✅", "Spec checklist", "Every topic rated red, amber or green, from your results and your own rating."],
   ["blurt", "🧠", "Blurting", "Write everything you remember on a topic, then see what you missed."],
@@ -2000,7 +2015,7 @@ function renderTools() {
   if (!tool) { $("toolGrid").innerHTML = TOOLS.map(([k, i, n, d]) => `<button type="button" class="tool-card" data-tool="${k}"><span class="tool-ic">${i}</span><b>${n}</b><span class="hint">${d}</span></button>`).join(""); return; }
   const [, i, n] = TOOLS.find(t => t[0] === tool);
   $("toolView").innerHTML = `<div class="row" style="align-items:center"><button type="button" class="linkbtn" data-tools-home>← All tools</button></div><h2 class="tool-h">${i} ${n}</h2><div id="tv"></div>`;
-  ({ word: tWord, rare: tRare, data: tData, calc: tCalc, spec: tSpec, blurt: tBlurt, mock: tMock, match: tMatch, focus: tFocus, plan: tPlan, stats: tStats, friends: tFriends })[tool]($("tv"));
+  ({ word: tWord, rare: tRare, data: tData, draw: tDraw, calc: tCalc, spec: tSpec, blurt: tBlurt, mock: tMock, match: tMatch, focus: tFocus, plan: tPlan, stats: tStats, friends: tFriends })[tool]($("tv"));
 }
 
 
@@ -2119,6 +2134,363 @@ function openDataSheet() {
   d.showModal(); d.querySelector(".rev-b").scrollTop = 0;
 }
 $("qDataBtn").onclick = openDataSheet;
+
+/* ----- Structure & reaction builder ----- */
+const SB_VAL = { C: 4, H: 1, O: 2, N: 3, S: 2, P: 3, F: 1, Cl: 1, Br: 1, I: 1, B: 3, Si: 4, Li: 1, Na: 1, K: 1, Mg: 2, Ca: 2, Al: 3 };
+const SB_L = 40, SB_CUR = "chemq-draw-cur", SB_SAVED = "chemq-draws";
+const SB_TOOLS = [["draw", "✏️", "Draw atoms and bonds", "Tap empty space to add an atom. Tap an atom to grow the chain. Drag from an atom to draw a bond in any direction. Tap a bond to change it."], ["move", "✋", "Move", "Drag an atom to move it, drag a bond to move the whole molecule, drag empty space to pan. Tap anything to select it and edit it below."], ["erase", "🧽", "Erase", "Tap an atom, bond, arrow or text to delete it."], ["benz", "⌬", "Benzene ring", "Tap empty space for a benzene ring, or tap an atom to attach one."], ["hex", "⬡", "Cyclohexane ring", "Tap empty space for a 6-carbon ring, or tap an atom to attach one."], ["pent", "⬠", "Cyclopentane ring", "Tap empty space for a 5-carbon ring, or tap an atom to attach one."], ["rxn", "→", "Reaction arrow", "Drag to draw a reaction arrow, then type the reagents and conditions below."], ["eq", "⇌", "Equilibrium arrow", "Drag to draw an equilibrium arrow, then type conditions below."], ["curly", "↷", "Curly arrow (electron pair)", "Drag from a lone pair, atom or bond to where the electrons go. It snaps to atoms and bonds. Use Flip to bend it the other way."], ["fish", "⇀", "Fish-hook arrow (one electron)", "Drag to show a single electron moving, as in radical mechanisms."], ["plus", "＋", "Plus sign", "Tap to place a + between species."], ["text", "T", "Text", "Tap to add a label, e.g. H2O or UV light. Digits after letters become subscripts; write Fe3+ for ions."], ["chg", "±", "Charge or radical", "Tap an atom to cycle: + charge, − charge, radical •, none."], ["dl", "δ", "Partial charge", "Tap an atom to cycle δ+, δ−, none."], ["lp", "••", "Lone pairs", "Tap an atom to add lone pairs (0 to 3)."]];
+const SB_BONDS = [["1", "—", "Single bond"], ["2", "=", "Double bond"], ["3", "≡", "Triple bond"], ["w", "◀", "Wedge (towards you)"], ["h", "⋯", "Hashed (away from you)"]];
+const SB_ELS = ["C", "H", "O", "N", "Cl", "Br", "I", "F", "S", "P"];
+let sbD = null, sbUndo = [], sbRedo = [], sbTool = "draw", sbEl = "C", sbBond = "1", sbSel = null, sbVB = null, sbAllC = false, sbDrag = null, sbSaveT = 0, sbEl$ = null;
+const sbClone = o => JSON.parse(JSON.stringify(o));
+const sbNew = () => ({ atoms: [], bonds: [], arrows: [], texts: [], n: 1 });
+const sbR = v => Math.round(v * 10) / 10;
+function sbPush() { sbUndo.push(sbClone(sbD)); if (sbUndo.length > 80) sbUndo.shift(); sbRedo = []; }
+const sbAtom = id => sbD.atoms.find(a => a.id === id);
+const sbBondsOf = id => sbD.bonds.filter(b => b.a === id || b.b === id);
+const sbOther = (b, id) => b.a === id ? b.b : b.a;
+function sbAddAtom(x, y, el) { const a = { id: sbD.n++, x: sbR(x), y: sbR(y), el: el || "C", chg: 0, rad: 0, dl: 0, lp: 0 }; sbD.atoms.push(a); return a; }
+function sbAddBond(a, b, order, st) {
+  if (a.id === b.id) return null;
+  const ex = sbD.bonds.find(k => (k.a === a.id && k.b === b.id) || (k.a === b.id && k.b === a.id));
+  if (ex) { ex.order = ex.order % 3 + 1; ex.st = ""; return ex; }
+  const k = { id: sbD.n++, a: a.id, b: b.id, order: order || (/[wh]/.test(sbBond) ? 1 : +sbBond), st: st != null ? st : (/[wh]/.test(sbBond) ? sbBond : "") };
+  sbD.bonds.push(k); return k;
+}
+function sbDelAtom(a) { sbD.atoms = sbD.atoms.filter(x => x !== a); sbD.bonds = sbD.bonds.filter(b => b.a !== a.id && b.b !== a.id); }
+function sbHn(a) {
+  const v = SB_VAL[a.el]; if (v == null) return 0;
+  let used = 0; sbBondsOf(a.id).forEach(b => used += b.order);
+  const val = ["N", "O", "S", "P"].includes(a.el) ? v + a.chg : v - Math.abs(a.chg);
+  return Math.max(0, val - (a.rad ? 1 : 0) - used);
+}
+function sbMols() {
+  const par = {}, f = x => par[x] === x ? x : (par[x] = f(par[x]));
+  sbD.atoms.forEach(a => par[a.id] = a.id);
+  sbD.bonds.forEach(b => { par[f(b.a)] = f(b.b); });
+  const g = {}; sbD.atoms.forEach(a => (g[f(a.id)] = g[f(a.id)] || []).push(a));
+  return Object.values(g).map(atoms => ({ atoms, cx: atoms.reduce((s, a) => s + a.x, 0) / atoms.length })).sort((p, q) => p.cx - q.cx);
+}
+const sbSubD = s => String(s).replace(/\d/g, d => "₀₁₂₃₄₅₆₇₈₉"[d]);
+const sbSupD = s => String(s).replace(/\d/g, d => "⁰¹²³⁴⁵⁶⁷⁸⁹"[d]).replace(/\+/g, "⁺").replace(/[-−]/g, "⁻");
+function sbFormula(atoms) {
+  const c = {}; let chg = 0;
+  atoms.forEach(a => { c[a.el] = (c[a.el] || 0) + 1; const h = sbHn(a); if (h) c.H = (c.H || 0) + h; chg += a.chg; });
+  const keys = Object.keys(c).sort((x, y) => c.C ? (x === "C" ? -1 : y === "C" ? 1 : x === "H" ? -1 : y === "H" ? 1 : x.localeCompare(y)) : x.localeCompare(y));
+  let mr = 0, ok = true; for (const k of keys) { const e = PT.find(p => p.s === k); if (e && e.m) mr += c[k] * +e.m; else ok = false; }
+  const sup = chg ? sbSupD((Math.abs(chg) > 1 ? Math.abs(chg) : "") + (chg > 0 ? "+" : "-")) : "";
+  return { f: keys.map(k => k + (c[k] > 1 ? sbSubD(c[k]) : "")).join("") + sup, mr: ok ? mr.toFixed(1) : null };
+}
+function sbFmt(s) {
+  return String(s).replace(/_(\d+)/g, (m, d) => sbSubD(d)).replace(/\^([0-9+\-−]+)/g, (m, d) => sbSupD(d))
+    .replace(/([A-Za-z\)\]])(\d*)([+\-−])(?=\s|$|,|\/)/g, (m, l, d, s) => l + sbSupD(d + s)).replace(/([A-Za-z\)\]])(\d+)/g, (m, l, d) => l + sbSubD(d));
+}
+function sbAngles(a) { return sbBondsOf(a.id).map(b => { const o = sbAtom(sbOther(b, a.id)); return Math.atan2(o.y - a.y, o.x - a.x); }); }
+const sbAd = (p, q) => { const d = Math.abs(p - q) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; };
+function sbFree(a, n) {
+  const ex = sbAngles(a), out = [];
+  if (ex.length === 1 && n === 1) {
+    const nb = sbAtom(sbOther(sbBondsOf(a.id)[0], a.id)), c = [ex[0] + 2 * Math.PI / 3, ex[0] - 2 * Math.PI / 3], up = a.y - nb.y;
+    return [up > 1 ? (Math.sin(c[0]) < Math.sin(c[1]) ? c[0] : c[1]) : up < -1 ? (Math.sin(c[0]) > Math.sin(c[1]) ? c[0] : c[1]) : (Math.cos(c[0]) > Math.cos(c[1]) ? c[0] : c[1])];
+  }
+  if (!ex.length && n === 1) return [-Math.PI / 6];
+  for (let i = 0; i < n; i++) {
+    let best = 0, bs = -1; const all = ex.concat(out);
+    for (let k = 0; k < 24; k++) { const t = k * Math.PI / 12 - Math.PI / 2; const s = all.length ? Math.min(...all.map(e => sbAd(e, t))) : -Math.abs(t + Math.PI / 2); if (s > bs + 1e-6) { bs = s; best = t; } }
+    out.push(best);
+  }
+  return out;
+}
+function sbRing(p, n, arom, at) {
+  const R = SB_L / (2 * Math.sin(Math.PI / n)); let cx, cy, start;
+  if (at) {
+    const ex = sbAngles(at); const dir = ex.length ? Math.atan2(-ex.reduce((s, t) => s + Math.sin(t), 0), -ex.reduce((s, t) => s + Math.cos(t), 0)) : 0;
+    cx = at.x + R * Math.cos(dir); cy = at.y + R * Math.sin(dir); start = dir + Math.PI;
+  } else { cx = p.x; cy = p.y; start = -Math.PI / 2; }
+  const pts = []; for (let i = 0; i < n; i++) { const t = start + i * 2 * Math.PI / n; pts.push(i === 0 && at ? at : sbAddAtom(cx + R * Math.cos(t), cy + R * Math.sin(t), "C")); }
+  for (let i = 0; i < n; i++) sbAddBond(pts[i], pts[(i + 1) % n], arom && i % 2 === 1 ? 2 : 1, "");
+}
+function sbFillH() {
+  let added = 0;
+  for (const a of sbD.atoms.slice()) { if (a.el === "H") continue; const h = sbHn(a); if (!h) continue; sbFree(a, h).forEach(t => { sbAddBond(a, sbAddAtom(a.x + SB_L * 0.8 * Math.cos(t), a.y + SB_L * 0.8 * Math.sin(t), "H"), 1, ""); added++; }); }
+  return added;
+}
+const sbDist = (p, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy || 1; const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l)); return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy); };
+function sbCurve(r) { const mx = (r.x1 + r.x2) / 2, my = (r.y1 + r.y2) / 2, k = 0.4 * (r.side || 1); return { cx: mx - (r.y2 - r.y1) * k, cy: my + (r.x2 - r.x1) * k }; }
+function sbScale() { const s = sbEl$ && sbEl$.querySelector("#sbSvg"); return s && s.clientWidth ? sbVB.w / s.clientWidth : 1; }
+function sbAtomAt(p, skip) { const r = 15 * sbScale(); let a = null, ad = r; sbD.atoms.forEach(o => { if (o === skip) return; const d = Math.hypot(o.x - p.x, o.y - p.y); if (d < ad) { ad = d; a = o; } }); return a; }
+function sbHit(p) {
+  const s = sbScale(), a = sbAtomAt(p); if (a) return { t: "atom", o: a };
+  for (const o of sbD.texts) { const w = Math.max(12, sbFmt(o.v).length * 9); if (Math.abs(p.x - o.x) < w / 2 + 5 && Math.abs(p.y - o.y + 5) < 13) return { t: "text", o }; }
+  for (const o of sbD.bonds) if (sbDist(p, sbAtom(o.a), sbAtom(o.b)) < 9 * s) return { t: "bond", o };
+  for (const o of sbD.arrows) {
+    if (o.k === "curly" || o.k === "fish") { const c = sbCurve(o); for (let i = 0; i <= 24; i++) { const t = i / 24, x = (1 - t) ** 2 * o.x1 + 2 * (1 - t) * t * c.cx + t * t * o.x2, y = (1 - t) ** 2 * o.y1 + 2 * (1 - t) * t * c.cy + t * t * o.y2; if (Math.hypot(x - p.x, y - p.y) < 10 * s) return { t: "arrow", o }; } }
+    else if (sbDist(p, { x: o.x1, y: o.y1 }, { x: o.x2, y: o.y2 }) < 12 * s) return { t: "arrow", o };
+  }
+  return null;
+}
+function sbSnapPt(p, toward) {
+  let best = null, bd = 18 * sbScale();
+  sbD.atoms.forEach(a => { const d = Math.hypot(a.x - p.x, a.y - p.y); if (d < bd) { bd = d; best = { x: a.x, y: a.y }; } });
+  sbD.bonds.forEach(b => { const A = sbAtom(b.a), B = sbAtom(b.b), x = (A.x + B.x) / 2, y = (A.y + B.y) / 2, d = Math.hypot(x - p.x, y - p.y); if (d < bd) { bd = d; best = { x, y, bond: 1 }; } });
+  if (!best) return p;
+  const dx = toward.x - best.x, dy = toward.y - best.y, l = Math.hypot(dx, dy) || 1, o = best.bond ? 6 : 11;
+  return { x: sbR(best.x + dx / l * o), y: sbR(best.y + dy / l * o) };
+}
+function sbColors() { const cs = getComputedStyle(document.body), g = (n, d) => cs.getPropertyValue(n).trim() || d; return { ink: g("--ink", "#222"), bg: g("--surface", "#fff"), acc: g("--accent", "#c50"), mut: g("--muted", "#777") }; }
+function sbSVG(exp) {
+  const C = sbColors(), out = [], F = 'font-family="system-ui,-apple-system,Segoe UI,sans-serif"';
+  const ec = el => ({ O: "#d64545", N: "#3b6fd6", F: "#2e9e56", Cl: "#2e9e56", Br: "#b4552d", I: "#8a4cc2", S: "#c08a00", P: "#d07a18" })[el] || C.ink;
+  const lbl = a => a.el !== "C" || sbAllC || !sbBondsOf(a.id).length || a.chg || a.rad;
+  const sel = o => !exp && sbSel && sbSel.o === o;
+  const poly = (...p) => `<polygon points="${p.map(q => q.map(sbR).join(",")).join(" ")}" fill="COL"/>`;
+  const head = (x, y, tx, ty, col, side) => { const l = Math.hypot(tx, ty) || 1, ux = tx / l, uy = ty / l, px = -uy, py = ux, bx = x - ux * 11, by = y - uy * 11;
+    if (!side) return poly([x, y], [bx + px * 5, by + py * 5], [bx - px * 5, by - py * 5]).replace("COL", col);
+    const s = Math.sign(px * side[0] + py * side[1]) || 1; return poly([x, y], [bx + px * 5.5 * s, by + py * 5.5 * s], [x - ux * 8, y - uy * 8]).replace("COL", col); };
+  for (const b of sbD.bonds) {
+    const A = sbAtom(b.a), B = sbAtom(b.b), dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+    const s1 = (lbl(A) ? 11 : 0) / L, s2 = (lbl(B) ? 11 : 0) / L, ax = A.x + dx * s1, ay = A.y + dy * s1, bx = B.x - dx * s2, by = B.y - dy * s2, col = sel(b) ? C.acc : C.ink;
+    const ln = o => `<line x1="${sbR(ax + nx * o)}" y1="${sbR(ay + ny * o)}" x2="${sbR(bx + nx * o)}" y2="${sbR(by + ny * o)}" stroke="${col}" stroke-width="2" stroke-linecap="round"/>`;
+    if (b.st === "w") out.push(poly([ax, ay], [bx + nx * 4.5, by + ny * 4.5], [bx - nx * 4.5, by - ny * 4.5]).replace("COL", col));
+    else if (b.st === "h") { for (let i = 1; i <= 7; i++) { const t = i / 7.5, w = 4.5 * t, x = ax + (bx - ax) * t, y = ay + (by - ay) * t; out.push(`<line x1="${sbR(x + nx * w)}" y1="${sbR(y + ny * w)}" x2="${sbR(x - nx * w)}" y2="${sbR(y - ny * w)}" stroke="${col}" stroke-width="1.6"/>`); } }
+    else if (b.order === 2) {
+      let side = 0; const cr = (P, Q) => Math.sign((B.x - A.x) * (Q.y - P.y) - (B.y - A.y) * (Q.x - P.x));
+      sbBondsOf(A.id).forEach(k => { const o = sbOther(k, A.id); if (o !== B.id) side += cr(A, sbAtom(o)); });
+      sbBondsOf(B.id).forEach(k => { const o = sbOther(k, B.id); if (o !== A.id) side += cr(A, sbAtom(o)); });
+      if (side && !lbl(A) && !lbl(B)) { const sd = Math.sign(side) * 5.5, ix = (bx - ax) * 0.14, iy = (by - ay) * 0.14; out.push(ln(0), `<line x1="${sbR(ax + ix + nx * sd)}" y1="${sbR(ay + iy + ny * sd)}" x2="${sbR(bx - ix + nx * sd)}" y2="${sbR(by - iy + ny * sd)}" stroke="${col}" stroke-width="2" stroke-linecap="round"/>`); }
+      else out.push(ln(3.2), ln(-3.2));
+    }
+    else if (b.order === 3) out.push(ln(0), ln(4.5), ln(-4.5));
+    else out.push(ln(0));
+  }
+  for (const a of sbD.atoms) {
+    const col = sel(a) ? C.acc : ec(a.el), h = sbHn(a), ew = a.el.length * 10;
+    let right = ew / 2;
+    if (lbl(a)) {
+      out.push(`<text x="${a.x}" y="${sbR(a.y + 6)}" text-anchor="middle" font-size="17" font-weight="600" fill="${col}" ${F}>${esc(a.el)}</text>`);
+      if (h) {
+        const nb = sbBondsOf(a.id).map(b => sbAtom(sbOther(b, a.id))), left = nb.length && nb.reduce((s, o) => s + (o.x - a.x), 0) > 1;
+        const hs = "H" + (h > 1 ? `<tspan font-size="12" dy="4">${h}</tspan>` : "");
+        out.push(`<text x="${sbR(left ? a.x - ew / 2 - 1 : a.x + ew / 2 + 1)}" y="${sbR(a.y + 6)}" text-anchor="${left ? "end" : "start"}" font-size="17" font-weight="600" fill="${col}" ${F}>${hs}</text>`);
+        if (!left) right += h > 1 ? 18 : 11;
+      }
+    } else if (sel(a)) out.push(`<circle cx="${a.x}" cy="${a.y}" r="6" fill="none" stroke="${C.acc}" stroke-width="2"/>`);
+    if (a.chg || a.rad) { const t = a.rad ? "•" : (Math.abs(a.chg) > 1 ? Math.abs(a.chg) : "") + (a.chg > 0 ? "+" : "−"); out.push(`<text x="${sbR(a.x + right + 2)}" y="${sbR(a.y - 4)}" font-size="${a.rad ? 18 : 14}" font-weight="700" fill="${col}" ${F}>${t}</text>`); }
+    if (a.dl) out.push(`<text x="${sbR(a.x - 4)}" y="${sbR(a.y - 15)}" text-anchor="end" font-size="13" font-style="italic" fill="${C.mut}" ${F}>δ${a.dl > 0 ? "+" : "−"}</text>`);
+    if (a.lp) sbFree(a, a.lp).forEach(t => { const r = lbl(a) ? 12 + Math.abs(Math.cos(t)) * ew / 2 : 9, cx = a.x + r * Math.cos(t), cy = a.y + r * Math.sin(t), px = -Math.sin(t) * 3.5, py = Math.cos(t) * 3.5;
+      out.push(`<circle cx="${sbR(cx + px)}" cy="${sbR(cy + py)}" r="1.9" fill="${col}"/><circle cx="${sbR(cx - px)}" cy="${sbR(cy - py)}" r="1.9" fill="${col}"/>`); });
+  }
+  for (const r of sbD.arrows) {
+    const col = sel(r) ? C.acc : C.ink, dx = r.x2 - r.x1, dy = r.y2 - r.y1, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+    let nx = -uy, ny = ux; if (ny > 0 || (ny === 0 && nx > 0)) { nx = -nx; ny = -ny; }
+    const line = (x1, y1, x2, y2) => `<line x1="${sbR(x1)}" y1="${sbR(y1)}" x2="${sbR(x2)}" y2="${sbR(y2)}" stroke="${col}" stroke-width="2" stroke-linecap="round"/>`;
+    if (r.k === "rxn") out.push(line(r.x1, r.y1, r.x2 - ux * 8, r.y2 - uy * 8), head(r.x2, r.y2, dx, dy, col));
+    else if (r.k === "eq") { const o = 3.5; out.push(line(r.x1 + nx * o, r.y1 + ny * o, r.x2 + nx * o - ux * 6, r.y2 + ny * o - uy * 6), head(r.x2 + nx * o, r.y2 + ny * o, dx, dy, col, [nx, ny]), line(r.x2 - nx * o, r.y2 - ny * o, r.x1 - nx * o + ux * 6, r.y1 - ny * o + uy * 6), head(r.x1 - nx * o, r.y1 - ny * o, -dx, -dy, col, [-nx, -ny])); }
+    else { const c = sbCurve(r); out.push(`<path d="M${sbR(r.x1)} ${sbR(r.y1)} Q${sbR(c.cx)} ${sbR(c.cy)} ${sbR(r.x2)} ${sbR(r.y2)}" fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round"/>`, head(r.x2, r.y2, r.x2 - c.cx, r.y2 - c.cy, col, r.k === "fish" ? [c.cx - (r.x1 + r.x2) / 2, c.cy - (r.y1 + r.y2) / 2] : null)); }
+    if (r.k === "rxn" || r.k === "eq") { const mx = (r.x1 + r.x2) / 2, my = (r.y1 + r.y2) / 2;
+      if (r.top) out.push(`<text x="${sbR(mx + nx * 12)}" y="${sbR(my + ny * 12 - 2)}" text-anchor="middle" font-size="13" fill="${col}" ${F}>${esc(sbFmt(r.top))}</text>`);
+      if (r.bot) out.push(`<text x="${sbR(mx - nx * 12)}" y="${sbR(my - ny * 12 + 12)}" text-anchor="middle" font-size="13" fill="${col}" ${F}>${esc(sbFmt(r.bot))}</text>`); }
+  }
+  for (const t of sbD.texts) out.push(`<text x="${t.x}" y="${t.y}" text-anchor="middle" font-size="${t.v === "+" ? 22 : 16}" font-weight="${t.v === "+" ? 400 : 500}" fill="${sel(t) ? C.acc : C.ink}" ${F}>${esc(sbFmt(t.v))}</text>`);
+  if (!exp && sbDrag && sbDrag.prev) { const p = sbDrag.prev; out.push(p.arrow ? `<line x1="${p.x1}" y1="${p.y1}" x2="${p.x2}" y2="${p.y2}" stroke="${C.acc}" stroke-width="2" stroke-dasharray="5 4"/>` : `<line x1="${p.x1}" y1="${p.y1}" x2="${p.x2}" y2="${p.y2}" stroke="${C.acc}" stroke-width="2" opacity=".7"/><circle cx="${p.x2}" cy="${p.y2}" r="4" fill="${C.acc}"/>`); }
+  if (!exp && !sbD.atoms.length && !sbD.arrows.length && !sbD.texts.length) out.push(`<text x="${sbR(sbVB.x + sbVB.w / 2)}" y="${sbR(sbVB.y + sbVB.h / 2)}" text-anchor="middle" font-size="15" fill="${C.mut}" ${F}>Tap to add a carbon, or drag to draw a bond</text>`);
+  return out.join("");
+}
+function sbBBox() {
+  const xs = [], ys = []; sbD.atoms.forEach(a => { xs.push(a.x - 14, a.x + 24); ys.push(a.y - 20, a.y + 16); });
+  sbD.arrows.forEach(r => { xs.push(r.x1, r.x2); ys.push(Math.min(r.y1, r.y2) - 24, Math.max(r.y1, r.y2) + 24); if (r.k === "curly" || r.k === "fish") { const c = sbCurve(r); xs.push((c.cx + (r.x1 + r.x2) / 2) / 2); ys.push((c.cy + (r.y1 + r.y2) / 2) / 2); } });
+  sbD.texts.forEach(t => { const w = sbFmt(t.v).length * 5 + 6; xs.push(t.x - w, t.x + w); ys.push(t.y - 18, t.y + 6); });
+  if (!xs.length) return null;
+  const x = Math.min(...xs), y = Math.min(...ys); return { x: x - 16, y: y - 16, w: Math.max(...xs) - x + 32, h: Math.max(...ys) - y + 32 };
+}
+function sbFit() {
+  const s = sbEl$.querySelector("#sbSvg"), W = s.clientWidth || 600, H = s.clientHeight || 400, b = sbBBox();
+  if (!b) { sbVB = { x: 0, y: 0, w: W, h: H }; return; }
+  let w = Math.max(b.w, W * 0.6), h = w * H / W; if (h < b.h) { h = b.h; w = h * W / H; }
+  sbVB = { x: b.x + b.w / 2 - w / 2, y: b.y + b.h / 2 - h / 2, w, h };
+}
+function sbZoom(f, cx, cy) { if (cx == null) { cx = sbVB.x + sbVB.w / 2; cy = sbVB.y + sbVB.h / 2; } const w = Math.min(4000, Math.max(120, sbVB.w * f)), k = w / sbVB.w; sbVB = { x: cx - (cx - sbVB.x) * k, y: cy - (cy - sbVB.y) * k, w, h: sbVB.h * k }; sbDraw(); }
+function sbDraw() {
+  if (!sbEl$) return; const s = sbEl$.querySelector("#sbSvg"); if (!s) return;
+  s.setAttribute("viewBox", `${sbR(sbVB.x)} ${sbR(sbVB.y)} ${sbR(sbVB.w)} ${sbR(sbVB.h)}`); s.innerHTML = sbSVG(false);
+}
+function sbChanged() {
+  sbDraw();
+  const mols = sbMols().filter(m => m.atoms.length);
+  sbEl$.querySelector("#sbForm").innerHTML = mols.length ? mols.map(m => { const f = sbFormula(m.atoms); return `<span>${esc(f.f)}${f.mr ? ` <span class="hint">(Mr ${f.mr})</span>` : ""}</span>`; }).join(" · ") : `<span class="hint">Formulas and Mr appear here as you draw.</span>`;
+  sbEl$.querySelector("#sbUndo").disabled = !sbUndo.length; sbEl$.querySelector("#sbRedo").disabled = !sbRedo.length;
+  clearTimeout(sbSaveT); sbSaveT = setTimeout(() => store.set(SB_CUR, sbD), 500);
+}
+function sbProps() {
+  const el = sbEl$.querySelector("#sbProps"), s = sbSel;
+  if (!s || (s.t === "atom" && !sbD.atoms.includes(s.o)) || (s.t === "bond" && !sbD.bonds.includes(s.o)) || (s.t === "arrow" && !sbD.arrows.includes(s.o)) || (s.t === "text" && !sbD.texts.includes(s.o))) { sbSel = null; el.hidden = true; return; }
+  el.hidden = false; const o = s.o, del = `<button type="button" class="btn small secondary" data-p="del">Delete</button>`;
+  if (s.t === "atom") el.innerHTML = `<b>Atom</b><input type="text" data-p="el" value="${esc(o.el)}" maxlength="2" style="max-width:70px" aria-label="Element symbol"><span class="hint">${sbHn(o)} implicit H</span>${del}`;
+  else if (s.t === "bond") el.innerHTML = `<b>Bond</b>${SB_BONDS.map(([k, i, n]) => `<button type="button" class="btn small ${(o.st || String(o.order)) === k ? "" : "secondary"}" data-p="b${k}" title="${n}">${i}</button>`).join("")}${del}`;
+  else if (s.t === "text") el.innerHTML = `<b>Text</b><input type="text" data-p="v" value="${esc(o.v)}" aria-label="Text">${del}`;
+  else if (o.k === "rxn" || o.k === "eq") el.innerHTML = `<b>Arrow</b><input type="text" data-p="top" value="${esc(o.top || "")}" placeholder="Above, e.g. H2SO4" aria-label="Above the arrow"><input type="text" data-p="bot" value="${esc(o.bot || "")}" placeholder="Below, e.g. heat, reflux" aria-label="Below the arrow">${del}`;
+  else el.innerHTML = `<b>${o.k === "fish" ? "Fish-hook" : "Curly"} arrow</b><button type="button" class="btn small secondary" data-p="flip">Flip curve</button><button type="button" class="btn small secondary" data-p="rev">Reverse</button>${del}`;
+  let pushed = false;
+  el.querySelectorAll("input").forEach(i => { i.onfocus = () => { if (!pushed) { sbPush(); pushed = true; } };
+    i.oninput = () => { const k = i.dataset.p; if (k === "el") { const v = i.value.trim(); const sym = v.charAt(0).toUpperCase() + v.slice(1).toLowerCase(); if (PT.some(p => p.s === sym)) o.el = sym; } else o[k] = i.value; sbChanged(); };
+    i.onkeydown = e => { if (e.key === "Enter") i.blur(); }; });
+  el.onclick = e => { const b = e.target.closest("[data-p]"); if (!b || b.tagName === "INPUT") return; const k = b.dataset.p; sbPush();
+    if (k === "del") { if (s.t === "atom") sbDelAtom(o); else if (s.t === "bond") sbD.bonds = sbD.bonds.filter(x => x !== o); else if (s.t === "text") sbD.texts = sbD.texts.filter(x => x !== o); else sbD.arrows = sbD.arrows.filter(x => x !== o); sbSel = null; }
+    else if (k === "flip") o.side = -(o.side || 1);
+    else if (k === "rev") { [o.x1, o.x2, o.y1, o.y2] = [o.x2, o.x1, o.y2, o.y1]; o.side = -(o.side || 1); }
+    else if (k[0] === "b") { const t = k.slice(1); if (/[wh]/.test(t)) { o.order = 1; o.st = t; } else { o.order = +t; o.st = ""; } }
+    sbChanged(); sbProps(); };
+}
+function sbSelect(h) { sbSel = h; sbProps(); sbDraw(); }
+function sbPt(e) { const s = sbEl$.querySelector("#sbSvg"), p = s.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const q = p.matrixTransform(s.getScreenCTM().inverse()); return { x: q.x, y: q.y }; }
+function sbDown(e) {
+  if (e.button > 0) return; const s = e.currentTarget; s.setPointerCapture(e.pointerId);
+  const p = sbPt(e); sbDrag = { p, last: { x: e.clientX, y: e.clientY }, hit: sbHit(p), moved: false, pushed: false };
+}
+function sbMove(e) {
+  if (!sbDrag) return; const p = sbPt(e), d = sbDrag;
+  if (!d.moved && Math.hypot(e.clientX - (d.sx ?? (d.sx = d.last.x)), e.clientY - (d.sy ?? (d.sy = d.last.y))) > 6) d.moved = true;
+  if (!d.moved) return;
+  const t = sbTool, h = d.hit;
+  if (t === "draw") {
+    const src = h && h.t === "atom" ? h.o : null, sx = src ? src.x : d.p.x, sy = src ? src.y : d.p.y, tgt = sbAtomAt(p, src);
+    let x2, y2; if (tgt) { x2 = tgt.x; y2 = tgt.y; } else { const ang = Math.round(Math.atan2(p.y - sy, p.x - sx) / (Math.PI / 6)) * Math.PI / 6; x2 = sx + SB_L * Math.cos(ang); y2 = sy + SB_L * Math.sin(ang); }
+    d.prev = { x1: sbR(sx), y1: sbR(sy), x2: sbR(x2), y2: sbR(y2), tgt }; sbDraw();
+  } else if (t === "rxn" || t === "eq" || t === "curly" || t === "fish") { d.prev = { arrow: 1, x1: sbR(d.p.x), y1: sbR(d.p.y), x2: sbR(p.x), y2: sbR(p.y) }; sbDraw(); }
+  else if (t === "move") {
+    const k = sbScale(), dx = (e.clientX - d.last.x) * k, dy = (e.clientY - d.last.y) * k; d.last = { x: e.clientX, y: e.clientY };
+    if (!h) { sbVB.x -= dx; sbVB.y -= dy; sbDraw(); return; }
+    if (!d.pushed) { sbPush(); d.pushed = true; }
+    const mv = o => { o.x = sbR(o.x + dx); o.y = sbR(o.y + dy); };
+    if (h.t === "atom") mv(h.o); else if (h.t === "text") mv(h.o);
+    else if (h.t === "arrow") { h.o.x1 += dx; h.o.x2 += dx; h.o.y1 += dy; h.o.y2 += dy; }
+    else if (h.t === "bond") { const m = sbMols().find(m => m.atoms.some(a => a.id === h.o.a)); m.atoms.forEach(mv); }
+    sbDraw();
+  }
+}
+function sbUp(e) {
+  const d = sbDrag; if (!d) return; sbDrag = null; const p = sbPt(e), h = d.hit, t = sbTool;
+  if (t === "move") { if (!d.moved) sbSelect(h); else { sbChanged(); sbProps(); } return; }
+  if (t === "draw") {
+    if (!d.moved) {
+      sbPush();
+      if (h && h.t === "atom") { if (h.o.el !== sbEl && sbEl !== "C") h.o.el = sbEl; else { const [ang] = sbFree(h.o, 1); sbAddBond(h.o, sbAddAtom(h.o.x + SB_L * Math.cos(ang), h.o.y + SB_L * Math.sin(ang), sbEl)); } }
+      else if (h && h.t === "bond") { if (sbBond === "1") { h.o.order = h.o.st ? 1 : h.o.order % 3 + 1; h.o.st = ""; } else if (/[wh]/.test(sbBond)) { if (h.o.st === sbBond) { const a = h.o.a; h.o.a = h.o.b; h.o.b = a; } h.o.st = sbBond; h.o.order = 1; } else { h.o.order = +sbBond; h.o.st = ""; } }
+      else if (h) { sbUndo.pop(); sbSelect(h); return; }
+      else sbAddAtom(p.x, p.y, sbEl);
+    } else if (d.prev) {
+      sbPush(); const src = h && h.t === "atom" ? h.o : sbAddAtom(d.prev.x1, d.prev.y1, sbEl);
+      const tgt = d.prev.tgt || sbAddAtom(d.prev.x2, d.prev.y2, sbEl); sbAddBond(src, tgt);
+    }
+    sbChanged(); return;
+  }
+  if (t === "rxn" || t === "eq" || t === "curly" || t === "fish") {
+    if (!d.moved || Math.hypot(p.x - d.p.x, p.y - d.p.y) < 15) { if (h && h.t === "arrow") sbSelect(h); else sbDraw(); return; }
+    sbPush(); let a = d.p, b = p; if (t === "curly" || t === "fish") { a = sbSnapPt(d.p, p); b = sbSnapPt(p, d.p); }
+    const r = { id: sbD.n++, k: t, x1: sbR(a.x), y1: sbR(a.y), x2: sbR(b.x), y2: sbR(b.y), side: 1, top: "", bot: "" }; sbD.arrows.push(r);
+    sbChanged(); sbSelect({ t: "arrow", o: r });
+    if (t === "rxn" || t === "eq") setTimeout(() => sbEl$.querySelector('#sbProps [data-p="top"]')?.focus(), 30);
+    return;
+  }
+  if (d.moved) { sbDraw(); return; }
+  if (t === "erase") { if (!h) return; sbPush(); if (h.t === "atom") sbDelAtom(h.o); else if (h.t === "bond") sbD.bonds = sbD.bonds.filter(x => x !== h.o); else if (h.t === "text") sbD.texts = sbD.texts.filter(x => x !== h.o); else sbD.arrows = sbD.arrows.filter(x => x !== h.o); sbSel = null; sbProps(); sbChanged(); return; }
+  if (t === "benz" || t === "hex" || t === "pent") { sbPush(); sbRing(p, t === "pent" ? 5 : 6, t === "benz", h && h.t === "atom" ? h.o : null); sbChanged(); return; }
+  if (t === "plus" || t === "text") { sbPush(); const o = { id: sbD.n++, x: sbR(p.x), y: sbR(p.y + 6), v: t === "plus" ? "+" : "label" }; sbD.texts.push(o); sbChanged(); if (t === "text") { sbSelect({ t: "text", o }); setTimeout(() => { const i = sbEl$.querySelector('#sbProps [data-p="v"]'); if (i) { i.focus(); i.select(); } }, 30); } return; }
+  if (h && h.t === "atom" && (t === "chg" || t === "dl" || t === "lp")) {
+    sbPush(); const a = h.o;
+    if (t === "chg") { if (!a.chg && !a.rad) a.chg = 1; else if (a.chg === 1) a.chg = -1; else if (a.chg === -1) { a.chg = 0; a.rad = 1; } else { a.rad = 0; a.chg = 0; } }
+    else if (t === "dl") a.dl = a.dl === 0 ? 1 : a.dl === 1 ? -1 : 0;
+    else a.lp = (a.lp + 1) % 4;
+    sbChanged();
+  }
+}
+function sbImage(scale = 2) {
+  return new Promise((res, rej) => {
+    const b = sbBBox(); if (!b) return rej(new Error("empty")); const C = sbColors();
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b.x} ${b.y} ${b.w} ${b.h}" width="${Math.round(b.w * scale)}" height="${Math.round(b.h * scale)}"><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="${C.bg}"/>${sbSVG(true)}</svg>`;
+    const img = new Image(); img.onload = () => { const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; c.getContext("2d").drawImage(img, 0, 0); c.toBlob(bl => bl ? res({ blob: bl, url: c.toDataURL("image/png") }) : rej(new Error("png")), "image/png"); };
+    img.onerror = rej; img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  });
+}
+function sbDescribe() {
+  const mols = sbMols(), lines = [], L = {};
+  mols.forEach((m, i) => m.atoms.forEach((a, j) => L[a.id] = `M${i + 1}.${j + 1}`));
+  mols.forEach((m, i) => { const f = sbFormula(m.atoms);
+    lines.push(`Molecule M${i + 1} (${f.f}, centre at x=${Math.round(m.cx)}): atoms ` + m.atoms.map(a => `${L[a.id]} ${a.el}${sbHn(a) ? ` with ${sbHn(a)} H` : ""}${a.chg ? (a.chg > 0 ? ", + charge" : ", − charge") : ""}${a.rad ? ", radical" : ""}${a.dl ? (a.dl > 0 ? ", δ+" : ", δ−") : ""}${a.lp ? `, ${a.lp} lone pair(s)` : ""}`).join("; ") +
+      ". Bonds: " + (sbD.bonds.filter(b => m.atoms.some(a => a.id === b.a)).map(b => `${L[b.a]}–${L[b.b]} ${["", "single", "double", "triple"][b.order]}${b.st === "w" ? " (wedge)" : b.st === "h" ? " (hashed)" : ""}`).join(", ") || "none")); });
+  const near = (x, y) => { let best = null, bd = 22; sbD.atoms.forEach(a => { const d = Math.hypot(a.x - x, a.y - y); if (d < bd) { bd = d; best = "atom " + L[a.id]; } }); sbD.bonds.forEach(b => { const A = sbAtom(b.a), B = sbAtom(b.b), d = Math.hypot((A.x + B.x) / 2 - x, (A.y + B.y) / 2 - y); if (d < bd) { bd = d; best = `bond ${L[b.a]}–${L[b.b]}`; } }); return best || `empty space (${Math.round(x)}, ${Math.round(y)})`; };
+  sbD.arrows.forEach(r => { if (r.k === "rxn" || r.k === "eq") lines.push(`${r.k === "eq" ? "Equilibrium" : "Reaction"} arrow from x=${Math.round(Math.min(r.x1, r.x2))} to x=${Math.round(Math.max(r.x1, r.x2))}${r.top ? `, above: "${r.top}"` : ""}${r.bot ? `, below: "${r.bot}"` : ""}`); else lines.push(`${r.k === "fish" ? "Fish-hook (one electron)" : "Curly (electron pair)"} arrow from ${near(r.x1, r.y1)} to ${near(r.x2, r.y2)}`); });
+  sbD.texts.forEach(t => lines.push(`Text "${t.v}" at x=${Math.round(t.x)}`));
+  return lines.join("\n");
+}
+async function sbAsk(kind) {
+  const out = sbEl$.querySelector("#sbAI"); if (!SAMPLE) return;
+  if (!sbD.atoms.length) { out.textContent = "Draw something first."; return; }
+  out.textContent = "Thinking…";
+  const ask = { check: "1) Name each molecule (IUPAC) and give its molecular formula. 2) If there is a reaction arrow, say what reaction it shows (type, reagents and conditions), whether it is correct and balanced, and what is wrong or missing. 3) If curly arrows are drawn, check the mechanism step by step: start and end of each arrow, charges, lone pairs and dipoles. Say clearly what would lose marks.", product: "Predict the organic product(s) of the reaction shown (use the arrow's reagents and conditions), name them, give the reaction type and mechanism name, and say if any conditions are missing." }[kind];
+  let images; try { if (AIIMG) images = [(await sbImage(1.5)).blob]; } catch {}
+  try { const r = await SAMPLE(`You are an OCR A Level Chemistry A (H432) teacher checking a student's drawing from a structure editor. Left to right is the reading order. Implicit hydrogens are listed per atom.\n\n${sbDescribe()}\n\n${ask}\nUnder 200 words, plain text, no markdown.`, { images, onText: ({ text }) => { out.textContent = text; } }); out.textContent = r.text; }
+  catch (e) { out.textContent = aiErr(e); }
+}
+function sbSavedHTML() {
+  const L = store.get(SB_SAVED, []);
+  return L.length ? L.map((s, i) => `<div class="row"><span><b>${esc(s.n)}</b> <span class="hint">${new Date(s.t).toLocaleDateString()}</span></span><span class="row" style="gap:4px"><button type="button" class="btn small secondary" data-sv="load" data-i="${i}">Open</button><button type="button" class="btn small secondary" data-sv="del" data-i="${i}">Delete</button></span></div>`).join("") : `<p class="hint">No saved drawings yet.</p>`;
+}
+function tDraw(el) {
+  sbEl$ = el; sbD = store.get(SB_CUR, null) || sbNew(); ["atoms", "bonds", "arrows", "texts"].forEach(k => sbD[k] = sbD[k] || []); sbD.n = sbD.n || 1; sbSel = null; sbUndo = []; sbRedo = [];
+  const tb = (k, i, n) => `<button type="button" data-t="${k}" title="${esc(n)}" aria-label="${esc(n)}" aria-pressed="${k === sbTool}">${i}</button>`;
+  el.innerHTML = `<div class="sb">
+    <p class="hint">Draw skeletal or displayed formulae, mechanisms with curly arrows, and whole reactions with conditions. Your drawing is kept on this device until you clear it.</p>
+    <div class="sb-bar" id="sbTools">${SB_TOOLS.map(([k, i, n]) => tb(k, i, n)).join("")}</div>
+    <div class="sb-bar" id="sbOpts"><span class="hint">Bond</span>${SB_BONDS.map(([k, i, n]) => `<button type="button" data-bd="${k}" title="${n}" aria-label="${n}" aria-pressed="${k === sbBond}">${i}</button>`).join("")}<span class="sep"></span><span class="hint">Atom</span>${SB_ELS.map(x => `<button type="button" data-e="${x}" aria-pressed="${x === sbEl}">${x}</button>`).join("")}<input type="text" id="sbOther" maxlength="2" placeholder="Other" aria-label="Other element symbol"></div>
+    <div class="hint" id="sbHint" style="min-height:3.9em"></div>
+    <svg id="sbSvg" class="sb-svg" role="img" aria-label="Drawing canvas"></svg>
+    <div class="sb-bar"><button type="button" id="sbUndo" title="Undo">↶ Undo</button><button type="button" id="sbRedo" title="Redo">↷ Redo</button><span class="sep"></span><button type="button" id="sbZo" aria-label="Zoom out">−</button><button type="button" id="sbZi" aria-label="Zoom in">+</button><button type="button" id="sbFitB">Fit</button><span class="sep"></span><button type="button" id="sbAllC" aria-pressed="${sbAllC}" title="Show C and H labels on every carbon">Show all C</button><button type="button" id="sbH" title="Draw every hydrogen as an atom, for displayed formulae">Add all H</button><button type="button" id="sbClr">Clear</button></div>
+    <div class="sb-form" id="sbForm"></div>
+    <div class="sb-props" id="sbProps" hidden></div>
+    <div class="sb-bar"><input type="text" id="sbName" placeholder="Name" style="width:150px" aria-label="Drawing name"><button type="button" id="sbSave">💾 Save</button><button type="button" id="sbImg">🖼️ Image</button><span data-ai ${SAMPLE ? "" : "hidden"} class="row" style="gap:4px"><button type="button" id="sbAsk">✨ Check with AI</button><button type="button" id="sbPred">✨ Predict product</button></span></div>
+    <div class="ai-out" id="sbAI"></div>
+    <details><summary>Saved drawings</summary><div class="sb-saved" id="sbSaved">${sbSavedHTML()}</div></details>
+  </div>`;
+  const setHint = () => { const t = SB_TOOLS.find(x => x[0] === sbTool); el.querySelector("#sbHint").textContent = t[2] + ": " + t[3]; };
+  const setTool = k => { sbTool = k; el.querySelectorAll("[data-t]").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === k)); setHint(); };
+  el.querySelector("#sbTools").onclick = e => { const b = e.target.closest("[data-t]"); if (b) setTool(b.dataset.t); };
+  el.querySelector("#sbOpts").onclick = e => { const b = e.target.closest("[data-bd],[data-e]"); if (!b) return;
+    if (b.dataset.bd) { sbBond = b.dataset.bd; el.querySelectorAll("[data-bd]").forEach(x => x.setAttribute("aria-pressed", x === b)); }
+    else { sbEl = b.dataset.e; el.querySelectorAll("[data-e]").forEach(x => x.setAttribute("aria-pressed", x === b)); el.querySelector("#sbOther").value = ""; }
+    setTool("draw"); };
+  el.querySelector("#sbOther").onchange = e => { const v = e.target.value.trim(), s = v.charAt(0).toUpperCase() + v.slice(1).toLowerCase(); if (PT.some(p => p.s === s)) { sbEl = s; el.querySelectorAll("[data-e]").forEach(x => x.setAttribute("aria-pressed", false)); setTool("draw"); } else e.target.value = ""; };
+  const svg = el.querySelector("#sbSvg");
+  svg.addEventListener("pointerdown", sbDown); svg.addEventListener("pointermove", sbMove); svg.addEventListener("pointerup", sbUp);
+  svg.addEventListener("pointercancel", () => { sbDrag = null; sbDraw(); });
+  svg.addEventListener("wheel", e => { e.preventDefault(); const p = sbPt(e); sbZoom(e.deltaY > 0 ? 1.12 : 1 / 1.12, p.x, p.y); }, { passive: false });
+  el.querySelector("#sbUndo").onclick = () => { if (!sbUndo.length) return; sbRedo.push(sbClone(sbD)); sbD = sbUndo.pop(); sbSel = null; sbProps(); sbChanged(); };
+  el.querySelector("#sbRedo").onclick = () => { if (!sbRedo.length) return; sbUndo.push(sbClone(sbD)); sbD = sbRedo.pop(); sbSel = null; sbProps(); sbChanged(); };
+  el.querySelector("#sbZi").onclick = () => sbZoom(1 / 1.25); el.querySelector("#sbZo").onclick = () => sbZoom(1.25);
+  el.querySelector("#sbFitB").onclick = () => { sbFit(); sbDraw(); };
+  el.querySelector("#sbAllC").onclick = e => { sbAllC = !sbAllC; e.target.setAttribute("aria-pressed", sbAllC); sbDraw(); };
+  el.querySelector("#sbH").onclick = () => { sbPush(); if (!sbFillH()) sbUndo.pop(); sbChanged(); };
+  el.querySelector("#sbClr").onclick = () => { if (!sbD.atoms.length && !sbD.arrows.length && !sbD.texts.length) return; sbPush(); sbD = sbNew(); sbSel = null; sbProps(); sbChanged(); };
+  el.querySelector("#sbSave").onclick = () => { const L = store.get(SB_SAVED, []), n = el.querySelector("#sbName").value.trim() || `Drawing ${L.length + 1}`; L.unshift({ n, t: Date.now(), d: sbD }); store.set(SB_SAVED, L.slice(0, 30)); el.querySelector("#sbSaved").innerHTML = sbSavedHTML(); el.querySelector("details").open = true; el.querySelector("#sbName").value = ""; };
+  el.querySelector("#sbSaved").onclick = e => { const b = e.target.closest("[data-sv]"); if (!b) return; const L = store.get(SB_SAVED, []), i = +b.dataset.i;
+    if (b.dataset.sv === "load") { sbPush(); sbD = sbClone(L[i].d); sbSel = null; sbProps(); sbFit(); sbChanged(); svg.scrollIntoView({ block: "center", behavior: "smooth" }); }
+    else { L.splice(i, 1); store.set(SB_SAVED, L); el.querySelector("#sbSaved").innerHTML = sbSavedHTML(); } };
+  el.querySelector("#sbImg").onclick = async () => {
+    let r; try { r = await sbImage(2); } catch { el.querySelector("#sbAI").textContent = "Draw something first."; return; }
+    let d = document.getElementById("sbImgDlg"); if (!d) { d = document.createElement("dialog"); d.id = "sbImgDlg"; d.className = "rev"; document.body.appendChild(d); d.addEventListener("click", e => { if (e.target === d) d.close(); }); }
+    d.innerHTML = `<div class="rev-h"><b>🖼️ Your drawing</b><button type="button" class="btn small" id="sbImgX">Close</button></div><div class="rev-b"><p class="hint">Long-press (phone) or right-click (computer) to save or copy the image.</p><img src="${r.url}" alt="Your structure drawing" style="max-width:100%;border:1px solid var(--line);border-radius:10px"></div>`;
+    d.querySelector("#sbImgX").onclick = () => d.close(); d.showModal(); };
+  el.querySelector("#sbAsk").onclick = () => sbAsk("check"); el.querySelector("#sbPred").onclick = () => sbAsk("product");
+  setHint(); sbFit(); sbChanged();
+}
+addEventListener("resize", () => { if (sbEl$ && document.body.contains(sbEl$) && sbVB) { const s = sbEl$.querySelector("#sbSvg"); if (s && s.clientWidth) { sbVB.h = sbVB.w * s.clientHeight / s.clientWidth; sbDraw(); } } });
+document.addEventListener("keydown", e => {
+  if (!sbEl$ || !document.body.contains(sbEl$) || /INPUT|TEXTAREA/.test(document.activeElement?.tagName) || document.querySelector("dialog[open]")) return;
+  const z = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z";
+  if (z && !e.shiftKey) { e.preventDefault(); sbEl$.querySelector("#sbUndo").click(); }
+  else if ((z && e.shiftKey) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y")) { e.preventDefault(); sbEl$.querySelector("#sbRedo").click(); }
+  else if ((e.key === "Delete" || e.key === "Backspace") && sbSel) { e.preventDefault(); sbEl$.querySelector('#sbProps [data-p="del"]')?.click(); }
+});
 
 /* ----- Keyword (daily word game) ----- */
 const KW_A = [["volumetric", "A ___ flask is used to make a standard solution."], ["delocalised", "Electrons spread over several atoms."], ["benzene", "C₆H₆, with a delocalised ring of electrons."], ["esterification", "Making an ester from a carboxylic acid and an alcohol."], ["thiol", "Functional group SH."], ["polymer", "Long molecule made of many repeating units."], ["arene", "An aromatic hydrocarbon such as benzene."], ["amide", "Functional group CONH₂, as in nylon and proteins."], ["ester", "Functional group COO, formed from a carboxylic acid and an alcohol."], ["hydrolysis", "Breaking a bond by reaction with water."], ["molar", "___ mass is the mass of one mole, in g mol⁻¹."], ["electrophile", "An electron pair acceptor."], ["gases", "Particles in this state are far apart and move randomly."], ["entropy", "A measure of disorder, symbol S."], ["avogadro", "Constant equal to 6.02 × 10²³ mol⁻¹."], ["redox", "A reaction where reduction and oxidation happen together."], ["solid", "State with particles in fixed positions."], ["joule", "The SI unit of energy."], ["monomer", "Small molecule that joins to form a polymer."], ["isotope", "Atoms of an element with different numbers of neutrons."], ["block", "The s, p, d or f ___ of the periodic table."], ["carbocation", "An ion with a positively charged carbon."], ["bases", "Proton acceptors."], ["covalent", "Bonding by a shared pair of electrons."], ["racemic", "A ___ mixture contains equal amounts of both enantiomers."], ["boron", "Group 3 element; BF₃ has a trigonal planar shape."], ["radon", "Radioactive noble gas."], ["hydration", "Adding water across a C=C bond."], ["ratio", "The mole ___ comes from the balanced equation."], ["condensation", "Reaction that joins molecules and releases a small molecule like water."], ["acids", "Proton donors."], ["stereoisomer", "Same structural formula, different arrangement in space."], ["nucleophile", "An electron pair donor."], ["ligand", "Donates a lone pair to a metal ion in a complex."], ["aldehyde", "Carbonyl compound with the C=O at the end of the chain."], ["basic", "Having a pH above 7."], ["precipitate", "Insoluble solid formed in a solution."], ["order", "The power to which a concentration is raised in a rate equation."], ["group", "A vertical column of the periodic table."], ["electron", "Negative subatomic particle."], ["alcohol", "Compound with an OH group."], ["chirality", "Having a non-superimposable mirror image."], ["lattice", "A regular 3D arrangement of particles."], ["aromatic", "Containing a benzene ring."], ["amphoteric", "Can act as an acid or a base."], ["titration", "Finding a concentration by reacting exact volumes."], ["ethyl", "The C₂H₅ group."], ["indicator", "Changes colour at the end point of a titration."], ["water", "H₂O, a bent molecule with hydrogen bonding."], ["xenon", "Noble gas that forms compounds such as XeF₄."], ["alloy", "A mixture of a metal with other elements."], ["nitration", "Adding an NO₂ group to benzene."], ["moles", "The amount of substance is measured in ___."], ["steam", "Water as a gas, used with an acid catalyst to hydrate ethene."], ["yield", "The amount of product obtained, often given as a percentage."], ["equilibrium", "Forward and reverse rates are equal."], ["burette", "Glassware used to add titrant drop by drop."], ["bonds", "Energy is needed to break ___."], ["nylon", "A polyamide made by condensation polymerisation."], ["substitution", "One atom or group is replaced by another."], ["alkyl", "A group such as methyl or ethyl, with general formula CₙH₂ₙ₊₁."], ["phase", "Solid, liquid or gas."], ["ketone", "Carbonyl compound with the C=O in the middle of the chain."], ["ether", "Compound with a C–O–C group."], ["shell", "An energy level that electrons occupy."], ["peaks", "Mass spectra and NMR spectra are made of these."], ["nitro", "The NO₂ group, added to benzene by nitration."], ["amine", "Organic base containing an NH₂ group."], ["buffer", "Solution that resists changes in pH."], ["oxidation", "Loss of electrons."], ["anion", "A negatively charged ion."], ["polymerisation", "Joining monomers to make a polymer."], ["anode", "The electrode where oxidation happens."], ["noble", "Group 0 elements are the ___ gases."], ["ionisation", "Removing electrons from an atom to form a positive ion."], ["ideal", "The ___ gas equation is pV = nRT."], ["electrode", "Conductor where oxidation or reduction happens in a cell."], ["stoichiometry", "The mole ratios in a balanced equation."], ["endothermic", "Takes in heat energy from the surroundings."], ["chromatography", "Separating mixtures using a stationary and mobile phase."], ["alkane", "Saturated hydrocarbon with general formula CₙH₂ₙ₊₂."], ["neutralisation", "Acid plus base gives salt plus water."], ["orbital", "A region that can hold up to two electrons with opposite spins."], ["electrolysis", "Decomposing a compound using electricity."], ["enantiomer", "One of a pair of optical isomers."], ["oxide", "A compound of an element with oxygen."], ["ionic", "Bonding by electrostatic attraction between oppositely charged ions."], ["halogen", "A Group 7 element."], ["combustion", "Burning in oxygen."], ["electronegativity", "How strongly an atom attracts the bonding pair of electrons."], ["reduction", "Gain of electrons."], ["elimination", "Reaction that removes a small molecule to form a C=C."], ["shape", "Determined by electron pair repulsion."], ["flask", "A conical ___ is used in titrations."], ["imine", "Functional group C=N."], ["enthalpy", "Heat energy change at constant pressure."], ["atoms", "The smallest particles of an element."], ["salts", "Formed when an acid is neutralised by a base."], ["fuels", "Substances burned to release energy."], ["catalyst", "Speeds up a reaction by giving an alternative route with lower activation energy."], ["sigma", "A bond formed by direct, head-on overlap of orbitals."], ["alkene", "Unsaturated hydrocarbon with a C=C bond."], ["ozone", "O₃, which absorbs UV in the stratosphere."], ["polar", "Describes a bond with a permanent dipole."], ["pipette", "Glassware used to measure an exact volume, e.g. 25.0 cm³."], ["disproportionation", "The same element is both oxidised and reduced."], ["argon", "Noble gas in Period 3."], ["metal", "Element with a lattice of positive ions in a sea of delocalised electrons."], ["spectroscopy", "Analysing how a substance absorbs radiation, e.g. IR or NMR."], ["crude", "___ oil is separated by fractional distillation."], ["plane", "Optical isomers rotate ___-polarised light."], ["rates", "How quickly reactions happen."], ["diprotic", "An acid that releases two protons per molecule."], ["homologous", "A ___ series has the same functional group and general formula."], ["concentration", "Amount of solute per dm³ of solution."], ["shielding", "Repulsion from inner electrons that reduces nuclear attraction."], ["pyramidal", "Shape of ammonia, bond angle 107°."], ["phenylamine", "C₆H₅NH₂, made by reducing nitrobenzene."], ["unsaturated", "Containing a C=C double bond."], ["biodegradable", "Broken down by microorganisms."], ["dehydration", "Removing water, e.g. alcohol to alkene."], ["cracking", "Breaking long alkanes into shorter ones."], ["heterolytic", "Bond fission where one atom gets both electrons."], ["homolytic", "Bond fission where each atom gets one electron."], ["isomerism", "Same molecular formula, different arrangement."], ["haloalkane", "Alkane with a halogen atom."], ["alkylation", "Adding an alkyl group to benzene."], ["exothermic", "Releases heat energy to the surroundings."], ["feasibility", "Whether a reaction can happen (ΔG ≤ 0)."], ["initiation", "First step of radical substitution, needing UV light."], ["nucleon", "A proton or a neutron."], ["ammonium", "The NH₄⁺ ion."], ["kinetics", "The study of reaction rates."], ["arrhenius", "Equation linking k, temperature and activation energy."], ["effervescence", "Fizzing as a gas is given off."], ["heterogeneous", "A catalyst in a different phase from the reactants."], ["radical", "A species with an unpaired electron."], ["calorimetry", "Measuring energy changes by temperature rise."], ["synthesis", "Making a compound in several steps."], ["tetrahedral", "Shape with four bonding pairs and bond angle 109.5°."], ["giant", "___ covalent lattices like diamond have very high melting points."], ["polyamide", "Condensation polymer with amide links."], ["pressure", "Increasing ___ shifts equilibrium to fewer gas moles."], ["phenol", "C₆H₅OH, decolourises bromine water."], ["splitting", "NMR peak pattern given by the n+1 rule."], ["reflux", "Heating with a condenser so vapour returns to the flask."], ["fragmentation", "Molecular ions breaking into smaller ions."], ["periodicity", "Repeating trends across periods."], ["molecular", "The ___ formula shows the actual number of atoms."], ["collision", "Reactions need a successful ___ with enough energy."], ["halogenation", "Adding a halogen."], ["potential", "Standard electrode ___ is measured against hydrogen."], ["chlorofluorocarbon", "A CFC, which breaks down ozone."], ["displacement", "A more reactive halogen pushes out a less reactive one."], ["complex", "A metal ion surrounded by ligands."], ["platinum", "Inert electrode used in half-cells."], ["oxidising", "An ___ agent gains electrons."], ["termination", "Step where two radicals join."], ["activation", "___ energy is the minimum energy needed to react."], ["metallic", "Bonding in a lattice of positive ions and delocalised electrons."], ["reducing", "A ___ agent loses electrons."], ["halflife", "The time for a reactant's concentration to halve."], ["diamond", "Carbon where each atom forms four covalent bonds."], ["precipitation", "Forming an insoluble solid from solutions."], ["saturated", "Containing only single C–C bonds."], ["proton", "Positive subatomic particle in the nucleus."], ["halide", "An ion of a halogen, e.g. Cl⁻."], ["polyester", "Condensation polymer with ester links."], ["reversible", "A reaction that can go in both directions."], ["carbonate", "The CO₃²⁻ ion."], ["chlorination", "Adding chlorine to water to kill bacteria."], ["acylation", "Adding an acyl group to benzene."], ["reforming", "Turning straight-chain alkanes into branched and cyclic ones."], ["boltzmann", "The ___ distribution shows the spread of molecular energies."], ["graphite", "Carbon in layers with delocalised electrons; conducts electricity."], ["hydrocarbon", "A compound of hydrogen and carbon only."], ["deuterium", "²H; D₂O identifies OH and NH protons in NMR."], ["spectrometer", "Instrument that measures m/z values."], ["graphene", "A single layer of graphite."], ["filtration", "Separating a solid from a liquid."], ["relative", "___ atomic mass is the weighted mean mass of an atom."], ["hydrated", "A crystalline compound containing water."], ["anhydrous", "Without water of crystallisation."], ["dissociation", "Splitting into ions."], ["neutron", "Neutral subatomic particle in the nucleus."], ["dative", "A covalent bond where both electrons come from one atom."], ["carboxylic", "___ acids contain the COOH group."], ["propagation", "Steps where radicals react and make new radicals."], ["cisplatin", "Anticancer drug with a square planar shape."], ["empirical", "The simplest whole-number ratio of atoms in a compound."], ["conjugate", "A ___ acid–base pair differs by one proton."], ["meniscus", "The curved surface of a liquid, read at the bottom."], ["subshell", "s, p, d or f."], ["homogeneous", "A catalyst in the same phase as the reactants."], ["tetramethylsilane", "TMS, the NMR standard at δ = 0."], ["alkali", "A soluble base."], ["recrystallisation", "Purifying a solid by dissolving in hot solvent and cooling."], ["nitrile", "Compound containing the C≡N group."], ["diazonium", "Ion used to make azo dyes."], ["fingerprint", "The region below 1500 cm⁻¹ in an IR spectrum."], ["retention", "___ time is how long a substance stays in a GC column."], ["octahedral", "Shape with six bonding pairs and bond angle 90°."], ["dipole", "Partial charges at each end of a polar bond."], ["bidentate", "A ligand that forms two dative bonds."], ["intermediate", "Species formed then used up within a reaction."], ["multiplet", "An NMR peak split into many smaller peaks."], ["infrared", "Spectroscopy that detects bonds by their vibrations."], ["electrochemical", "A cell that turns chemical energy into electricity."], ["distillation", "Separating liquids by boiling point."], ["secondary", "A ___ alcohol oxidises to a ketone."], ["markownikoff", "Rule predicting the major product of electrophilic addition."], ["mass", "___ number is protons plus neutrons."], ["average", "___ bond enthalpy is the mean over many compounds."], ["lone", "A ___ pair is a non-bonding pair of electrons."], ["boiling", "Changing from liquid to gas throughout."], ["aufbau", "Principle: electrons fill the lowest energy orbitals first."], ["ethene", "C₂H₄, used to make poly(___)."], ["sulfate", "The SO₄²⁻ ion."], ["compound", "Two or more elements chemically bonded."], ["barium", "___ chloride tests for sulfate ions."], ["hypochlorite", "The ClO⁻ ion in bleach."], ["ethanoic", "___ acid is CH₃COOH."], ["propene", "C₃H₆."], ["primary", "A ___ alcohol has the OH on a carbon attached to one other carbon."], ["butane", "C₄H₁₀."], ["weak", "A ___ acid partially dissociates."], ["specific", "___ heat capacity of water is 4.18 J g⁻¹ K⁻¹."], ["cation", "A positively charged ion."], ["melting", "Changing from solid to liquid."], ["hydroxide", "The OH⁻ ion."], ["percentage", "___ yield compares actual and theoretical yield."], ["chlorine", "Green gas used to treat water."], ["silver", "___ nitrate tests for halide ions."], ["hess", "___'s law: the enthalpy change is independent of the route."], ["abundance", "How common an isotope is."], ["skeletal", "A ___ formula shows only bonds, not C and H atoms."], ["bromine", "Orange-brown halogen liquid."], ["crystallisation", "Water of ___ is bonded within a crystal."], ["simple", "___ molecular substances have low melting points."], ["atom", "The smallest particle of an element."], ["neutral", "pH 7."], ["calcium", "Group 2 element in limestone."], ["tertiary", "A ___ alcohol can't be oxidised by dichromate."], ["molecule", "Two or more atoms covalently bonded."], ["haber", "Process making ammonia."], ["magnesium", "Group 2 element that burns with a bright white flame."], ["ethane", "C₂H₆."], ["dichromate", "Orange oxidising agent that turns green."], ["temperature", "Raising the ___ increases rate."], ["contact", "Process making sulfuric acid."], ["ratedetermining", "The slowest step in a mechanism."], ["repulsion", "Electron pairs push apart to minimise ___."], ["induced", "___ dipole–dipole forces are London forces."], ["mole", "Amount of substance containing 6.02 × 10²³ particles."], ["electrons", "Particles that occupy orbitals."], ["catalysis", "Speeding up reactions with a catalyst."], ["intermolecular", "Forces between molecules."], ["strontium", "Group 2 element that gives a red flame."], ["octane", "C₈H₁₈, found in petrol."], ["electrophilic", "___ addition happens with alkenes and HBr."], ["structural", "A ___ formula shows the arrangement of atoms."], ["nitrate", "The NO₃⁻ ion."], ["lechatelier", "Principle predicting how equilibrium shifts."], ["dynamic", "___ equilibrium: forward and reverse rates are equal."], ["standard", "A ___ solution has a known concentration."], ["fractional", "___ distillation separates crude oil."], ["solution", "A solute dissolved in a solvent."], ["bent", "Shape of water, bond angle 104.5°."], ["hexane", "C₆H₁₄."], ["pentane", "C₅H₁₂."], ["conductivity", "How well something conducts electricity."], ["biofuel", "Fuel made from plants."], ["wavenumber", "Units of cm⁻¹ on an IR spectrum."], ["propanone", "CH₃COCH₃, a common solvent."], ["ethanal", "CH₃CHO."], ["reactivity", "How readily an element reacts."], ["economy", "Atom ___ measures useful atoms in the product."], ["sublimation", "Turning straight from solid to gas."], ["methanol", "CH₃OH."], ["mendeleev", "Chemist who made the first periodic table."], ["fluorine", "The most electronegative element."], ["propane", "C₃H₈."], ["surface", "Larger ___ area increases rate."], ["quanta", "Discrete packets of energy."], ["period", "A horizontal row of the ___ic table."], ["linear", "Shape with two bonding pairs at 180°."], ["excess", "A reactant left over at the end."], ["second", "___ order: doubling concentration quadruples the rate."], ["bleach", "Sodium chlorate(I) solution."], ["partial", "___ pressure is a gas's share of the total pressure."], ["solvent", "The liquid that dissolves a solute."], ["greenhouse", "___ gases absorb infrared radiation."], ["electronegative", "Strongly attracting bonding electrons."], ["element", "A substance made of one type of atom."], ["ethanol", "C₂H₅OH."], ["curly", "___ arrows show the movement of electron pairs."], ["iodine", "Grey-black halogen solid that forms a purple vapour."], ["mixture", "Substances not chemically joined."], ["clock", "A ___ reaction measures the time for a colour change."], ["configuration", "Electron ___ shows how electrons are arranged."], ["methane", "CH₄, the simplest alkane."], ["solute", "The substance that dissolves."], ["limiting", "The ___ reagent is used up first."], ["first", "___ order reactions have a constant half-life."], ["nucleophilic", "___ substitution happens with haloalkanes and OH⁻."], ["methanoic", "___ acid is HCOOH, found in ant stings."], ["successive", "___ ionisation energies give evidence for shells."], ["strong", "A ___ acid fully dissociates."], ["displayed", "A ___ formula shows every bond."], ["bonding", "Electrons in a shared pair."], ["nomenclature", "The system for naming compounds."], ["phosphate", "The PO₄³⁻ ion."], ["zero", "___ order: rate is unaffected by concentration."], ["initial", "The ___ rate is found from the tangent at t = 0."], ["functional", "A ___ group gives a compound its reactions."], ["hydrogen", "___ bonding happens between N, O or F and an H on another molecule."], ["trigonal", "___ planar has bond angles of 120°."]];
