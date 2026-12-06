@@ -457,6 +457,38 @@ dialog.qc.small .qc-h .t { display: none; }
 dialog.qc.mini { width: auto; }
 dialog.qc.mini .rev-b { display: none; }
 .qcalc-btn { display: inline-flex; align-items: center; gap: 6px; }
+
+.ds-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 10px; }
+.ds-tabs button { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 600 .85rem var(--font-body); cursor: pointer; }
+.ds-tabs button[aria-pressed="true"] { background: var(--accent); color: var(--surface); border-color: var(--accent); }
+.eq-grp { margin: 14px 0 6px; font: 700 .8rem var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.eq { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); margin-bottom: 6px; }
+.eq .f { font: 600 1.02rem var(--font-mono); color: var(--accent); overflow-wrap: anywhere; }
+.eq .n { font-weight: 600; font-size: .9rem; }
+.eq .u { font-size: .82rem; color: var(--muted); }
+.pt-wrap { overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
+.pt { display: grid; grid-template-columns: repeat(18, minmax(40px, 1fr)); gap: 2px; min-width: 740px; }
+.pt .el { border: 1px solid var(--line); border-radius: 5px; padding: 2px 1px; text-align: center; background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; line-height: 1.1; min-height: 46px; display: grid; align-content: center; }
+.pt .el .z { font-size: .58rem; color: var(--muted); }
+.pt .el .s { font-weight: 800; font-size: .92rem; }
+.pt .el .m { font-size: .58rem; }
+.pt .el.s-b { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
+.pt .el.p-b { background: color-mix(in srgb, var(--good) 14%, var(--surface)); }
+.pt .el.d-b { background: color-mix(in srgb, #e8a33d 18%, var(--surface)); }
+.pt .el.f-b { background: color-mix(in srgb, #9b6bd6 16%, var(--surface)); }
+.pt .el.ph { cursor: default; font-size: .58rem; color: var(--muted); }
+.pt .el[aria-pressed="true"] { outline: 2px solid var(--ink); }
+.pt .gh { text-align: center; font-size: .62rem; color: var(--muted); align-self: end; }
+.pt-info { min-height: 2.6em; margin: 8px 0; padding: 8px 12px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); }
+.ds-t { width: 100%; border-collapse: collapse; font-size: .86rem; }
+.ds-t th, .ds-t td { border-bottom: 1px solid var(--line); padding: 6px 6px; text-align: left; vertical-align: top; }
+.ds-t th { color: var(--muted); font-size: .76rem; text-transform: uppercase; letter-spacing: .04em; }
+.nmr { display: grid; gap: 5px; margin: 6px 0 4px; }
+.nmr .r { display: grid; grid-template-columns: minmax(96px, 34%) 1fr; gap: 8px; align-items: center; font-size: .82rem; }
+.nmr .tr { position: relative; height: 18px; background: var(--bg); border-radius: 5px; border: 1px solid var(--line); }
+.nmr .tr i { position: absolute; top: 2px; bottom: 2px; border-radius: 4px; background: var(--accent); opacity: .8; }
+.nmr .ax { display: grid; grid-template-columns: minmax(96px, 34%) 1fr; gap: 8px; font-size: .7rem; color: var(--muted); }
+.nmr .ax div { display: flex; justify-content: space-between; }
 </style>
 
 <div class="timer" id="timer" hidden>
@@ -634,7 +666,7 @@ dialog.qc.mini .rev-b { display: none; }
   <section id="quiz" hidden>
     <div class="topbar">
       <span class="label" id="qCounter"></span>
-      <span class="row" style="gap:8px;align-items:center"><button type="button" class="btn small secondary qcalc-btn" id="qCalcBtn" aria-label="Open calculator">🧮 Calculator</button><span class="pill" id="liveScore">0 correct</span></span>
+      <span class="row" style="gap:8px;align-items:center"><button type="button" class="btn small secondary qcalc-btn" id="qDataBtn" aria-label="Open data sheet">📋 Data sheet</button><button type="button" class="btn small secondary qcalc-btn" id="qCalcBtn" aria-label="Open calculator">🧮 Calculator</button><span class="pill" id="liveScore">0 correct</span></span>
     </div>
     <div class="progress"><div id="progressFill"></div></div>
     <span class="label" id="qTopic" style="color:var(--accent)"></span>
@@ -1948,6 +1980,7 @@ function weekKey(t = new Date()) { const d = new Date(t); d.setHours(0, 0, 0, 0)
 const TOOLS = [
   ["word", "🔤", "Keyword", "Guess the daily Chemistry word in 6 tries. Words can be any length, and there's a clue if you need it."],
   ["rare", "💎", "Rare Find", "Daily game: 7 open prompts, rarer correct answers score more."],
+  ["data", "📋", "Data sheet", "OCR data sheet: periodic table, constants, IR and NMR, plus every equation you need."],
   ["calc", "🧮", "Calculations", "Endless practice with new numbers each time and worked answers."],
   ["spec", "✅", "Spec checklist", "Every topic rated red, amber or green, from your results and your own rating."],
   ["blurt", "🧠", "Blurting", "Write everything you remember on a topic, then see what you missed."],
@@ -1967,10 +2000,125 @@ function renderTools() {
   if (!tool) { $("toolGrid").innerHTML = TOOLS.map(([k, i, n, d]) => `<button type="button" class="tool-card" data-tool="${k}"><span class="tool-ic">${i}</span><b>${n}</b><span class="hint">${d}</span></button>`).join(""); return; }
   const [, i, n] = TOOLS.find(t => t[0] === tool);
   $("toolView").innerHTML = `<div class="row" style="align-items:center"><button type="button" class="linkbtn" data-tools-home>← All tools</button></div><h2 class="tool-h">${i} ${n}</h2><div id="tv"></div>`;
-  ({ word: tWord, rare: tRare, calc: tCalc, spec: tSpec, blurt: tBlurt, mock: tMock, match: tMatch, focus: tFocus, plan: tPlan, stats: tStats, friends: tFriends })[tool]($("tv"));
+  ({ word: tWord, rare: tRare, data: tData, calc: tCalc, spec: tSpec, blurt: tBlurt, mock: tMock, match: tMatch, focus: tFocus, plan: tPlan, stats: tStats, friends: tFriends })[tool]($("tv"));
 }
 
 
+
+/* ----- Chemistry data sheet (OCR H432) and equations ----- */
+const PT_RAW = "H,hydrogen,1.0|He,helium,4.0|Li,lithium,6.9|Be,beryllium,9.0|B,boron,10.8|C,carbon,12.0|N,nitrogen,14.0|O,oxygen,16.0|F,fluorine,19.0|Ne,neon,20.2|Na,sodium,23.0|Mg,magnesium,24.3|Al,aluminium,27.0|Si,silicon,28.1|P,phosphorus,31.0|S,sulfur,32.1|Cl,chlorine,35.5|Ar,argon,39.9|K,potassium,39.1|Ca,calcium,40.1|Sc,scandium,45.0|Ti,titanium,47.9|V,vanadium,50.9|Cr,chromium,52.0|Mn,manganese,54.9|Fe,iron,55.8|Co,cobalt,58.9|Ni,nickel,58.7|Cu,copper,63.5|Zn,zinc,65.4|Ga,gallium,69.7|Ge,germanium,72.6|As,arsenic,74.9|Se,selenium,79.0|Br,bromine,79.9|Kr,krypton,83.8|Rb,rubidium,85.5|Sr,strontium,87.6|Y,yttrium,88.9|Zr,zirconium,91.2|Nb,niobium,92.9|Mo,molybdenum,95.9|Tc,technetium,|Ru,ruthenium,101.1|Rh,rhodium,102.9|Pd,palladium,106.4|Ag,silver,107.9|Cd,cadmium,112.4|In,indium,114.8|Sn,tin,118.7|Sb,antimony,121.8|Te,tellurium,127.6|I,iodine,126.9|Xe,xenon,131.3|Cs,caesium,132.9|Ba,barium,137.3|La,lanthanum,138.9|Ce,cerium,140.1|Pr,praseodymium,140.9|Nd,neodymium,144.2|Pm,promethium,144.9|Sm,samarium,150.4|Eu,europium,152.0|Gd,gadolinium,157.2|Tb,terbium,158.9|Dy,dysprosium,162.5|Ho,holmium,164.9|Er,erbium,167.3|Tm,thulium,168.9|Yb,ytterbium,173.0|Lu,lutetium,175.0|Hf,hafnium,178.5|Ta,tantalum,180.9|W,tungsten,183.8|Re,rhenium,186.2|Os,osmium,190.2|Ir,iridium,192.2|Pt,platinum,195.1|Au,gold,197.0|Hg,mercury,200.6|Tl,thallium,204.4|Pb,lead,207.2|Bi,bismuth,209.0|Po,polonium,|At,astatine,|Rn,radon,|Fr,francium,|Ra,radium,|Ac,actinium,|Th,thorium,232.0|Pa,protactinium,|U,uranium,238.1|Np,neptunium,|Pu,plutonium,|Am,americium,|Cm,curium,|Bk,berkelium,|Cf,californium,|Es,einsteinium,|Fm,fermium,|Md,mendelevium,|No,nobelium,|Lr,lawrencium,|Rf,rutherfordium,|Db,dubnium,|Sg,seaborgium,|Bh,bohrium,|Hs,hassium,|Mt,meitnerium,|Ds,darmstadtium,|Rg,roentgenium,|Cn,copernicium,||Fl,flerovium,||Lv,livermorium,||";
+const PT = PT_RAW.split("|").map((e, i) => { const [s, n, m] = e.split(","); return { z: i + 1, s, n, m }; });
+function ptPos(z) {
+  if (z === 1) return [1, 1]; if (z === 2) return [1, 18];
+  const P = [[3, 10, 2], [11, 18, 3], [19, 36, 4], [37, 54, 5], [55, 86, 6], [87, 118, 7]];
+  if (z >= 57 && z <= 71) return [9, z - 57 + 3]; if (z >= 89 && z <= 103) return [10, z - 89 + 3];
+  for (const [a, b, p] of P) if (z >= a && z <= b) {
+    const k = z - a; if (p <= 3) return [p, k < 2 ? k + 1 : k + 11];
+    if (p <= 5) return [p, k + 1];
+    if (k < 2) return [p, k + 1]; return [p, z - (p === 6 ? 72 : 104) + 4];
+  }
+}
+const ptBlock = (z, c) => z >= 57 && z <= 71 || z >= 89 && z <= 103 ? "f-b" : c <= 2 || z === 2 ? "s-b" : c >= 13 ? "p-b" : "d-b";
+function ptHTML() {
+  const cells = [];
+  for (let g = 1; g <= 18; g++) cells.push(`<div class="gh" style="grid-row:1;grid-column:${g}">${g}</div>`);
+  for (const e of PT) {
+    if (!e.s) continue; const [r, c] = ptPos(e.z);
+    cells.push(`<button type="button" class="el ${ptBlock(e.z, c)}" style="grid-row:${r + 1};grid-column:${c}" data-z="${e.z}"><span class="z">${e.z}</span><span class="s">${e.s}</span><span class="m">${e.m || "&nbsp;"}</span></button>`);
+  }
+  cells.push(`<div class="el ph" style="grid-row:7;grid-column:3">57–71</div><div class="el ph" style="grid-row:8;grid-column:3">89–103</div><div style="grid-row:9;grid-column:1/19;height:8px"></div>`);
+  return `<p class="hint">Tap an element for its name. Scroll sideways on a phone. Colours show the s, p, d and f blocks.</p><div class="pt-info" id="ptInfo"><span class="hint">Key: atomic number, symbol, relative atomic mass</span></div><div class="pt-wrap"><div class="pt" id="ptGrid">${cells.join("")}</div></div>`;
+}
+function wirePT(root) {
+  const g = root.querySelector("#ptGrid"); if (!g) return;
+  g.onclick = e => { const b = e.target.closest("[data-z]"); if (!b) return; g.querySelectorAll("[aria-pressed]").forEach(x => x.removeAttribute("aria-pressed")); b.setAttribute("aria-pressed", "true");
+    const el = PT[b.dataset.z - 1], c = ptPos(el.z)[1], grp = el.z >= 57 && el.z <= 71 ? "lanthanoid" : el.z >= 89 && el.z <= 103 ? "actinoid" : "group " + c;
+    root.querySelector("#ptInfo").innerHTML = `<b>${esc(el.s)}: ${esc(el.n)}</b><br><span class="hint">Atomic number ${el.z} · ${el.m ? "Ar = " + el.m : "no Ar given"} · ${grp} · ${ptBlock(el.z, c)[0]}-block</span>`; };
+}
+const EQ_CHEM = [
+ ["Amount of substance", [
+  ["Moles from mass", "n = m ÷ M", "m in g, M in g mol⁻¹"],
+  ["Moles in solution", "n = c × V", "c in mol dm⁻³, V in dm³ (cm³ ÷ 1000)"],
+  ["Gas volume at RTP", "n = V ÷ 24.0", "V in dm³ (or V ÷ 24 000 for cm³)"],
+  ["Ideal gas equation", "pV = nRT", "p in Pa, V in m³ (cm³ × 10⁻⁶), T in K, R = 8.314 J mol⁻¹ K⁻¹"],
+  ["Number of particles", "N = n × Nᴀ", "Nᴀ = 6.02 × 10²³ mol⁻¹"],
+  ["Mass concentration", "g dm⁻³ = mol dm⁻³ × M", ""],
+  ["Percentage yield", "% yield = actual amount ÷ theoretical amount × 100", ""],
+  ["Atom economy", "atom economy = Mr of desired product ÷ total Mr of all products × 100", "Use the balanced equation"],
+  ["Relative atomic mass", "Ar = Σ(isotope mass × % abundance) ÷ 100", "From a mass spectrum"]]],
+ ["Energy", [
+  ["Energy change", "q = m c ΔT", "m = mass of solution (g), c = 4.18 J g⁻¹ K⁻¹"],
+  ["Enthalpy change", "ΔH = −q ÷ n", "Convert q to kJ; negative for a temperature rise"],
+  ["From enthalpies of formation", "ΔᵣH = ΣΔfH(products) − ΣΔfH(reactants)", ""],
+  ["From enthalpies of combustion", "ΔᵣH = ΣΔcH(reactants) − ΣΔcH(products)", ""],
+  ["From bond enthalpies", "ΔH = Σ(bonds broken) − Σ(bonds made)", "Average values, gases only"],
+  ["Enthalpy of solution", "ΔsolH = −ΔLEH + ΣΔhydH", "OCR lattice enthalpy: forming the lattice from gaseous ions (exothermic)"],
+  ["Entropy change", "ΔS = ΣS(products) − ΣS(reactants)", "Units J K⁻¹ mol⁻¹"],
+  ["Free energy", "ΔG = ΔH − TΔS", "Change ΔS to kJ K⁻¹ mol⁻¹. Feasible when ΔG ≤ 0"],
+  ["Temperature where feasible", "T = ΔH ÷ ΔS", "Where ΔG = 0"]]],
+ ["Rates", [
+  ["Rate", "rate = change in concentration ÷ time", "mol dm⁻³ s⁻¹; initial rate from the tangent at t = 0"],
+  ["Rate equation", "rate = k[A]ᵐ[B]ⁿ", "Overall order = m + n"],
+  ["Clock reactions", "rate ∝ 1 ÷ t", ""],
+  ["First-order half-life", "k = ln 2 ÷ t½", "t½ is constant for first order"],
+  ["Arrhenius equation", "k = A e^(−Ea/RT)", "Given on the data sheet"],
+  ["Arrhenius, log form", "ln k = −Ea/RT + ln A", "Plot ln k against 1/T: gradient = −Ea/R, intercept = ln A"]]],
+ ["Equilibrium", [
+  ["Equilibrium constant", "Kc = [C]ᶜ[D]ᵈ ÷ [A]ᵃ[B]ᵇ", "For aA + bB ⇌ cC + dD"],
+  ["Mole fraction", "x(A) = n(A) ÷ total moles", ""],
+  ["Partial pressure", "p(A) = x(A) × total pressure", ""],
+  ["Kp", "Kp = p(C)ᶜ p(D)ᵈ ÷ p(A)ᵃ p(B)ᵇ", "Gases only; solids are left out"]]],
+ ["Acids and bases", [
+  ["pH", "pH = −log[H⁺]", "[H⁺] = 10⁻ᵖᴴ"],
+  ["Acid dissociation constant", "Ka = [H⁺][A⁻] ÷ [HA]", "pKa = −log Ka; Ka = 10⁻ᵖᴷᵃ"],
+  ["Weak acid", "[H⁺] = √(Ka × [HA])", "Assumes [H⁺] = [A⁻] and [HA] unchanged"],
+  ["Ionic product of water", "Kw = [H⁺][OH⁻]", "Kw = 1.00 × 10⁻¹⁴ mol² dm⁻⁶ at 298 K"],
+  ["Strong base", "[H⁺] = Kw ÷ [OH⁻]", ""],
+  ["Buffer", "[H⁺] = Ka × [HA] ÷ [A⁻]", "At half-neutralisation, pH = pKa"]]],
+ ["Electrochemistry and analysis", [
+  ["Cell potential", "E°cell = E°(positive electrode) − E°(negative electrode)", "More positive E° minus less positive E°"],
+  ["Rf value", "Rf = distance moved by spot ÷ distance moved by solvent front", ""],
+  ["Percentage uncertainty", "% uncertainty = uncertainty ÷ measured value × 100", "Burette: 2 readings, so ±0.10 cm³ for a titre"]]],
+];
+const DS_GEN = [["Molar gas volume", "24.0 dm³ mol⁻¹ at room temperature and pressure (RTP)"], ["Avogadro constant, Nᴀ", "6.02 × 10²³ mol⁻¹"], ["Specific heat capacity of water, c", "4.18 J g⁻¹ K⁻¹"], ["Ionic product of water, Kw", "1.00 × 10⁻¹⁴ mol² dm⁻⁶ at 298 K"], ["1 tonne", "10⁶ g"], ["Arrhenius equation", "k = Ae^(−Ea/RT) or ln k = −Ea/RT + ln A"], ["Gas constant, R", "8.314 J mol⁻¹ K⁻¹"]];
+const DS_IR = [["C–C", "Alkanes, alkyl chains", "750–1100"], ["C–X", "Haloalkanes (X = Cl, Br, I)", "500–800"], ["C–F", "Fluoroalkanes", "1000–1350"], ["C–O", "Alcohols, esters, carboxylic acids", "1000–1300"], ["C=C", "Alkenes", "1620–1680"], ["C=O", "Aldehydes, ketones, carboxylic acids, esters, amides, acyl chlorides and acid anhydrides", "1630–1820"], ["aromatic C=C", "Arenes", "Several peaks in range 1450–1650 (variable)"], ["C≡N", "Nitriles", "2220–2260"], ["C–H", "Alkyl groups, alkenes, arenes", "2850–3100"], ["O–H", "Carboxylic acids", "2500–3300 (broad)"], ["N–H", "Amines, amides", "3300–3500"], ["O–H", "Alcohols, phenols", "3200–3600"]];
+const DS_C13 = [["C=O", 160, 220], ["Aromatic C, C=C", 110, 160], ["C–O", 50, 90], ["C–N", 30, 70], ["C–Cl, C–Br", 20, 50], ["C–C", 0, 50]];
+const DS_H1 = [["O–H, N–H (very variable)", 0.5, 12], ["RCOOH", 10, 12], ["RCHO", 9, 10], ["Arene H (on benzene ring)", 6.2, 8], ["Alkene H (on C=C)", 4.5, 6], ["HC–O, HC–Cl, HC–Br", 3, 4.3], ["HC next to arene, C=O or N", 2, 3], ["HC–R (alkyl)", 0.5, 1.9]];
+function nmrHTML(rows, max, ticks) {
+  return `<div class="nmr">${rows.map(([l, a, b]) => `<div class="r"><span>${esc(l)}</span><div class="tr"><i style="left:${(max - b) / max * 100}%;width:${(b - a) / max * 100}%" title="${a}–${b} ppm"></i></div></div>`).join("")}
+    <div class="ax"><span></span><div>${ticks.map(t => `<span>${t}</span>`).join("")}</div></div></div>
+    <p class="hint">${rows.map(([l, a, b]) => `${esc(l)}: ${a}–${b}`).join(" · ")} (δ / ppm, read from the OCR chart)</p>`;
+}
+const eqHTML = groups => groups.map(([g, list]) => `<div class="eq-grp">${esc(g)}</div>` + list.map(([n, f, u]) => `<div class="eq"><span class="n">${esc(n)}</span><span class="f">${esc(f)}</span>${u ? `<span class="u">${esc(u)}</span>` : ""}</div>`).join("")).join("");
+const DS_TABS = [["pt", "Periodic table"], ["eq", "Equations"], ["gen", "Data & IR"], ["nmr", "NMR shifts"]];
+let dsTab = store.get("chemq-dstab", "pt");
+function dsBody(t) {
+  if (t === "pt") return ptHTML();
+  if (t === "eq") return `<p class="hint">Equations you need to recall and use for OCR A Level Chemistry A (H432). Only the Arrhenius equation and the constants are given in the exam.</p>` + eqHTML(EQ_CHEM);
+  if (t === "gen") return `<div class="eq-grp">General information</div><table class="ds-t"><tbody>${DS_GEN.map(([a, b]) => `<tr><th>${esc(a)}</th><td>${esc(b)}</td></tr>`).join("")}</tbody></table>
+    <div class="eq-grp">Characteristic infrared absorptions</div><table class="ds-t"><thead><tr><th>Bond</th><th>Location</th><th>Wavenumber / cm⁻¹</th></tr></thead><tbody>${DS_IR.map(r => `<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join("")}</tbody></table>`;
+  return `<div class="eq-grp">¹³C NMR chemical shifts relative to TMS</div>${nmrHTML(DS_C13, 220, [220, 180, 140, 100, 60, 20, 0])}
+    <div class="eq-grp">¹H NMR chemical shifts relative to TMS</div>${nmrHTML(DS_H1, 12, [12, 10, 8, 6, 4, 2, 0])}
+    <p class="hint">Shifts vary with solvent, concentration and substituents, so they may be outside these ranges. OH and NH shifts are very variable, often broad and not usually split. CH next to shifting groups on both sides (e.g. O–CH₂–C=O) may be shifted more.</p>`;
+}
+function tData(el) {
+  const paint = () => {
+    el.innerHTML = `<div class="ds-tabs">${DS_TABS.map(([k, n]) => `<button type="button" data-ds="${k}" aria-pressed="${k === dsTab}">${n}</button>`).join("")}</div><div id="dsB">${dsBody(dsTab)}</div>`;
+    el.querySelector(".ds-tabs").onclick = e => { const b = e.target.closest("[data-ds]"); if (b) { dsTab = b.dataset.ds; store.set("chemq-dstab", dsTab); paint(); } };
+    wirePT(el);
+  };
+  paint();
+}
+
+function openDataSheet() {
+  let d = document.getElementById("dsDlg");
+  if (!d) { d = document.createElement("dialog"); d.id = "dsDlg"; d.className = "rev"; document.body.appendChild(d); d.addEventListener("click", e => { if (e.target === d) d.close(); }); }
+  d.innerHTML = `<div class="rev-h"><b>📋 Data sheet</b><button type="button" class="btn small" id="dsX">Close</button></div><div class="rev-b" id="dsDB"></div>`;
+  d.querySelector("#dsX").onclick = () => d.close();
+  tData(d.querySelector("#dsDB"));
+  d.showModal(); d.querySelector(".rev-b").scrollTop = 0;
+}
+$("qDataBtn").onclick = openDataSheet;
 
 /* ----- Keyword (daily word game) ----- */
 const KW_A = [["volumetric", "A ___ flask is used to make a standard solution."], ["delocalised", "Electrons spread over several atoms."], ["benzene", "C₆H₆, with a delocalised ring of electrons."], ["esterification", "Making an ester from a carboxylic acid and an alcohol."], ["thiol", "Functional group SH."], ["polymer", "Long molecule made of many repeating units."], ["arene", "An aromatic hydrocarbon such as benzene."], ["amide", "Functional group CONH₂, as in nylon and proteins."], ["ester", "Functional group COO, formed from a carboxylic acid and an alcohol."], ["hydrolysis", "Breaking a bond by reaction with water."], ["molar", "___ mass is the mass of one mole, in g mol⁻¹."], ["electrophile", "An electron pair acceptor."], ["gases", "Particles in this state are far apart and move randomly."], ["entropy", "A measure of disorder, symbol S."], ["avogadro", "Constant equal to 6.02 × 10²³ mol⁻¹."], ["redox", "A reaction where reduction and oxidation happen together."], ["solid", "State with particles in fixed positions."], ["joule", "The SI unit of energy."], ["monomer", "Small molecule that joins to form a polymer."], ["isotope", "Atoms of an element with different numbers of neutrons."], ["block", "The s, p, d or f ___ of the periodic table."], ["carbocation", "An ion with a positively charged carbon."], ["bases", "Proton acceptors."], ["covalent", "Bonding by a shared pair of electrons."], ["racemic", "A ___ mixture contains equal amounts of both enantiomers."], ["boron", "Group 3 element; BF₃ has a trigonal planar shape."], ["radon", "Radioactive noble gas."], ["hydration", "Adding water across a C=C bond."], ["ratio", "The mole ___ comes from the balanced equation."], ["condensation", "Reaction that joins molecules and releases a small molecule like water."], ["acids", "Proton donors."], ["stereoisomer", "Same structural formula, different arrangement in space."], ["nucleophile", "An electron pair donor."], ["ligand", "Donates a lone pair to a metal ion in a complex."], ["aldehyde", "Carbonyl compound with the C=O at the end of the chain."], ["basic", "Having a pH above 7."], ["precipitate", "Insoluble solid formed in a solution."], ["order", "The power to which a concentration is raised in a rate equation."], ["group", "A vertical column of the periodic table."], ["electron", "Negative subatomic particle."], ["alcohol", "Compound with an OH group."], ["chirality", "Having a non-superimposable mirror image."], ["lattice", "A regular 3D arrangement of particles."], ["aromatic", "Containing a benzene ring."], ["amphoteric", "Can act as an acid or a base."], ["titration", "Finding a concentration by reacting exact volumes."], ["ethyl", "The C₂H₅ group."], ["indicator", "Changes colour at the end point of a titration."], ["water", "H₂O, a bent molecule with hydrogen bonding."], ["xenon", "Noble gas that forms compounds such as XeF₄."], ["alloy", "A mixture of a metal with other elements."], ["nitration", "Adding an NO₂ group to benzene."], ["moles", "The amount of substance is measured in ___."], ["steam", "Water as a gas, used with an acid catalyst to hydrate ethene."], ["yield", "The amount of product obtained, often given as a percentage."], ["equilibrium", "Forward and reverse rates are equal."], ["burette", "Glassware used to add titrant drop by drop."], ["bonds", "Energy is needed to break ___."], ["nylon", "A polyamide made by condensation polymerisation."], ["substitution", "One atom or group is replaced by another."], ["alkyl", "A group such as methyl or ethyl, with general formula CₙH₂ₙ₊₁."], ["phase", "Solid, liquid or gas."], ["ketone", "Carbonyl compound with the C=O in the middle of the chain."], ["ether", "Compound with a C–O–C group."], ["shell", "An energy level that electrons occupy."], ["peaks", "Mass spectra and NMR spectra are made of these."], ["nitro", "The NO₂ group, added to benzene by nitration."], ["amine", "Organic base containing an NH₂ group."], ["buffer", "Solution that resists changes in pH."], ["oxidation", "Loss of electrons."], ["anion", "A negatively charged ion."], ["polymerisation", "Joining monomers to make a polymer."], ["anode", "The electrode where oxidation happens."], ["noble", "Group 0 elements are the ___ gases."], ["ionisation", "Removing electrons from an atom to form a positive ion."], ["ideal", "The ___ gas equation is pV = nRT."], ["electrode", "Conductor where oxidation or reduction happens in a cell."], ["stoichiometry", "The mole ratios in a balanced equation."], ["endothermic", "Takes in heat energy from the surroundings."], ["chromatography", "Separating mixtures using a stationary and mobile phase."], ["alkane", "Saturated hydrocarbon with general formula CₙH₂ₙ₊₂."], ["neutralisation", "Acid plus base gives salt plus water."], ["orbital", "A region that can hold up to two electrons with opposite spins."], ["electrolysis", "Decomposing a compound using electricity."], ["enantiomer", "One of a pair of optical isomers."], ["oxide", "A compound of an element with oxygen."], ["ionic", "Bonding by electrostatic attraction between oppositely charged ions."], ["halogen", "A Group 7 element."], ["combustion", "Burning in oxygen."], ["electronegativity", "How strongly an atom attracts the bonding pair of electrons."], ["reduction", "Gain of electrons."], ["elimination", "Reaction that removes a small molecule to form a C=C."], ["shape", "Determined by electron pair repulsion."], ["flask", "A conical ___ is used in titrations."], ["imine", "Functional group C=N."], ["enthalpy", "Heat energy change at constant pressure."], ["atoms", "The smallest particles of an element."], ["salts", "Formed when an acid is neutralised by a base."], ["fuels", "Substances burned to release energy."], ["catalyst", "Speeds up a reaction by giving an alternative route with lower activation energy."], ["sigma", "A bond formed by direct, head-on overlap of orbitals."], ["alkene", "Unsaturated hydrocarbon with a C=C bond."], ["ozone", "O₃, which absorbs UV in the stratosphere."], ["polar", "Describes a bond with a permanent dipole."], ["pipette", "Glassware used to measure an exact volume, e.g. 25.0 cm³."], ["disproportionation", "The same element is both oxidised and reduced."], ["argon", "Noble gas in Period 3."], ["metal", "Element with a lattice of positive ions in a sea of delocalised electrons."], ["spectroscopy", "Analysing how a substance absorbs radiation, e.g. IR or NMR."], ["crude", "___ oil is separated by fractional distillation."], ["plane", "Optical isomers rotate ___-polarised light."], ["rates", "How quickly reactions happen."], ["diprotic", "An acid that releases two protons per molecule."], ["homologous", "A ___ series has the same functional group and general formula."], ["concentration", "Amount of solute per dm³ of solution."], ["shielding", "Repulsion from inner electrons that reduces nuclear attraction."], ["pyramidal", "Shape of ammonia, bond angle 107°."], ["phenylamine", "C₆H₅NH₂, made by reducing nitrobenzene."], ["unsaturated", "Containing a C=C double bond."], ["biodegradable", "Broken down by microorganisms."], ["dehydration", "Removing water, e.g. alcohol to alkene."], ["cracking", "Breaking long alkanes into shorter ones."], ["heterolytic", "Bond fission where one atom gets both electrons."], ["homolytic", "Bond fission where each atom gets one electron."], ["isomerism", "Same molecular formula, different arrangement."], ["haloalkane", "Alkane with a halogen atom."], ["alkylation", "Adding an alkyl group to benzene."], ["exothermic", "Releases heat energy to the surroundings."], ["feasibility", "Whether a reaction can happen (ΔG ≤ 0)."], ["initiation", "First step of radical substitution, needing UV light."], ["nucleon", "A proton or a neutron."], ["ammonium", "The NH₄⁺ ion."], ["kinetics", "The study of reaction rates."], ["arrhenius", "Equation linking k, temperature and activation energy."], ["effervescence", "Fizzing as a gas is given off."], ["heterogeneous", "A catalyst in a different phase from the reactants."], ["radical", "A species with an unpaired electron."], ["calorimetry", "Measuring energy changes by temperature rise."], ["synthesis", "Making a compound in several steps."], ["tetrahedral", "Shape with four bonding pairs and bond angle 109.5°."], ["giant", "___ covalent lattices like diamond have very high melting points."], ["polyamide", "Condensation polymer with amide links."], ["pressure", "Increasing ___ shifts equilibrium to fewer gas moles."], ["phenol", "C₆H₅OH, decolourises bromine water."], ["splitting", "NMR peak pattern given by the n+1 rule."], ["reflux", "Heating with a condenser so vapour returns to the flask."], ["fragmentation", "Molecular ions breaking into smaller ions."], ["periodicity", "Repeating trends across periods."], ["molecular", "The ___ formula shows the actual number of atoms."], ["collision", "Reactions need a successful ___ with enough energy."], ["halogenation", "Adding a halogen."], ["potential", "Standard electrode ___ is measured against hydrogen."], ["chlorofluorocarbon", "A CFC, which breaks down ozone."], ["displacement", "A more reactive halogen pushes out a less reactive one."], ["complex", "A metal ion surrounded by ligands."], ["platinum", "Inert electrode used in half-cells."], ["oxidising", "An ___ agent gains electrons."], ["termination", "Step where two radicals join."], ["activation", "___ energy is the minimum energy needed to react."], ["metallic", "Bonding in a lattice of positive ions and delocalised electrons."], ["reducing", "A ___ agent loses electrons."], ["halflife", "The time for a reactant's concentration to halve."], ["diamond", "Carbon where each atom forms four covalent bonds."], ["precipitation", "Forming an insoluble solid from solutions."], ["saturated", "Containing only single C–C bonds."], ["proton", "Positive subatomic particle in the nucleus."], ["halide", "An ion of a halogen, e.g. Cl⁻."], ["polyester", "Condensation polymer with ester links."], ["reversible", "A reaction that can go in both directions."], ["carbonate", "The CO₃²⁻ ion."], ["chlorination", "Adding chlorine to water to kill bacteria."], ["acylation", "Adding an acyl group to benzene."], ["reforming", "Turning straight-chain alkanes into branched and cyclic ones."], ["boltzmann", "The ___ distribution shows the spread of molecular energies."], ["graphite", "Carbon in layers with delocalised electrons; conducts electricity."], ["hydrocarbon", "A compound of hydrogen and carbon only."], ["deuterium", "²H; D₂O identifies OH and NH protons in NMR."], ["spectrometer", "Instrument that measures m/z values."], ["graphene", "A single layer of graphite."], ["filtration", "Separating a solid from a liquid."], ["relative", "___ atomic mass is the weighted mean mass of an atom."], ["hydrated", "A crystalline compound containing water."], ["anhydrous", "Without water of crystallisation."], ["dissociation", "Splitting into ions."], ["neutron", "Neutral subatomic particle in the nucleus."], ["dative", "A covalent bond where both electrons come from one atom."], ["carboxylic", "___ acids contain the COOH group."], ["propagation", "Steps where radicals react and make new radicals."], ["cisplatin", "Anticancer drug with a square planar shape."], ["empirical", "The simplest whole-number ratio of atoms in a compound."], ["conjugate", "A ___ acid–base pair differs by one proton."], ["meniscus", "The curved surface of a liquid, read at the bottom."], ["subshell", "s, p, d or f."], ["homogeneous", "A catalyst in the same phase as the reactants."], ["tetramethylsilane", "TMS, the NMR standard at δ = 0."], ["alkali", "A soluble base."], ["recrystallisation", "Purifying a solid by dissolving in hot solvent and cooling."], ["nitrile", "Compound containing the C≡N group."], ["diazonium", "Ion used to make azo dyes."], ["fingerprint", "The region below 1500 cm⁻¹ in an IR spectrum."], ["retention", "___ time is how long a substance stays in a GC column."], ["octahedral", "Shape with six bonding pairs and bond angle 90°."], ["dipole", "Partial charges at each end of a polar bond."], ["bidentate", "A ligand that forms two dative bonds."], ["intermediate", "Species formed then used up within a reaction."], ["multiplet", "An NMR peak split into many smaller peaks."], ["infrared", "Spectroscopy that detects bonds by their vibrations."], ["electrochemical", "A cell that turns chemical energy into electricity."], ["distillation", "Separating liquids by boiling point."], ["secondary", "A ___ alcohol oxidises to a ketone."], ["markownikoff", "Rule predicting the major product of electrophilic addition."], ["mass", "___ number is protons plus neutrons."], ["average", "___ bond enthalpy is the mean over many compounds."], ["lone", "A ___ pair is a non-bonding pair of electrons."], ["boiling", "Changing from liquid to gas throughout."], ["aufbau", "Principle: electrons fill the lowest energy orbitals first."], ["ethene", "C₂H₄, used to make poly(___)."], ["sulfate", "The SO₄²⁻ ion."], ["compound", "Two or more elements chemically bonded."], ["barium", "___ chloride tests for sulfate ions."], ["hypochlorite", "The ClO⁻ ion in bleach."], ["ethanoic", "___ acid is CH₃COOH."], ["propene", "C₃H₆."], ["primary", "A ___ alcohol has the OH on a carbon attached to one other carbon."], ["butane", "C₄H₁₀."], ["weak", "A ___ acid partially dissociates."], ["specific", "___ heat capacity of water is 4.18 J g⁻¹ K⁻¹."], ["cation", "A positively charged ion."], ["melting", "Changing from solid to liquid."], ["hydroxide", "The OH⁻ ion."], ["percentage", "___ yield compares actual and theoretical yield."], ["chlorine", "Green gas used to treat water."], ["silver", "___ nitrate tests for halide ions."], ["hess", "___'s law: the enthalpy change is independent of the route."], ["abundance", "How common an isotope is."], ["skeletal", "A ___ formula shows only bonds, not C and H atoms."], ["bromine", "Orange-brown halogen liquid."], ["crystallisation", "Water of ___ is bonded within a crystal."], ["simple", "___ molecular substances have low melting points."], ["atom", "The smallest particle of an element."], ["neutral", "pH 7."], ["calcium", "Group 2 element in limestone."], ["tertiary", "A ___ alcohol can't be oxidised by dichromate."], ["molecule", "Two or more atoms covalently bonded."], ["haber", "Process making ammonia."], ["magnesium", "Group 2 element that burns with a bright white flame."], ["ethane", "C₂H₆."], ["dichromate", "Orange oxidising agent that turns green."], ["temperature", "Raising the ___ increases rate."], ["contact", "Process making sulfuric acid."], ["ratedetermining", "The slowest step in a mechanism."], ["repulsion", "Electron pairs push apart to minimise ___."], ["induced", "___ dipole–dipole forces are London forces."], ["mole", "Amount of substance containing 6.02 × 10²³ particles."], ["electrons", "Particles that occupy orbitals."], ["catalysis", "Speeding up reactions with a catalyst."], ["intermolecular", "Forces between molecules."], ["strontium", "Group 2 element that gives a red flame."], ["octane", "C₈H₁₈, found in petrol."], ["electrophilic", "___ addition happens with alkenes and HBr."], ["structural", "A ___ formula shows the arrangement of atoms."], ["nitrate", "The NO₃⁻ ion."], ["lechatelier", "Principle predicting how equilibrium shifts."], ["dynamic", "___ equilibrium: forward and reverse rates are equal."], ["standard", "A ___ solution has a known concentration."], ["fractional", "___ distillation separates crude oil."], ["solution", "A solute dissolved in a solvent."], ["bent", "Shape of water, bond angle 104.5°."], ["hexane", "C₆H₁₄."], ["pentane", "C₅H₁₂."], ["conductivity", "How well something conducts electricity."], ["biofuel", "Fuel made from plants."], ["wavenumber", "Units of cm⁻¹ on an IR spectrum."], ["propanone", "CH₃COCH₃, a common solvent."], ["ethanal", "CH₃CHO."], ["reactivity", "How readily an element reacts."], ["economy", "Atom ___ measures useful atoms in the product."], ["sublimation", "Turning straight from solid to gas."], ["methanol", "CH₃OH."], ["mendeleev", "Chemist who made the first periodic table."], ["fluorine", "The most electronegative element."], ["propane", "C₃H₈."], ["surface", "Larger ___ area increases rate."], ["quanta", "Discrete packets of energy."], ["period", "A horizontal row of the ___ic table."], ["linear", "Shape with two bonding pairs at 180°."], ["excess", "A reactant left over at the end."], ["second", "___ order: doubling concentration quadruples the rate."], ["bleach", "Sodium chlorate(I) solution."], ["partial", "___ pressure is a gas's share of the total pressure."], ["solvent", "The liquid that dissolves a solute."], ["greenhouse", "___ gases absorb infrared radiation."], ["electronegative", "Strongly attracting bonding electrons."], ["element", "A substance made of one type of atom."], ["ethanol", "C₂H₅OH."], ["curly", "___ arrows show the movement of electron pairs."], ["iodine", "Grey-black halogen solid that forms a purple vapour."], ["mixture", "Substances not chemically joined."], ["clock", "A ___ reaction measures the time for a colour change."], ["configuration", "Electron ___ shows how electrons are arranged."], ["methane", "CH₄, the simplest alkane."], ["solute", "The substance that dissolves."], ["limiting", "The ___ reagent is used up first."], ["first", "___ order reactions have a constant half-life."], ["nucleophilic", "___ substitution happens with haloalkanes and OH⁻."], ["methanoic", "___ acid is HCOOH, found in ant stings."], ["successive", "___ ionisation energies give evidence for shells."], ["strong", "A ___ acid fully dissociates."], ["displayed", "A ___ formula shows every bond."], ["bonding", "Electrons in a shared pair."], ["nomenclature", "The system for naming compounds."], ["phosphate", "The PO₄³⁻ ion."], ["zero", "___ order: rate is unaffected by concentration."], ["initial", "The ___ rate is found from the tangent at t = 0."], ["functional", "A ___ group gives a compound its reactions."], ["hydrogen", "___ bonding happens between N, O or F and an H on another molecule."], ["trigonal", "___ planar has bond angles of 120°."]];
