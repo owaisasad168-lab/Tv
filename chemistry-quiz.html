@@ -440,6 +440,8 @@ dialog.rev::backdrop { background: rgba(0,0,0,.45); }
 .rev-b { padding: 4px 16px 16px; overflow: auto; max-height: calc(100vh - 110px); }
 .rev-b .rev-hit { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
 .why-b { font-weight: 700; }
+dialog.qc { width: min(420px, calc(100vw - 24px)); }
+.qcalc-btn { display: inline-flex; align-items: center; gap: 6px; }
 </style>
 
 <div class="timer" id="timer" hidden>
@@ -617,7 +619,7 @@ dialog.rev::backdrop { background: rgba(0,0,0,.45); }
   <section id="quiz" hidden>
     <div class="topbar">
       <span class="label" id="qCounter"></span>
-      <span class="pill" id="liveScore">0 correct</span>
+      <span class="row" style="gap:8px;align-items:center"><button type="button" class="btn small secondary qcalc-btn" id="qCalcBtn" aria-label="Open calculator">🧮 Calculator</button><span class="pill" id="liveScore">0 correct</span></span>
     </div>
     <div class="progress"><div id="progressFill"></div></div>
     <span class="label" id="qTopic" style="color:var(--accent)"></span>
@@ -2273,7 +2275,8 @@ function calcEval(src) {
   }
   function primary() {
     if (eat("(")) { const v = expr(); eat(")"); return v; }
-    for (const [n, fn] of [["√", Math.sqrt], ["sqrt", Math.sqrt], ["log", Math.log10], ["ln", Math.log], ["exp", Math.exp]]) {
+    const R2D = Math.PI / 180;
+    for (const [n, fn] of [["√", Math.sqrt], ["sqrt", Math.sqrt], ["log", Math.log10], ["ln", Math.log], ["exp", Math.exp], ["asin", x => Math.asin(x) / R2D], ["acos", x => Math.acos(x) / R2D], ["atan", x => Math.atan(x) / R2D], ["sin", x => Math.sin(x * R2D)], ["cos", x => Math.cos(x * R2D)], ["tan", x => Math.tan(x * R2D)]]) {
       if (eat(n)) { if (eat("(")) { const v = expr(); eat(")"); return fn(v); } return fn(unary()); }
     }
     if (eat("π") || eat("pi")) return Math.PI;
@@ -2288,7 +2291,7 @@ function calcEval(src) {
     let v = unary();
     while (i < t.length) {
       if (eat("*")) v *= unary(); else if (eat("/")) v /= unary();
-      else if (/[\d(√πlseA.]/.test(peek()) ) v *= unary(); else break;
+      else if (/[\d(√πlseActa.]/.test(peek()) ) v *= unary(); else break;
     }
     return v;
   }
@@ -2328,6 +2331,28 @@ function wirePad(root) {
   };
   live();
 }
+
+/* ----- Calculator during questions ----- */
+function openQCalc() {
+  let d = document.getElementById("qcDlg");
+  if (!d) {
+    d = document.createElement("dialog"); d.id = "qcDlg"; d.className = "rev qc";
+    document.body.appendChild(d);
+    d.addEventListener("click", e => { if (e.target === d) d.close(); });
+  }
+  const was = PAD.open; PAD.open = true;
+  d.innerHTML = `<div class="rev-h"><b>🧮 Calculator</b><button type="button" class="btn small" id="qcX">Close</button></div><div class="rev-b">${padHTML()}</div>`;
+  PAD.open = was;
+  d.querySelector("#qcX").onclick = () => d.close();
+  { const u = d.querySelector('[data-k="Use ↑"]'); u.dataset.k = "sin("; u.textContent = "sin"; u.classList.add("fn");
+    d.querySelector("#padKeys").insertAdjacentHTML("beforeend", [["cos(", "cos"], ["tan(", "tan"], ["asin(", "sin⁻¹"], ["acos(", "cos⁻¹"], ["atan(", "tan⁻¹"]].map(([k, t]) => `<button type="button" class="fn" data-k="${k}">${t}</button>`).join("")); }
+  d.querySelector(".cpad .hint").textContent = "Angles are in degrees. Type or tap, then press = or Enter.";
+  wirePad(d);
+  d.querySelector("#padTog").hidden = true;
+  d.showModal();
+  setTimeout(() => d.querySelector("#padIn").focus({ preventScroll: true }), 30);
+}
+$("qCalcBtn").onclick = openQCalc;
 
 /* ----- Spec checklist ----- */
 function subRag(s) {
@@ -3177,7 +3202,7 @@ $("options").addEventListener("click", e => { const b = e.target.closest(".opt")
 $("nextBtn").addEventListener("click", () => { if (state.i + 1 < state.list.length) { state.i++; renderQuestion(); } else finish(); });
 $("quitBtn").addEventListener("click", () => { if (state.answers.length) finish(); else { show("setup"); renderSetup(); } });
 document.addEventListener("keydown", e => {
-  if ($("quiz").hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+  if ($("quiz").hidden || document.querySelector("dialog[open]") || e.ctrlKey || e.metaKey || e.altKey) return;
   const key = e.key.toUpperCase();
   let idx = "ABCD".indexOf(key); if (idx < 0) idx = "1234".indexOf(key);
   if (idx >= 0 && key.length === 1 && !state.locked) { choose(idx); e.preventDefault(); }
