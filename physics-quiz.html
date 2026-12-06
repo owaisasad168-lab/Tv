@@ -52,6 +52,11 @@ h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter
 h1 { font-size: clamp(1.7rem, 5vw, 2.3rem); line-height: 1.15; }
 h2 { font-size: 1.25rem; line-height: 1.4; }
 #qText { white-space: pre-line; }
+.ppq { margin: 0 0 14px; background: #fff; border-radius: 14px; padding: 10px; border: 1px solid var(--line); }
+.ppq img { display: block; width: 100%; max-width: 760px; height: auto; margin: 0 auto; }
+.ppq figcaption { color: #555; font-size: .8rem; margin-top: 6px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.ppq figcaption .linkbtn { color: #7a2040; }
+.ainote { font-size: .88rem; line-height: 1.45; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 12px; }
 .ppimg { background:#fff; border-radius:10px; overflow:hidden; border:1px solid var(--line, #ccc); }
 .ppimg img { display:block; width:100%; height:auto; }
 .ppimg img { cursor: zoom-in; }
@@ -1827,9 +1832,10 @@ function renderNotes() {
 }
 
 /* ---------- Tools tab ---------- */
-let SAMPLE = null, AIIMG = false;
-if (window.claude && typeof window.claude.use === "function") claude.use("sample").then(async s => {
-  SAMPLE = s; if (s) { const l = await s.limits().catch(() => null); AIIMG = !!(l && l.images); }
+let SAMPLE = null, AIIMG = false, AIOFF = !(window.claude && typeof window.claude.use === "function");
+const APP_URL = {physa:"https://claude.ai/artifact/MUdv5MZi5Y47KYpZWzz6Fg",chemq:"https://claude.ai/artifact/PeLiF9LvqQ2m3zqi4GQxhA",physa:"https://claude.ai/artifact/QqLdMiStXXXJpsxB6Ep12t"}["physa"];
+if (!AIOFF) claude.use("sample").then(async s => {
+  SAMPLE = s; AIOFF = !s; if (s) { const l = await s.limits().catch(() => null); AIIMG = !!(l && l.images); }
   document.querySelectorAll("[data-ai]").forEach(e => { e.hidden = !SAMPLE; }); qcRender();
 });
 const aiErr = e => ({ not_granted: "AI is turned off for this app. You can allow it in the artifact's Permissions menu.", rate_limited: "Too many requests just now. Try again in a minute.", cancelled: "" }[e && e.code] ?? "Couldn't get an answer from Claude right now. Try again later.");
@@ -2359,7 +2365,7 @@ $("qCalcBtn").onclick = openQCalc;
 let QC = { q: null, msgs: [], busy: false, open: false, ctl: null };
 function qcCtx() {
   const q = QC.q, ans = state.answers.find(a => a.q === q);
-  return `You are a friendly OCR A Level Physics A (H556) tutor helping a student understand one multiple-choice question.\nQuestion: ${q.text}\nOptions: ${q.shuffled.map((o, k) => "ABCD"[k] + ") " + o).join(" | ")}\nTopic: ${SUBS[q.sub] || ""}\n` +
+  return `You are a friendly OCR A Level Physics A (H556) tutor helping a student understand one multiple-choice question.${AIIMG && ppaRef(q) ? " The attached image is the question exactly as printed in the exam paper." : ""}\nQuestion: ${q.text}\nOptions: ${q.shuffled.map((o, k) => "ABCD"[k] + ") " + o).join(" | ")}\nTopic: ${SUBS[q.sub] || ""}\n` +
     (ans ? `The student has answered. They chose: ${ans.picked} (${ans.right ? "correct" : "wrong"}). Correct answer: ${q.answer}.\n${q.explain && !isPP(q) ? "Teacher's explanation: " + q.explain + "\n" : ""}You may explain the answer fully.\n`
          : `The student has NOT answered yet. Do NOT reveal or hint which option is correct, and do not rule options in or out. Help them understand the question: explain terms, what it is asking, and the relevant ideas, so they can work it out themselves.\n`) +
     `Answer the student's message in plain text (no markdown, no headings), under 120 words, clear and encouraging. Use OCR exam wording where useful.`;
@@ -2371,8 +2377,9 @@ function qcChips() {
 }
 function qcRender() {
   const el = $("qChat"); if (!el) return;
-  el.hidden = !SAMPLE || !QC.q;
+  el.hidden = !QC.q || (!SAMPLE && !AIOFF);
   if (el.hidden) return;
+  if (!SAMPLE) { el.innerHTML = QC.why ? `<div class="ainote"><b>Why is Ask AI missing?</b><br>AI help only works when this app is opened <b>inside Claude</b>: the Claude app, or claude.ai in a browser where you are signed in. A home-screen shortcut or another browser opens the page without your Claude sign-in, so the AI is switched off there. Everything else works, but progress saved there stays in that browser.<br><a href="${APP_URL}" target="_blank" rel="noopener">Open this app in Claude ↗</a> · <button type="button" class="linkbtn" id="qcWhy">Hide</button></div>` : `<button type="button" class="linkbtn" id="qcWhy">💬 Why can't I ask AI here?</button>`; el.querySelector("#qcWhy").onclick = () => { QC.why = !QC.why; qcRender(); }; return; }
   if (!QC.open) { el.innerHTML = `<button type="button" class="linkbtn" id="qcOpen">💬 Ask AI about this question</button>`; el.querySelector("#qcOpen").onclick = () => { QC.open = true; qcRender(); setTimeout(() => $("qcIn")?.focus({ preventScroll: true }), 30); }; return; }
   el.innerHTML = `<div class="qchat"><div class="row" style="justify-content:space-between;align-items:center"><b>💬 Ask about this question</b><button type="button" class="linkbtn" id="qcHide">Hide</button></div>
     <div class="qchat-log" id="qcLog">${QC.msgs.length ? QC.msgs.map(m => `<div class="qchat-m ${m.role === "user" ? "u" : "a"}">${esc(m.content)}</div>`).join("") : `<span class="hint">${state.answers.some(a => a.q === QC.q) ? "Ask anything about the answer, or pick a suggestion." : "Stuck? Ask what it means. The AI won't give away the answer until you've answered."}</span>`}</div>
@@ -2389,7 +2396,8 @@ async function qcSend(text) {
   const hist = QC.msgs.slice(0, -1).map(m => ({ ...m })); hist[0] = { role: "user", content: qcCtx() + "\n\nStudent: " + hist[0].content };
   const last = QC.msgs[QC.msgs.length - 1], setT = t => { if (QC.q !== q) return; last.content = t; const l = $("qcLog"); if (l && l.lastElementChild) { l.lastElementChild.textContent = t; l.scrollTop = l.scrollHeight; } };
   QC.ctl = new AbortController();
-  try { const r = await SAMPLE(hist, { cache: false, signal: QC.ctl.signal, onText: ({ text }) => setT(text) }); setT(r.text); }
+  const images = await ppaBlobs(QC.q);
+  try { const r = await SAMPLE(hist, { cache: false, images, signal: QC.ctl.signal, onText: ({ text }) => setT(text) }); setT(r.text); }
   catch (e) { setT(aiErr(e) || "Stopped."); }
   if (QC.q !== q) return;
   QC.busy = false; qcRender(); setTimeout(() => $("qcIn")?.focus({ preventScroll: true }), 30);
@@ -3293,6 +3301,30 @@ function startQuiz(questions) {
   show("quiz"); renderQuestion();
   startTimer(state.list.length);
 }
+const PPA_PFX = (typeof WQ !== "undefined" && WQ[0]) ? WQ[0][0].split("-")[0] : "";
+const ppaRef = q => { const m = PPA_PFX && isPP(q) && q.text.match(/\[(June|Nov) (\d{4}) Paper (\d), Q(\d+)\]\s*$/); return m ? [PPA_PFX + "-" + (m[1] === "Nov" ? "n" : "") + m[2].slice(2) + "-" + m[3], m[4], m[0].slice(1, -1).trim()] : null; };
+const ppaP = {};
+function ppaImg(q) {
+  const r = ppaRef(q); if (!r) return Promise.resolve(null);
+  if (!ppaP[r[0]]) ppaP[r[0]] = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "ppa/" + r[0] + ".js"; s.onload = ok; s.onerror = () => { delete ppaP[r[0]]; no(); }; document.head.appendChild(s); });
+  return ppaP[r[0]].then(() => (window.PPA && PPA[r[0]] && PPA[r[0]][r[1]]) || null, () => null);
+}
+async function ppaBlobs(q) { if (!AIIMG) return undefined; const src = await ppaImg(q); if (!src) return undefined; try { return [await (await fetch(src)).blob()]; } catch { return undefined; } }
+const PPANS = {"bio-n20-1": "DBAABBBBAACCBCB", "bio-n21-1": "CBCACBBBBCDDBAB", "bio-23-1": "ABBCAAABCCBBABD", "bio-24-1": "BBAADADBBDBCBAC", "bio-25-1": "CACADDBACDBCABC", "bio-17-2": "CABCCBABBBDABBD", "bio-18-2": "ACABCABBADBCACB", "bio-19-2": "ABCDBDCCDBCADAD", "bio-22-2": "ACCBCCABDDABDDC", "bio-23-2": "CCCABABCBDCCBAA", "bio-24-2": "BDBBCBCADDCADCC", "bio-25-2": "ACACDDDAAADDBAD"};
+function ppaOrder(q) {
+  const r = ppaRef(q), L = r && PPANS[r[0]] && PPANS[r[0]][r[1] - 1], i = L ? "ABCD".indexOf(L) : -1;
+  if (i < 0 || !q.options || q.options.length !== 4 || q.options[0] !== q.answer) return;
+  const o = q.options.slice(1); o.splice(i, 0, q.options[0]); q.shuffled = o;
+}
+function ppaShow(q) {
+  $("qText").hidden = false; const ref = ppaRef(q); if (!ref) return;
+  ppaImg(q).then(src => {
+    if (!src || state.list[state.i] !== q) return;
+    $("qText").hidden = true;
+    $("qImg").innerHTML = `<figure class="ppq"><img src="${src}" alt="${esc(q.text)}"><figcaption><span>📄 ${esc(ref[2])} · exactly as printed in the paper. Buttons A–D below match the paper.</span><button type="button" class="linkbtn" id="ppTxt">Show as text</button></figcaption></figure>`;
+    $("ppTxt").onclick = () => { const h = $("qText").hidden; $("qText").hidden = !h; $("ppTxt").textContent = h ? "Hide text" : "Show as text"; };
+  });
+}
 function renderQuestion() {
   const q = state.list[state.i], total = state.list.length;
   $("qCounter").textContent = `Question ${state.i + 1} of ${total}`;
@@ -3301,10 +3333,11 @@ function renderQuestion() {
   $("qTopic").innerHTML = `${esc(MODULES[q.mod])} · ${esc(SUBS[q.sub])} ${lvlPill(q)}`;
   $("qText").textContent = q.text;
   $("qImg").innerHTML = imgTag(IMG["q:" + q.text]);
+  ppaOrder(q);
   $("options").innerHTML = q.shuffled.map((o, k) =>
     `<button type="button" class="opt" data-k="${k}"><span class="key">${"ABCD"[k]}</span><span>${esc(o)}</span></button>`).join("");
   $("feedback").hidden = true;
-  qcReset(q); qwSwitch();
+  qcReset(q); qwSwitch(); ppaShow(q);
   $("nextBtn").hidden = true;
   state.locked = false;
 }
@@ -3343,7 +3376,8 @@ function choose(k) {
   fb.hidden = false;
   qcRender();
   { const b = $("aiExplain"); if (b) b.onclick = async () => { const out = $("aiExplainOut"); b.disabled = true; out.textContent = "Thinking…";
-    try { const r = await SAMPLE(`You are an OCR A Level Physics tutor. Question: ${q.text}\nOptions: ${q.shuffled.join(" | ")}\nCorrect answer: ${q.answer}\nThe student chose: ${picked}.\n${q.explain ? "Notes: " + q.explain + "\n" : ""}In under 120 words, plain text, no markdown: explain why the correct answer is right${right ? "" : ", why the student's choice is wrong"}, and give one exam tip for this kind of question.`, { onText: ({ text }) => { out.textContent = text; } }); out.textContent = r.text; }
+    const images = await ppaBlobs(q);
+    try { const r = await SAMPLE(`You are an OCR A Level Physics tutor. Question: ${q.text}\nOptions: ${q.shuffled.join(" | ")}\nCorrect answer: ${q.answer}\nThe student chose: ${picked}.\n${q.explain ? "Notes: " + q.explain + "\n" : ""}In under 120 words, plain text, no markdown: explain why the correct answer is right${right ? "" : ", why the student's choice is wrong"}, and give one exam tip for this kind of question.`, { images, onText: ({ text }) => { out.textContent = text; } }); out.textContent = r.text; }
     catch (e) { out.textContent = aiErr(e); } b.disabled = false; };
     if (!right && SAMPLE && (!q.explain || isPP(q))) b.click(); }
   $("revBtn").onclick = () => openRevise(q);

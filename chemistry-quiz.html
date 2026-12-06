@@ -52,6 +52,11 @@ h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter
 h1 { font-size: clamp(1.7rem, 5vw, 2.3rem); line-height: 1.15; }
 h2 { font-size: 1.25rem; line-height: 1.4; }
 #qText { white-space: pre-line; }
+.ppq { margin: 0 0 14px; background: #fff; border-radius: 14px; padding: 10px; border: 1px solid var(--line); }
+.ppq img { display: block; width: 100%; max-width: 760px; height: auto; margin: 0 auto; }
+.ppq figcaption { color: #555; font-size: .8rem; margin-top: 6px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.ppq figcaption .linkbtn { color: #7a2040; }
+.ainote { font-size: .88rem; line-height: 1.45; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 12px; }
 .ppimg { background:#fff; border-radius:10px; overflow:hidden; border:1px solid var(--line, #ccc); }
 .ppimg img { display:block; width:100%; height:auto; }
 .ppimg img { cursor: zoom-in; }
@@ -1434,7 +1439,7 @@ MCQ.push(
 ["F.Q", "What is the oxidation number of Mn in K2MnO4?\n\n[June 2017 Paper 1, Q3]", ["+6", "+4", "+5", "+7"], "Answer from the OCR mark scheme.", ""],
 ["F.M", "Which calcium compound contains the greatest percentage by mass of calcium?\n\n[June 2017 Paper 1, Q4]", ["calcium hydroxide", "calcium carbonate", "calcium nitrate", "calcium sulfate"], "Answer from the OCR mark scheme.", ""],
 ["F.M", "0.0200 mol of calcium oxide is reacted completely with 2.00 mol dm–3 HCl.\n\nWhat is the volume, in cm3, of 2.00 mol dm–3 HCl required for this reaction?\n\n[June 2017 Paper 1, Q5]", ["20", "15", "30", "60"], "Answer from the OCR mark scheme.", ""],
-["F.M", "How many electrons are removed from 2.02 × 10–2 g of Ne(g) atoms to form Ne+(g) ions?\n\n[June 2017 Paper 1, Q6]", ["6.02 × 1020", "3.36 × 10–26", "1.66 × 10–27", "1.22 × 1022"], "Answer from the OCR mark scheme.", ""],
+["F.M", "How many electrons are removed from 2.02 × 10–2 g of Ne(g) atoms to form Ne+(g) ions?\n\n[June 2017 Paper 1, Q6]", ["6.02 × 10²⁰", "3.36 × 10⁻²⁶", "1.66 × 10⁻²⁷", "1.22 × 10²²"], "Answer from the OCR mark scheme.", ""],
 ["F.M", "Silicon can be made by heating silicon tetrachloride, SiCl4, with zinc.\n\nSiCl4 + 2Zn → Si + 2ZnCl2\n\n8.50 g of SiCl4 is reacted with an excess of zinc. The percentage yield of silicon is 90%.\n\nWhat is the mass of silicon made?\n\n[June 2017 Paper 1, Q7]", ["1.26 g", "1.31 g", "1.40 g", "1.55 g"], "Answer from the OCR mark scheme.", ""],
 ["R.H", "Four pairs of solutions are mixed.\n\nWhich pair of solutions forms a white precipitate?\n\n[June 2017 Paper 1, Q8]", ["Cr2(SO4)3(aq) and BaCl2(aq)", "NH4Cl (aq) and NaOH(aq)", "KBr(aq) and AgNO3(aq)", "FeCl3(aq) and NH3(aq)"], "Answer from the OCR mark scheme.", ""],
 ["R.N", "Enthalpy values are provided below.\n\nH2(g) + I2(g) → 2HI(g)   ΔrH = –9 kJ mol–1\n\nBond enthalpy\nBond\n/ kJ mol–1\nH–H   +436\nI–I   +151\n\nWhat is the bond enthalpy, in kJ mol–1, of the H–I bond?\n\n[June 2017 Paper 1, Q9]", ["+298", "–596", "–298", "+596"], "Answer from the OCR mark scheme.", ""],
@@ -1444,7 +1449,7 @@ MCQ.push(
 ["E.R", "A cell is constructed from the two redox systems below.\n\nCu2+(aq) + 2e– ⇌ Cu(s)   E⦵ = +0.34 V\nAg+(aq) + e– ⇌ Ag(s)   E⦵ = +0.80 V\n\nWhich statement(s) is/are correct for the cell?\n\n1   The cell potential is 1.14 V.\n\n2   The reaction at the copper electrode is Cu(s)   Cu2+(aq) + 2e–.\n\n3   The silver electrode increases in mass.\n\n[June 2017 Paper 1, Q14]", ["Only 2 and 3", "1, 2 and 3", "Only 1 and 2", "Only 1"], "Answer from the OCR mark scheme.", ""],
 ["F.E", "Which electron configuration(s) is/are correct?\n\n1   Cr atom: 1s22s22p63s23p63d54s1\n\n2   Cu atom: 1s22s22p63s23p63d104s1\n\n3   Fe2+ ion: 1s22s22p63s23p63d54s1\n\n[June 2017 Paper 1, Q15]", ["Only 1 and 2", "1, 2 and 3", "Only 2 and 3", "Only 1"], "Answer from the OCR mark scheme.", ""],
 ["F.A", "A sample of boron contains the isotopes 10B and 11B.\nThe relative atomic mass of the boron sample is 10.8.\n\nWhat is the percentage of 11B atoms in the sample of boron?\n\n[June 2018 Paper 1, Q1]", ["80%", "8.0%", "20%", "92%"], "Answer from the OCR mark scheme.", ""],
-["F.M", "What is the number of hydrogen atoms in 0.125 mol of C2H5OH?\n\n[June 2018 Paper 1, Q3]", ["4.515 × 1023", "7.525 × 1022", "3.7625 × 1023", "3.612 × 1024"], "Answer from the OCR mark scheme.", ""],
+["F.M", "What is the number of hydrogen atoms in 0.125 mol of C2H5OH?\n\n[June 2018 Paper 1, Q3]", ["4.515 × 10²³", "7.525 × 10²²", "3.7625 × 10²³", "3.612 × 10²⁴"], "Answer from the OCR mark scheme.", ""],
 ["F.M", "A student titrates a standard solution of barium hydroxide, Ba(OH)2, with nitric acid, HNO3.\n\n25.00 cm3 of 0.0450 mol dm–3 Ba(OH)2 are needed to neutralise 23.35 cm3 of HNO3(aq).\n\nWhat is the concentration, in mol dm–3, of the nitric acid?\n\n[June 2018 Paper 1, Q4]", ["0.0964", "0.0241", "0.0482", "0.0900"], "Answer from the OCR mark scheme.", ""],
 ["R.P", "Which statement best explains why nitrogen has a larger first ionisation energy than oxygen?\n\n[June 2018 Paper 1, Q5]", ["N atoms have less repulsion between p-orbital electrons than O atoms.", "N atoms have a smaller nuclear charge than O atoms.", "N atoms lose an electron from the 2s subshell, while O atoms lose an electron from the 2p subshell.", "N atoms have an odd number of electrons, while O atoms have an even number."], "Answer from the OCR mark scheme.", ""],
 ["R.H", "Which statement about ammonium carbonate is not correct?\n\n[June 2018 Paper 1, Q7]", ["It has the formula NH4CO3.", "It reacts with Ba(NO3)2(aq) to form a white precipitate.", "It effervesces with dilute nitric acid.", "It release an alkaline gas with warm NaOH(aq)."], "Answer from the OCR mark scheme.", ""],
@@ -1456,14 +1461,14 @@ MCQ.push(
 ["F.M", "0.541 g of an element X is reacted with oxygen to form 0.790 g of the oxide X2O3.\n\nWhat is the element X?\n\n[June 2022 Paper 1, Q3]", ["Cr", "Al", "Ga", "Sc"], "Answer from the OCR mark scheme.", ""],
 ["F.M", "The mass of 4 molecules of a substance is 2.125 × 10–22 g.\n\nWhat is the possible formula of the substance?\n\n[June 2022 Paper 1, Q5]", ["O2", "CH4", "SO2", "I2"], "Answer from the OCR mark scheme.", ""],
 ["F.Q", "Prussian blue, C18Fe7N18, is a deep blue pigment containing Fe2+, Fe3+ and CN− ions.\n\nWhat are the numbers of Fe2+ and Fe3+ ions in one formula unit of C18Fe7N18?\n\n[June 2022 Paper 1, Q6]", ["3 Fe2+ and 4 Fe3+", "2 Fe2+ and 5 Fe3+", "4 Fe2+ and 3 Fe3+", "5 Fe2+ and 2 Fe3+"], "Answer from the OCR mark scheme.", ""],
-["E.K", "The half-life for a first order reaction is 80 s.\n\nWhat is the rate constant k, in s–1, for this reaction?\n\n[June 2022 Paper 1, Q8]", ["8.66 × 10–3", "0.0125", "55.5", "115"], "Answer from the OCR mark scheme.", ""],
+["E.K", "The half-life for a first order reaction is 80 s.\n\nWhat is the rate constant k, in s–1, for this reaction?\n\n[June 2022 Paper 1, Q8]", ["8.66 × 10⁻³", "0.0125", "55.5", "115"], "Answer from the OCR mark scheme.", ""],
 ["E.A", "Ammonia and water react to set up an acid–base equilibrium.\n\nWhat are the Brønsted–Lowry acids in the equilibrium mixture?\n\n[June 2022 Paper 1, Q12]", ["NH4+ and H2O", "H2O and OH–", "OH– and NH3", "NH4+ and NH3"], "Answer from the OCR mark scheme.", ""],
 ["F.B", "The three reactions below each form one product only.\n\nWhich reaction(s) form(s) a product with non-polar molecules?\n\n1   2CO + O2\n\n2   Si + 2Cl2\n\n3   S + 3F2\n\n[June 2022 Paper 1, Q14]", ["1, 2 and 3", "Only 1 and 2", "Only 2 and 3", "Only 1"], "Answer from the OCR mark scheme.", ""],
 ["E.T", "Which ion(s) contain(s) one or more unpaired electrons?\n\n1   Mn3+\n\n2   V3+\n\n3   Cu+\n\n[June 2022 Paper 1, Q15]", ["Only 1 and 2", "1, 2 and 3", "Only 2 and 3", "Only 1"], "Answer from the OCR mark scheme.", ""],
 ["F.M", "Which sample contains the greatest number of molecules?\n\n[June 2023 Paper 1, Q1]", ["45.0 g of C2H6", "35.0 g of C2H2", "60.0 g of C4H10", "100.0 g of C6H6"], "Answer from the OCR mark scheme.", ""],
 ["F.M", "0.688 g of an oxide of manganese is reduced by hydrogen gas to form manganese metal and\n0.235 g of water.\n\nWhat is the formula of the oxide of manganese?\n\n[June 2023 Paper 1, Q2]", ["Mn2O3", "MnO", "MnO2", "Mn3O4"], "Answer from the OCR mark scheme.", ""],
-["F.M", "How many hydrogen atoms are in 2.50 g of pharmacolite, CaHAsO4•2H2O\n(Mr = 216.0)?\n\n[June 2023 Paper 1, Q3]", ["3.48 × 1022", "6.97 × 1021", "2.09 × 1022", "2.79 × 1022"], "Answer from the OCR mark scheme.", ""],
-["F.M", "40.0 cm3 of 0.200 mol dm–3 HCl is added to 60.0 cm3 of 0.100 mol dm–3 NaOH.\n\nWhat is the concentration of the resulting solution?\n\n[June 2023 Paper 1, Q4]", ["0.0200 mol dm–3 HCl and 0.0600 mol dm–3 NaCl", "0.0200 mol dm–3 HCl and 0.0200 mol dm–3 NaCl", "0.0200 mol dm–3 HCl and 0.0400 mol dm–3 NaCl", "0.0600 mol dm–3 HCl and 0.0200 mol dm–3 NaCl"], "Answer from the OCR mark scheme.", ""],
+["F.M", "How many hydrogen atoms are in 2.50 g of pharmacolite, CaHAsO4•2H2O\n(Mr = 216.0)?\n\n[June 2023 Paper 1, Q3]", ["3.48 × 10²²", "6.97 × 10²¹", "2.09 × 10²²", "2.79 × 10²²"], "Answer from the OCR mark scheme.", ""],
+["F.M", "40.0 cm3 of 0.200 mol dm–3 HCl is added to 60.0 cm3 of 0.100 mol dm–3 NaOH.\n\nWhat is the concentration of the resulting solution?\n\n[June 2023 Paper 1, Q4]", ["0.0200 mol dm⁻³ HCl and 0.0600 mol dm⁻³ NaCl", "0.0200 mol dm⁻³ HCl and 0.0200 mol dm⁻³ NaCl", "0.0200 mol dm⁻³ HCl and 0.0400 mol dm⁻³ NaCl", "0.0600 mol dm⁻³ HCl and 0.0200 mol dm⁻³ NaCl"], "Answer from the OCR mark scheme.", ""],
 ["F.B", "Which compound has polar molecules?\n\n[June 2023 Paper 1, Q5]", ["HCN", "BCl3", "CO2", "C2F4"], "Answer from the OCR mark scheme.", ""],
 ["R.P", "Which element has the largest third ionisation energy?\n\n[June 2023 Paper 1, Q6]", ["Li", "F", "Ne", "Na"], "Answer from the OCR mark scheme.", ""],
 ["E.K", "The reaction below is first order with respect to reactant X.\n\nX(aq) → products\n\nWhen the initial concentration of X is 1.0 mol dm–3, the half-life is 16 minutes.\n\nWhat is the half-life when the initial concentration of X is 2.0 mol dm–3?\n\n[June 2023 Paper 1, Q7]", ["16 minutes", "2 minutes", "4 minutes", "8 minutes"], "Answer from the OCR mark scheme.", ""],
@@ -1480,11 +1485,11 @@ MCQ.push(
 ["F.M", "11.895 g of hydrated cobalt(II) chloride, CoCl2•xH2O, is heated to remove the water of\ncrystallisation.\n\nAfter heating to constant mass, the mass of the anhydrous salt was 6.495 g.\n\nWhat is the value of x?\n\n[June 2025 Paper 1, Q2]", ["6", "3", "5", "7"], "Answer from the OCR mark scheme.", ""],
 ["F.M", "What volume, in cm3, of 0.250 mol dm–3 barium hydroxide solution is required to exactly\nneutralise 25.0 cm3 of 0.115 mol dm–3 hydrochloric acid?\n\nBa(OH)2(aq) + 2HCl (aq) → BaCl2(aq) + 2H2O(l)\n\n[June 2025 Paper 1, Q4]", ["5.75", "11.50", "23.00", "54.35"], "Answer from the OCR mark scheme.", ""],
 ["P.U", "The burette readings from an experiment are shown:\n\nFinal reading / cm3   29.35\n\nInitial reading / cm3   2.60\n\nThe burette has an uncertainty of ±0.05 cm3.\n\nWhat is the percentage uncertainty of the titre?\n\n[June 2025 Paper 1, Q8]", ["0.37%", "0.17%", "0.19%", "0.34%"], "Answer from the OCR mark scheme.", ""],
-["E.K", "The rate constant, k, for a first order reaction is 6.19 × 10–3 s–1.\n\nWhat is the half-life, in s, for the reaction?\n\n[June 2025 Paper 1, Q12]", ["112", "4.29 × 10–3", "49", "323"], "Answer from the OCR mark scheme.", ""],
+["E.K", "The rate constant, k, for a first order reaction is 6.19 × 10–3 s–1.\n\nWhat is the half-life, in s, for the reaction?\n\n[June 2025 Paper 1, Q12]", ["112", "4.29 × 10⁻³", "49", "323"], "Answer from the OCR mark scheme.", ""],
 ["E.T", "Chromium forms the complex ions [Cr(NH3)6]3+ and [Cr(OH)6]3–.\n\nWhich statement(s) about the complexes is / are correct?\n\n1   Chromium is in the same oxidation state in each complex ion.\n\n2   The complex ions are different colours.\n\n3   The complex ions have different coordination numbers.\n\n[June 2025 Paper 1, Q15]", ["Only 1 and 2", "1, 2 and 3", "Only 2 and 3", "Only 1"], "Answer from the OCR mark scheme.", ""],
 ["O.H", "A chemist compares the rates of hydrolysis of 1-chloropropane and 1-bromopropane in ethanol.\n\nWhich reagent in aqueous solution should be used?\n\n[June 2017 Paper 2, Q1]", ["Silver nitrate", "Silver chloride", "Potassium chloride", "Potassium nitrate"], "Answer from the OCR mark scheme.", ""],
 ["O.B", "Complete combustion of an organic compound forms 40 cm3 of carbon dioxide and 40 cm3 of\nwater vapour, under the same conditions of temperature and pressure.\n\nWhich molecular formula could the organic compound have?\n\n[June 2017 Paper 2, Q3]", ["C2H4O", "C3H8", "C2H2O", "C2H3N"], "Answer from the OCR mark scheme.", ""],
-["F.M", "0.1 mol of HOOCCH2COOH are reacted with 0.1 mol of aqueous NaOH.\n\nHow many molecules of water are formed?\n\n[June 2017 Paper 2, Q12]", ["6.02 × 1022", "3.01 × 1022", "6.02 × 1023", "3.01 × 1023"], "Answer from the OCR mark scheme.", ""],
+["F.M", "0.1 mol of HOOCCH2COOH are reacted with 0.1 mol of aqueous NaOH.\n\nHow many molecules of water are formed?\n\n[June 2017 Paper 2, Q12]", ["6.02 × 10²²", "3.01 × 10²²", "6.02 × 10²³", "3.01 × 10²³"], "Answer from the OCR mark scheme.", ""],
 ["S.A", "Which reagents could be used to prepare CH3CH2CONHCH3?\n\n[June 2017 Paper 2, Q13]", ["CH3CH2COCl + CH3NH2", "CH3CH2CONH2 + CH3Br", "CH3CH2COONa + CH3NH2", "CH3CH2COCH3 + NH3"], "Answer from the OCR mark scheme.", ""],
 ["X.R", "Ethane reacts with chlorine by radical substitution to form chloroethane.\n\nWhich radical(s) is/are present in the mechanism?\n\n1   H\n\n2   Cl\n\n3   C2H5\n\n[June 2017 Paper 2, Q14]", ["Only 2 and 3", "1, 2 and 3", "Only 1 and 2", "Only 1"], "Answer from the OCR mark scheme.", ""],
 ["O.B", "Which compound(s) is a/are structural isomer(s) of C6H12O2?\n\n1   hexanoic acid\n\n2   ethyl butanoate\n\n3   propyl propanoate\n\n[June 2017 Paper 2, Q15]", ["1, 2 and 3", "Only 1 and 2", "Only 2 and 3", "Only 1"], "Answer from the OCR mark scheme.", ""],
@@ -1524,7 +1529,7 @@ MCQ.push(
 ["S.N", "1.35 g of ethylamine gas, CH3CH2NH2 (Mr = 45.0), is reacted with 20 cm3 of 2.0 mol dm–3\nhydrochloric acid forming a solution of ethylammonium chloride.\n\nCH3CH2NH2(g) + HCl (aq) → CH3CH2NH3+(aq) + Cl –(aq)\n\nWhat is the concentration of ethylammonium chloride in mol dm–3?\n\n[June 2024 Paper 2, Q10]", ["1.50", "0.03", "0.67", "2.00"], "Answer from the OCR mark scheme.", ""],
 ["S.Y", "1,6-Diaminohexane, H2N(CH2)6NH2, reacts with hexanedioyl dichloride, Cl OC(CH2)4COCl to\nform a polyamide and one other product.\n\nWhat is the other product formed in this reaction?\n\n[June 2024 Paper 2, Q12]", ["HCl", "H2O", "CO", "NH3"], "Answer from the OCR mark scheme.", ""],
 ["S.M", "A sample containing a mixture of 3 components, X, Y and Z, is analysed using gas\nchromatography.\n\nThe gas chromatogram below is obtained.\nThe relative peak areas of X, Y and Z are included.\n\nZ   Relative peak areas\nX = 1.0\n1000   Y   Y = 3.5\nZ = 5.5\nRecorder response   X\n\n500\n\n0   5   10   15\nTime / min\n\nWhich statement(s) is/are true?\n\n1   The peak for component X shows the mass of one mole.\n\n2   Component Y stays in the column for longer than component X.\n\n3   Component Z consists of more than half of the sample.\n\n[June 2024 Paper 2, Q13]", ["Only 2 and 3", "1, 2 and 3", "Only 1 and 2", "Only 1"], "Answer from the OCR mark scheme.", ""],
-["F.M", "0.200 mol of HOOCCH2CH2COOH is reacted with 0.300 mol NaOH.\n\nHow many water molecules are formed?\n\n[June 2025 Paper 2, Q5]", ["1.806 × 1023", "1.204 × 1023", "2.408 × 1023", "3.612 × 1023"], "Answer from the OCR mark scheme.", ""],
+["F.M", "0.200 mol of HOOCCH2CH2COOH is reacted with 0.300 mol NaOH.\n\nHow many water molecules are formed?\n\n[June 2025 Paper 2, Q5]", ["1.806 × 10²³", "1.204 × 10²³", "2.408 × 10²³", "3.612 × 10²³"], "Answer from the OCR mark scheme.", ""],
 ["S.A", "What are the organic products of the acid hydrolysis of CH3CH2CONHCH3?\n\n[June 2025 Paper 2, Q7]", ["CH3CH2COOH + CH3NH3+", "CH3CH2COO– + CH3NH3+", "CH3CH2COOH + CH3NH2", "CH3CH2COO– + CH3NH2"], "Answer from the OCR mark scheme.", ""],
 ["X.A", "Ethene can be reacted with hydrogen bromide.\n\nWhich statement about this reaction is correct?\n\n[June 2025 Paper 2, Q8]", ["Hδ+ — Br δ– acts as an electrophile.", "H– acts as a nucleophile.", "Br+ acts as an electrophile.", "Hδ+ — Br δ– acts as a nucleophile."], "Answer from the OCR mark scheme.", ""],
 ["O.B", "How many stereoisomers does the compound CH3CH(Br)CH=CHCH(Cl )CH3 have?\n\n[June 2025 Paper 2, Q10]", ["8", "2", "4", "6"], "Answer from the OCR mark scheme.", ""],
@@ -1995,9 +2000,10 @@ function renderNotes() {
 }
 
 /* ---------- Tools tab ---------- */
-let SAMPLE = null, AIIMG = false;
-if (window.claude && typeof window.claude.use === "function") claude.use("sample").then(async s => {
-  SAMPLE = s; if (s) { const l = await s.limits().catch(() => null); AIIMG = !!(l && l.images); }
+let SAMPLE = null, AIIMG = false, AIOFF = !(window.claude && typeof window.claude.use === "function");
+const APP_URL = {bioa:"https://claude.ai/artifact/MUdv5MZi5Y47KYpZWzz6Fg",chemq:"https://claude.ai/artifact/PeLiF9LvqQ2m3zqi4GQxhA",physa:"https://claude.ai/artifact/QqLdMiStXXXJpsxB6Ep12t"}["chemq"];
+if (!AIOFF) claude.use("sample").then(async s => {
+  SAMPLE = s; AIOFF = !s; if (s) { const l = await s.limits().catch(() => null); AIIMG = !!(l && l.images); }
   document.querySelectorAll("[data-ai]").forEach(e => { e.hidden = !SAMPLE; }); qcRender();
 });
 const aiErr = e => ({ not_granted: "AI is turned off for this app. You can allow it in the artifact's Permissions menu.", rate_limited: "Too many requests just now. Try again in a minute.", cancelled: "" }[e && e.code] ?? "Couldn't get an answer from Claude right now. Try again later.");
@@ -2974,7 +2980,7 @@ $("qCalcBtn").onclick = openQCalc;
 let QC = { q: null, msgs: [], busy: false, open: false, ctl: null };
 function qcCtx() {
   const q = QC.q, ans = state.answers.find(a => a.q === q);
-  return `You are a friendly OCR A Level Chemistry A (H432) tutor helping a student understand one multiple-choice question.\nQuestion: ${q.text}\nOptions: ${q.shuffled.map((o, k) => "ABCD"[k] + ") " + o).join(" | ")}\nTopic: ${SUBS[q.sub] || ""}\n` +
+  return `You are a friendly OCR A Level Chemistry A (H432) tutor helping a student understand one multiple-choice question.${AIIMG && ppaRef(q) ? " The attached image is the question exactly as printed in the exam paper." : ""}\nQuestion: ${q.text}\nOptions: ${q.shuffled.map((o, k) => "ABCD"[k] + ") " + o).join(" | ")}\nTopic: ${SUBS[q.sub] || ""}\n` +
     (ans ? `The student has answered. They chose: ${ans.picked} (${ans.right ? "correct" : "wrong"}). Correct answer: ${q.answer}.\n${q.explain && !isPP(q) ? "Teacher's explanation: " + q.explain + "\n" : ""}You may explain the answer fully.\n`
          : `The student has NOT answered yet. Do NOT reveal or hint which option is correct, and do not rule options in or out. Help them understand the question: explain terms, what it is asking, and the relevant ideas, so they can work it out themselves.\n`) +
     `Answer the student's message in plain text (no markdown, no headings), under 120 words, clear and encouraging. Use OCR exam wording where useful.`;
@@ -2986,8 +2992,9 @@ function qcChips() {
 }
 function qcRender() {
   const el = $("qChat"); if (!el) return;
-  el.hidden = !SAMPLE || !QC.q;
+  el.hidden = !QC.q || (!SAMPLE && !AIOFF);
   if (el.hidden) return;
+  if (!SAMPLE) { el.innerHTML = QC.why ? `<div class="ainote"><b>Why is Ask AI missing?</b><br>AI help only works when this app is opened <b>inside Claude</b>: the Claude app, or claude.ai in a browser where you are signed in. A home-screen shortcut or another browser opens the page without your Claude sign-in, so the AI is switched off there. Everything else works, but progress saved there stays in that browser.<br><a href="${APP_URL}" target="_blank" rel="noopener">Open this app in Claude ↗</a> · <button type="button" class="linkbtn" id="qcWhy">Hide</button></div>` : `<button type="button" class="linkbtn" id="qcWhy">💬 Why can't I ask AI here?</button>`; el.querySelector("#qcWhy").onclick = () => { QC.why = !QC.why; qcRender(); }; return; }
   if (!QC.open) { el.innerHTML = `<button type="button" class="linkbtn" id="qcOpen">💬 Ask AI about this question</button>`; el.querySelector("#qcOpen").onclick = () => { QC.open = true; qcRender(); setTimeout(() => $("qcIn")?.focus({ preventScroll: true }), 30); }; return; }
   el.innerHTML = `<div class="qchat"><div class="row" style="justify-content:space-between;align-items:center"><b>💬 Ask about this question</b><button type="button" class="linkbtn" id="qcHide">Hide</button></div>
     <div class="qchat-log" id="qcLog">${QC.msgs.length ? QC.msgs.map(m => `<div class="qchat-m ${m.role === "user" ? "u" : "a"}">${esc(m.content)}</div>`).join("") : `<span class="hint">${state.answers.some(a => a.q === QC.q) ? "Ask anything about the answer, or pick a suggestion." : "Stuck? Ask what it means. The AI won't give away the answer until you've answered."}</span>`}</div>
@@ -3004,7 +3011,8 @@ async function qcSend(text) {
   const hist = QC.msgs.slice(0, -1).map(m => ({ ...m })); hist[0] = { role: "user", content: qcCtx() + "\n\nStudent: " + hist[0].content };
   const last = QC.msgs[QC.msgs.length - 1], setT = t => { if (QC.q !== q) return; last.content = t; const l = $("qcLog"); if (l && l.lastElementChild) { l.lastElementChild.textContent = t; l.scrollTop = l.scrollHeight; } };
   QC.ctl = new AbortController();
-  try { const r = await SAMPLE(hist, { cache: false, signal: QC.ctl.signal, onText: ({ text }) => setT(text) }); setT(r.text); }
+  const images = await ppaBlobs(QC.q);
+  try { const r = await SAMPLE(hist, { cache: false, images, signal: QC.ctl.signal, onText: ({ text }) => setT(text) }); setT(r.text); }
   catch (e) { setT(aiErr(e) || "Stopped."); }
   if (QC.q !== q) return;
   QC.busy = false; qcRender(); setTimeout(() => $("qcIn")?.focus({ preventScroll: true }), 30);
@@ -3909,6 +3917,30 @@ function startQuiz(questions) {
   show("quiz"); renderQuestion();
   startTimer(state.list.length);
 }
+const PPA_PFX = (typeof WQ !== "undefined" && WQ[0]) ? WQ[0][0].split("-")[0] : "";
+const ppaRef = q => { const m = PPA_PFX && isPP(q) && q.text.match(/\[(June|Nov) (\d{4}) Paper (\d), Q(\d+)\]\s*$/); return m ? [PPA_PFX + "-" + (m[1] === "Nov" ? "n" : "") + m[2].slice(2) + "-" + m[3], m[4], m[0].slice(1, -1).trim()] : null; };
+const ppaP = {};
+function ppaImg(q) {
+  const r = ppaRef(q); if (!r) return Promise.resolve(null);
+  if (!ppaP[r[0]]) ppaP[r[0]] = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "ppa/" + r[0] + ".js"; s.onload = ok; s.onerror = () => { delete ppaP[r[0]]; no(); }; document.head.appendChild(s); });
+  return ppaP[r[0]].then(() => (window.PPA && PPA[r[0]] && PPA[r[0]][r[1]]) || null, () => null);
+}
+async function ppaBlobs(q) { if (!AIIMG) return undefined; const src = await ppaImg(q); if (!src) return undefined; try { return [await (await fetch(src)).blob()]; } catch { return undefined; } }
+const PPANS = {"chem-17-1": "DDCCBCADCAACBCB", "chem-18-1": "CCBDACDABCADBCD", "chem-22-1": "DCBCBBAAAADC?AB", "chem-23-1": "BCDCAADDBDDCBDB", "chem-24-1": "DBCBCDABBDCADDC", "chem-25-1": "CCBABCCDBCBCCBB", "chem-17-2": "BDCBDCACCDCAACA", "chem-18-2": "ACBCBBCDBCBCABB", "chem-19-2": "ADCCDABCABACCAB", "chem-22-2": "BBDADBDCCBBADAB", "chem-23-2": "CABCBBABCBCDBDA", "chem-24-2": "ACDBCDACCCDACB?", "chem-25-2": "CBCABABCDDAABBD"};
+function ppaOrder(q) {
+  const r = ppaRef(q), L = r && PPANS[r[0]] && PPANS[r[0]][r[1] - 1], i = L ? "ABCD".indexOf(L) : -1;
+  if (i < 0 || !q.options || q.options.length !== 4 || q.options[0] !== q.answer) return;
+  const o = q.options.slice(1); o.splice(i, 0, q.options[0]); q.shuffled = o;
+}
+function ppaShow(q) {
+  $("qText").hidden = false; const ref = ppaRef(q); if (!ref) return;
+  ppaImg(q).then(src => {
+    if (!src || state.list[state.i] !== q) return;
+    $("qText").hidden = true;
+    $("qImg").innerHTML = `<figure class="ppq"><img src="${src}" alt="${esc(q.text)}"><figcaption><span>📄 ${esc(ref[2])} · exactly as printed in the paper. Buttons A–D below match the paper.</span><button type="button" class="linkbtn" id="ppTxt">Show as text</button></figcaption></figure>`;
+    $("ppTxt").onclick = () => { const h = $("qText").hidden; $("qText").hidden = !h; $("ppTxt").textContent = h ? "Hide text" : "Show as text"; };
+  });
+}
 function renderQuestion() {
   const q = state.list[state.i], total = state.list.length;
   $("qCounter").textContent = `Question ${state.i + 1} of ${total}`;
@@ -3917,10 +3949,11 @@ function renderQuestion() {
   $("qTopic").innerHTML = `${esc(MODULES[q.mod])} · ${esc(SUBS[q.sub])} ${lvlPill(q)}`;
   $("qText").textContent = q.text;
   $("qImg").innerHTML = imgTag(IMG["q:" + q.text]);
+  ppaOrder(q);
   $("options").innerHTML = q.shuffled.map((o, k) =>
     `<button type="button" class="opt" data-k="${k}"><span class="key">${"ABCD"[k]}</span><span>${esc(o)}</span></button>`).join("");
   $("feedback").hidden = true;
-  qcReset(q); qwSwitch();
+  qcReset(q); qwSwitch(); ppaShow(q);
   $("nextBtn").hidden = true;
   state.locked = false;
 }
@@ -3959,7 +3992,8 @@ function choose(k) {
   fb.hidden = false;
   qcRender();
   { const b = $("aiExplain"); if (b) b.onclick = async () => { const out = $("aiExplainOut"); b.disabled = true; out.textContent = "Thinking…";
-    try { const r = await SAMPLE(`You are an OCR A Level Chemistry tutor. Question: ${q.text}\nOptions: ${q.shuffled.join(" | ")}\nCorrect answer: ${q.answer}\nThe student chose: ${picked}.\n${q.explain ? "Notes: " + q.explain + "\n" : ""}In under 120 words, plain text, no markdown: explain why the correct answer is right${right ? "" : ", why the student's choice is wrong"}, and give one exam tip for this kind of question.`, { onText: ({ text }) => { out.textContent = text; } }); out.textContent = r.text; }
+    const images = await ppaBlobs(q);
+    try { const r = await SAMPLE(`You are an OCR A Level Chemistry tutor. Question: ${q.text}\nOptions: ${q.shuffled.join(" | ")}\nCorrect answer: ${q.answer}\nThe student chose: ${picked}.\n${q.explain ? "Notes: " + q.explain + "\n" : ""}In under 120 words, plain text, no markdown: explain why the correct answer is right${right ? "" : ", why the student's choice is wrong"}, and give one exam tip for this kind of question.`, { images, onText: ({ text }) => { out.textContent = text; } }); out.textContent = r.text; }
     catch (e) { out.textContent = aiErr(e); } b.disabled = false; };
     if (!right && SAMPLE && (!q.explain || isPP(q))) b.click(); }
   $("revBtn").onclick = () => openRevise(q);
