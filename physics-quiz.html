@@ -500,6 +500,25 @@ dialog.qc.mini .rev-b { display: none; }
 .qchat-chips button { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 600 .8rem var(--font-body); cursor: pointer; }
 .qchat-in { display: flex; gap: 6px; }
 .qchat-in input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; }
+
+.wp-bar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.wp-bar button { min-width: 34px; padding: 5px 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 600 .85rem var(--font-body); cursor: pointer; line-height: 1.1; }
+.wp-bar button[aria-pressed="true"] { background: var(--accent); color: var(--surface); border-color: var(--accent); }
+.wp-bar .sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 2px; }
+.wp-bar .wp-col { min-width: 0; width: 26px; height: 26px; padding: 0; border-radius: 50%; background: var(--c); border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.wp-bar .wp-col[aria-pressed="true"] { background: var(--c); box-shadow: 0 0 0 2px var(--ink); }
+.wp-cv { width: 100%; display: block; touch-action: none; border: 1px solid var(--line); border-radius: 12px; background-color: var(--surface); cursor: crosshair;
+  background-image: linear-gradient(color-mix(in srgb, var(--line) 55%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--line) 55%, transparent) 1px, transparent 1px); background-size: 24px 24px;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.wp-ta { width: 100%; min-height: 160px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 1rem/1.5 var(--font-body); resize: vertical; box-sizing: border-box; }
+dialog.qw { position: fixed; inset: auto; margin: 0; z-index: 49; width: min(560px, calc(100vw - 16px)); box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+dialog.qw .qw-h { cursor: move; touch-action: none; user-select: none; padding: 8px 10px; }
+dialog.qw .qw-h b { white-space: nowrap; }
+dialog.qw .rev-b { max-height: calc(100vh - 80px); padding: 6px 10px 10px; display: grid; gap: 6px; }
+dialog.qw.small { width: min(360px, calc(100vw - 16px)); }
+dialog.qw.small .qw-h .t { display: none; }
+dialog.qw.mini { width: auto; }
+dialog.qw.mini .rev-b { display: none; }
 </style>
 
 <div class="timer" id="timer" hidden>
@@ -675,7 +694,7 @@ dialog.qc.mini .rev-b { display: none; }
   <section id="quiz" hidden>
     <div class="topbar">
       <span class="label" id="qCounter"></span>
-      <span class="row" style="gap:8px;align-items:center"><button type="button" class="btn small secondary qcalc-btn" id="qCalcBtn" aria-label="Open calculator">🧮 Calculator</button><span class="pill" id="liveScore">0 correct</span></span>
+      <span class="row" style="gap:8px;align-items:center"><button type="button" class="btn small secondary qcalc-btn" id="qWorkBtn" aria-label="Open working pad">✍️ Working</button><button type="button" class="btn small secondary qcalc-btn" id="qCalcBtn" aria-label="Open calculator">🧮 Calculator</button><span class="pill" id="liveScore">0 correct</span></span>
     </div>
     <div class="progress"><div id="progressFill"></div></div>
     <span class="label" id="qTopic" style="color:var(--accent)"></span>
@@ -1837,6 +1856,7 @@ function weekKey(t = new Date()) { const d = new Date(t); d.setHours(0, 0, 0, 0)
 const TOOLS = [
   ["word", "🔤", "Keyword", "Guess the daily Physics word in 6 tries. Words can be any length, and there's a clue if you need it."],
   ["rare", "💎", "Rare Find", "Daily game: 7 open prompts, rarer correct answers score more."],
+  ["pad", "✍️", "Scratchpad", "Handwrite or type working and notes. Works with Apple Pencil and other styluses."],
   ["calc", "🧮", "Calculations", "Endless practice with new numbers each time and worked answers."],
   ["spec", "✅", "Spec checklist", "Every topic rated red, amber or green, from your results and your own rating."],
   ["blurt", "🧠", "Blurting", "Write everything you remember on a topic, then see what you missed."],
@@ -1855,7 +1875,7 @@ function renderTools() {
   if (!tool) { $("toolGrid").innerHTML = TOOLS.map(([k, i, n, d]) => `<button type="button" class="tool-card" data-tool="${k}"><span class="tool-ic">${i}</span><b>${n}</b><span class="hint">${d}</span></button>`).join(""); return; }
   const [, i, n] = TOOLS.find(t => t[0] === tool);
   $("toolView").innerHTML = `<div class="row" style="align-items:center"><button type="button" class="linkbtn" data-tools-home>← All tools</button></div><h2 class="tool-h">${i} ${n}</h2><div id="tv"></div>`;
-  ({ word: tWord, rare: tRare, data: tData, calc: tCalc, spec: tSpec, blurt: tBlurt, mock: tMock, match: tMatch, focus: tFocus, plan: tPlan, stats: tStats, friends: tFriends })[tool]($("tv"));
+  ({ word: tWord, rare: tRare, data: tData, pad: tPad, calc: tCalc, spec: tSpec, blurt: tBlurt, mock: tMock, match: tMatch, focus: tFocus, plan: tPlan, stats: tStats, friends: tFriends })[tool]($("tv"));
 }
 
 
@@ -2375,6 +2395,118 @@ async function qcSend(text) {
   QC.busy = false; qcRender(); setTimeout(() => $("qcIn")?.focus({ preventScroll: true }), 30);
 }
 function qcReset(q) { if (QC.ctl) try { QC.ctl.abort(); } catch {} QC = { q, msgs: [], busy: false, open: QC.open && !!q, ctl: null }; qcRender(); }
+
+/* ----- Handwriting pad (Apple Pencil / stylus friendly) ----- */
+const WP_COLS = ["ink", "#2563eb", "#dc2626", "#16a34a"];
+function makePad(host, data, onChange, h) {
+  data.s = data.s || [];
+  host.innerHTML = `<div class="wp-bar"><button type="button" data-wt="pen" aria-pressed="true" title="Pen" aria-label="Pen">✏️</button><button type="button" data-wt="hl" aria-pressed="false" title="Highlighter" aria-label="Highlighter">🖍️</button><button type="button" data-wt="er" aria-pressed="false" title="Eraser: tap or swipe over a line" aria-label="Eraser">🧽</button><span class="sep"></span>${WP_COLS.map((c, i) => `<button type="button" class="wp-col" data-wc="${i}" style="--c:${c === "ink" ? "var(--ink)" : c}" aria-pressed="${i === 0}" aria-label="Colour ${i + 1}"></button>`).join("")}<span class="sep"></span><button type="button" data-ww="1" aria-pressed="false" aria-label="Thin">S</button><button type="button" data-ww="2" aria-pressed="true" aria-label="Medium">M</button><button type="button" data-ww="4" aria-pressed="false" aria-label="Thick">L</button><span class="sep"></span><button type="button" data-wa="undo" aria-label="Undo">↶</button><button type="button" data-wa="redo" aria-label="Redo">↷</button><button type="button" data-wa="clear">Clear</button><button type="button" data-wa="finger" aria-pressed="false" title="Let fingers draw even after a pencil is used">☝️ Finger</button></div><canvas class="wp-cv" style="height:${h}px" aria-label="Handwriting area"></canvas>`;
+  const cv = host.querySelector("canvas"), ctx = cv.getContext("2d");
+  let tool = "pen", col = 0, w = 2, undo = [], redo = [], cur = null, penAt = 0, finger = false, dpr = 1;
+  const ink = () => getComputedStyle(document.body).getPropertyValue("--ink").trim() || "#222";
+  const colOf = i => WP_COLS[i] === "ink" ? ink() : WP_COLS[i];
+  const seg = (s, i) => { const p = s[3]; ctx.lineWidth = s[1] * (0.35 + p[i + 2] * 1.3); ctx.beginPath(); ctx.moveTo(p[i - 3], p[i - 2]); ctx.lineTo(p[i], p[i + 1]); ctx.stroke(); };
+  function drawS(s, from = 3) {
+    const p = s[3]; ctx.strokeStyle = ctx.fillStyle = colOf(s[0]); ctx.lineCap = ctx.lineJoin = "round";
+    if (s[2] === "hl") { ctx.globalAlpha = .3; ctx.lineWidth = s[1] * 7; ctx.beginPath(); ctx.moveTo(p[0], p[1]); for (let i = 3; i < p.length; i += 3) ctx.lineTo(p[i], p[i + 1]); if (p.length === 3) ctx.lineTo(p[0] + .1, p[1]); ctx.stroke(); ctx.globalAlpha = 1; return; }
+    if (p.length === 3) { ctx.beginPath(); ctx.arc(p[0], p[1], s[1] * (0.35 + p[2] * 1.3) / 2 + .3, 0, 7); ctx.fill(); return; }
+    for (let i = Math.max(3, from); i < p.length; i += 3) seg(s, i);
+  }
+  function redraw() { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); data.s.forEach(s => drawS(s)); }
+  function size() { dpr = window.devicePixelRatio || 1; const r = cv.getBoundingClientRect(); if (!r.width) return; cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); redraw(); }
+  const ro = new ResizeObserver(size); ro.observe(cv);
+  const pt = e => { const r = cv.getBoundingClientRect(); return [Math.round((e.clientX - r.left) * 10) / 10, Math.round((e.clientY - r.top) * 10) / 10, e.pointerType === "pen" ? Math.round((e.pressure || .5) * 100) / 100 : .5]; };
+  function eraseAt(x, y) { const r = 9; const hit = data.s.filter(s => { const p = s[3]; const lim = r + s[1] * (s[2] === "hl" ? 3.5 : 1); if (Math.hypot(p[0] - x, p[1] - y) < lim) return true; for (let i = 3; i < p.length; i += 3) { const ax = p[i - 3], ay = p[i - 2], dx = p[i] - ax, dy = p[i + 1] - ay, l = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l)); if (Math.hypot(x - ax - t * dx, y - ay - t * dy) < lim) return true; } return false; });
+    if (hit.length) { data.s = data.s.filter(s => !hit.includes(s)); cur.del.push(...hit); redraw(); } }
+  cv.addEventListener("pointerdown", e => {
+    if (e.pointerType === "pen") penAt = Date.now();
+    if (e.pointerType === "touch" && !finger && Date.now() - penAt < 30000) return;
+    if (e.pointerType === "mouse" && e.button > 0) return;
+    e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch {} const p = pt(e);
+    if (tool === "er" || (e.buttons & 32)) { cur = { del: [], id: e.pointerId, lp: p }; eraseAt(p[0], p[1]); return; }
+    cur = { s: [col, w, tool, p], id: e.pointerId }; data.s.push(cur.s); drawS(cur.s);
+  });
+  cv.addEventListener("pointermove", e => {
+    if (!cur || e.pointerId !== cur.id) return; e.preventDefault();
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for (const ev of (evs.length ? evs : [e])) { const p = pt(ev);
+      if (cur.del) { const lp = cur.lp || p, n = Math.ceil(Math.hypot(p[0] - lp[0], p[1] - lp[1]) / 5); for (let k = 1; k <= n; k++) eraseAt(lp[0] + (p[0] - lp[0]) * k / n, lp[1] + (p[1] - lp[1]) * k / n); cur.lp = p; continue; }
+      const a = cur.s[3]; if (Math.hypot(p[0] - a[a.length - 3], p[1] - a[a.length - 2]) < 0.8) continue; a.push(...p);
+      if (cur.s[2] === "hl") redraw(); else drawS(cur.s, a.length - 3); }
+  });
+  const end = e => { if (!cur || (e && e.pointerId !== cur.id)) return; if (cur.del) { if (cur.del.length) undo.push({ del: cur.del }); } else undo.push({ add: cur.s }); redo = []; cur = null; onChange(); };
+  cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+  const sel = (attr, v) => host.querySelectorAll(`[${attr}]`).forEach(b => b.setAttribute("aria-pressed", b.getAttribute(attr) === v));
+  host.querySelector(".wp-bar").onclick = e => { const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.wt) { tool = b.dataset.wt; sel("data-wt", tool); }
+    else if (b.dataset.wc) { col = +b.dataset.wc; sel("data-wc", b.dataset.wc); if (tool === "er") { tool = "pen"; sel("data-wt", "pen"); } }
+    else if (b.dataset.ww) { w = +b.dataset.ww; sel("data-ww", b.dataset.ww); }
+    else if (b.dataset.wa === "finger") { finger = !finger; b.setAttribute("aria-pressed", finger); }
+    else if (b.dataset.wa === "undo") { const a = undo.pop(); if (!a) return; if (a.add) data.s = data.s.filter(s => s !== a.add); else if (a.del) data.s.push(...a.del); else if (a.clear) data.s = a.clear; redo.push(a); redraw(); onChange(); }
+    else if (b.dataset.wa === "redo") { const a = redo.pop(); if (!a) return; if (a.add) data.s.push(a.add); else if (a.del) data.s = data.s.filter(s => !a.del.includes(s)); else if (a.clear) data.s = []; undo.push(a); redraw(); onChange(); }
+    else if (b.dataset.wa === "clear") { if (!data.s.length) return; undo.push({ clear: data.s }); redo = []; data.s = []; redraw(); onChange(); } };
+  size();
+  return { redraw, destroy: () => ro.disconnect() };
+}
+
+/* Working pad inside quiz questions (floating, per question) */
+const QW = {}; let qwCur = null, qwPad = null;
+function qwData() { const q = state && state.list && state.list[state.i]; const k = q ? q.id : "x"; return QW[k] = QW[k] || { s: [], t: "" }; }
+function qwBuild() {
+  const d = $("qwDlg"); if (!d) return; const ui = store.get("qw-ui", {}), body = d.querySelector(".rev-b"), data = qwData(); qwCur = data;
+  if (qwPad) qwPad.destroy(); qwPad = null;
+  const tab = ui.tab || "draw";
+  body.innerHTML = `<div class="wp-bar"><button type="button" data-qwt="draw" aria-pressed="${tab === "draw"}">✍️ Write</button><button type="button" data-qwt="type" aria-pressed="${tab === "type"}">⌨️ Type</button><span class="hint" style="margin-left:auto">Kept for each question</span></div><div id="qwB"></div>`;
+  const b = body.querySelector("#qwB");
+  if (tab === "draw") qwPad = makePad(b, data, () => {}, ui.small ? 200 : 300);
+  else { b.innerHTML = `<textarea class="wp-ta" id="qwTa" placeholder="Type your working here…" aria-label="Typed working"></textarea>`; const ta = b.querySelector("#qwTa"); ta.value = data.t; ta.oninput = () => { data.t = ta.value; }; }
+  body.querySelector(".wp-bar").onclick = e => { const x = e.target.closest("[data-qwt]"); if (!x) return; const u = store.get("qw-ui", {}); u.tab = x.dataset.qwt; store.set("qw-ui", u); qwBuild(); };
+}
+function openWork() {
+  let d = $("qwDlg");
+  const ui = Object.assign({ x: null, y: null, small: false, mini: false }, store.get("qw-ui", {}));
+  const save = () => store.set("qw-ui", Object.assign(store.get("qw-ui", {}), ui));
+  const place = () => { const w = d.offsetWidth, h = d.offsetHeight, vw = innerWidth, vh = innerHeight; if (ui.x === null) { ui.x = Math.max(4, (vw - w) / 2); ui.y = vh - h - 12; } ui.x = Math.max(4, Math.min(vw - w - 4, ui.x)); ui.y = Math.max(4, Math.min(vh - Math.min(h, 56) - 4, ui.y)); d.style.left = ui.x + "px"; d.style.top = ui.y + "px"; };
+  const paint = () => { d.classList.toggle("small", ui.small); d.classList.toggle("mini", ui.mini); d.querySelector("#qwS").textContent = ui.small ? "A+" : "A−"; d.querySelector("#qwM").textContent = ui.mini ? "▢" : "—"; requestAnimationFrame(place); };
+  if (!d) {
+    d = document.createElement("dialog"); d.id = "qwDlg"; d.className = "rev qw";
+    d.innerHTML = `<div class="rev-h qw-h" title="Drag to move"><b>⠿ ✍️ <span class="t">Working</span></b><span class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" class="btn small secondary" id="qwS" aria-label="Change size"></button><button type="button" class="btn small secondary" id="qwM" aria-label="Minimise"></button><button type="button" class="btn small" id="qwX" aria-label="Close working">✕</button></span></div><div class="rev-b"></div>`;
+    document.body.appendChild(d);
+    d.querySelector("#qwX").onclick = () => d.close();
+    d.querySelector("#qwS").onclick = () => { ui.small = !ui.small; ui.mini = false; save(); paint(); qwBuild(); };
+    d.querySelector("#qwM").onclick = () => { ui.mini = !ui.mini; save(); paint(); };
+    const h = d.querySelector(".qw-h"); let drag = null;
+    h.addEventListener("pointerdown", e => { if (e.target.closest("button")) return; drag = { dx: e.clientX - ui.x, dy: e.clientY - ui.y }; h.setPointerCapture(e.pointerId); e.preventDefault(); });
+    h.addEventListener("pointermove", e => { if (!drag) return; ui.x = e.clientX - drag.dx; ui.y = e.clientY - drag.dy; place(); });
+    const end = () => { if (drag) { drag = null; save(); } }; h.addEventListener("pointerup", end); h.addEventListener("pointercancel", end);
+    h.addEventListener("dblclick", e => { if (!e.target.closest("button")) { ui.mini = !ui.mini; save(); paint(); } });
+    addEventListener("resize", () => { if (d.open) place(); });
+  }
+  if (!d.open) d.show();
+  qwBuild(); paint();
+}
+function qwSwitch() { const d = $("qwDlg"); if (d && d.open) qwBuild(); }
+$("qWorkBtn").onclick = openWork;
+
+/* General scratchpad tool (saved on this device) */
+function tPad(el) {
+  const K = "physa-pad", st = store.get(K, null) || { i: 0, pages: [{ s: [], t: "" }] }; let pad = null, saveT = 0;
+  const save = () => { clearTimeout(saveT); saveT = setTimeout(() => store.set(K, st), 400); };
+  const paint = () => {
+    if (pad) pad.destroy(); const pg = st.pages[st.i];
+    el.innerHTML = `<p class="hint">Write or draw with Apple Pencil, a stylus, a finger or a mouse. Once a pencil is used, your palm and fingers are ignored on the page (turn on ☝️ Finger to draw with fingers). Pages are saved on this device.</p>
+      <div class="wp-bar">${st.pages.map((_, i) => `<button type="button" data-pg="${i}" aria-pressed="${i === st.i}">${i + 1}</button>`).join("")}<button type="button" data-pg="new" aria-label="New page">＋ Page</button>${st.pages.length > 1 ? `<button type="button" data-pg="del">Delete page</button>` : ""}</div>
+      <div id="padB"></div><label class="hint" for="padTa">Typed notes for this page</label><textarea class="wp-ta" id="padTa" placeholder="Type notes or working here…"></textarea>`;
+    pad = makePad(el.querySelector("#padB"), pg, save, Math.max(360, Math.min(innerHeight * 0.62, 760)));
+    const ta = el.querySelector("#padTa"); ta.value = pg.t || ""; ta.oninput = () => { pg.t = ta.value; save(); };
+    el.querySelector(".wp-bar").onclick = e => { const b = e.target.closest("[data-pg]"); if (!b) return; const v = b.dataset.pg;
+      if (v === "new") { if (st.pages.length >= 20) return; st.pages.push({ s: [], t: "" }); st.i = st.pages.length - 1; }
+      else if (v === "del") { if (!confirm("Delete this page?")) return; st.pages.splice(st.i, 1); st.i = Math.max(0, st.i - 1); }
+      else st.i = +v;
+      store.set(K, st); paint(); };
+  };
+  paint();
+}
 
 /* ----- Spec checklist ----- */
 function subRag(s) {
@@ -3172,7 +3304,7 @@ function renderQuestion() {
   $("options").innerHTML = q.shuffled.map((o, k) =>
     `<button type="button" class="opt" data-k="${k}"><span class="key">${"ABCD"[k]}</span><span>${esc(o)}</span></button>`).join("");
   $("feedback").hidden = true;
-  qcReset(q);
+  qcReset(q); qwSwitch();
   $("nextBtn").hidden = true;
   state.locked = false;
 }
@@ -3225,7 +3357,7 @@ $("options").addEventListener("click", e => { const b = e.target.closest(".opt")
 $("nextBtn").addEventListener("click", () => { if (state.i + 1 < state.list.length) { state.i++; renderQuestion(); } else finish(); });
 $("quitBtn").addEventListener("click", () => { if (state.answers.length) finish(); else { show("setup"); renderSetup(); } });
 document.addEventListener("keydown", e => {
-  if ($("quiz").hidden || (document.getElementById("revDlg")?.open || e.target.closest?.("dialog,input,textarea")) || e.ctrlKey || e.metaKey || e.altKey) return;
+  if ($("quiz").hidden || (document.getElementById("revDlg")?.open || e.target.closest?.("dialog,input,textarea") || (document.activeElement && document.activeElement.closest?.("dialog.qw"))) || e.ctrlKey || e.metaKey || e.altKey) return;
   const key = e.key.toUpperCase();
   let idx = "ABCD".indexOf(key); if (idx < 0) idx = "1234".indexOf(key);
   if (idx >= 0 && key.length === 1 && !state.locked) { choose(idx); e.preventDefault(); }
