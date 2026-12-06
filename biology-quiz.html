@@ -433,6 +433,14 @@ a.spec-link { font-size: inherit; font-weight: inherit; }
 .note-body th { background: var(--bg); }
 .note-body mark { background: #ffe066; color: #111; border-radius: 3px; }
 .note-body mark.on { background: #ff9f1c; }
+
+dialog.rev { width: min(760px, calc(100vw - 24px)); max-height: calc(100vh - 40px); padding: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); }
+dialog.rev::backdrop { background: rgba(0,0,0,.45); }
+.rev-h { position: sticky; top: 0; display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--surface); border-bottom: 1px solid var(--line); z-index: 1; }
+.rev-h b { font-size: .95rem; }
+.rev-b { padding: 4px 16px 16px; overflow: auto; max-height: calc(100vh - 110px); }
+.rev-b .rev-hit { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+.why-b { font-weight: 700; }
 </style>
 
 <div class="timer" id="timer" hidden>
@@ -1903,6 +1911,48 @@ $("mineForm").addEventListener("submit", async e => {
 /* ----- Notes ----- */
 const NOTE_LIST = [["bio-m1", "Module 1: Practical skills", "🔬"], ["bio-m2", "Module 2: Foundations in biology", "🧬"], ["bio-m3", "Module 3: Exchange and transport", "🫁"], ["bio-m4", "Module 4: Biodiversity, evolution and disease", "🦠"], ["bio-m5", "Module 5: Communication, homeostasis and energy", "⚡"], ["bio-m6", "Module 6: Genetics and evolution (6.1)", "🧪"]];
 let noteOpen = store.get("bioa-note", null), noteSaveT = 0;
+
+/* ----- Revise link: open the matching notes section in a pop-up ----- */
+const NOTE_FOR = {P:"bio-m1",C:"bio-m2",X:"bio-m3",D:"bio-m4",H:"bio-m5",G:"bio-m6"};
+const REV_STOP = new Set("which what when where with that this from have does into than then they their there these those about would could should because between during after before other more most less only also each both under over your answer following statement statements correct describes explains option options shows show using used true false best".split(" "));
+const revWords = s => String(s || "").toLowerCase().replace(/[^a-z0-9α-ω\s-]/g, " ").split(/[\s-]+/).filter(w => w.length >= 4 && !REV_STOP.has(w));
+function revDlg() {
+  let d = document.getElementById("revDlg");
+  if (d) return d;
+  d = document.createElement("dialog"); d.id = "revDlg"; d.className = "rev";
+  d.innerHTML = `<div class="rev-h"><b id="revT"></b><button type="button" class="btn small" id="revX">Close</button></div><article class="rev-b note-body" id="revB"></article>`;
+  document.body.appendChild(d);
+  d.querySelector("#revX").onclick = () => d.close();
+  d.addEventListener("click", e => { if (e.target === d) d.close(); });
+  return d;
+}
+function openRevise(q) {
+  const d = revDlg(), body = d.querySelector("#revB"), slug = NOTE_FOR[q.mod];
+  d.querySelector("#revT").textContent = "📖 " + SUBS[q.sub];
+  const defsHTML = () => {
+    const list = (typeof DEFINITIONS !== "undefined" ? DEFINITIONS : []).filter(x => x.sub === q.sub);
+    return `<p class="hint">Key definitions for ${esc(SUBS[q.sub])}.</p>` + (list.length ? list.map(x => `<p><b>${esc(x.term)}</b>: ${defHTML(x.def)}</p>`).join("") : `<p class="hint">No definitions for this topic yet.</p>`);
+  };
+  d.showModal();
+  if (!slug) { body.innerHTML = defsHTML(); body.scrollTop = 0; return; }
+  body.innerHTML = `<p class="hint">Loading notes…</p>`;
+  loadNote(slug).then(html => {
+    if (!d.open) return;
+    body.innerHTML = html;
+    const sw = revWords(SUBS[q.sub]), aw = revWords(q.answer), qw = revWords(q.text);
+    const score = t => { const tw = new Set(revWords(t)); let s = 0; sw.forEach(w => { if (tw.has(w) || [...tw].some(x => x.startsWith(w.slice(0, 5)))) s += 1.5; }); aw.forEach(w => { if (tw.has(w)) s += 3; }); qw.forEach(w => { if (tw.has(w)) s += 1; }); return s; };
+    let best = null, bs = 0;
+    const secs = []; let cur = null;
+    [...body.querySelectorAll("*")].forEach(el => { if (/^H[1-4]$/.test(el.tagName)) { cur = { h: el, t: "" }; secs.push(cur); } else if (cur && !el.children.length) cur.t += " " + el.textContent; });
+    secs.forEach(({ h, t }) => { const bw = new Set(revWords(t)); let s = score(h.textContent); aw.forEach(w => { if (bw.has(w)) s += 1.5; }); new Set(qw).forEach(w => { if (bw.has(w)) s += 0.5; }); if (s > bs) { bs = s; best = h; } });
+    if (!best) {
+      const keys = aw.concat(qw), w = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+      outer: for (const k of keys) { w.currentNode = body; while (w.nextNode()) if (w.currentNode.nodeValue.toLowerCase().includes(k)) { best = w.currentNode.parentElement; break outer; } }
+    }
+    if (best) { best.classList.add("rev-hit"); setTimeout(() => best.scrollIntoView({ block: "start" }), 30); }
+    else { body.insertAdjacentHTML("afterbegin", `<p class="hint">Couldn't find an exact section, so here are the full module notes.</p>`); body.scrollTop = 0; }
+  }).catch(() => { body.innerHTML = `<p class="hint">Couldn't load the notes, so here are the key definitions instead.</p>` + defsHTML(); });
+}
 function loadNote(slug) {
   return new Promise((res, rej) => {
     if (window.NOTES && NOTES[slug]) return res(NOTES[slug]);
@@ -3207,15 +3257,18 @@ function choose(k) {
   fb.innerHTML =
     `<div class="feedback ${right ? "good" : "bad"}"><strong>${right ? "Correct" : "Not quite"}</strong>` +
     (right ? "" : `<span>The answer is: <b>${esc(q.answer)}</b></span>`) +
-    (q.explain ? `<span>${esc(q.explain)}</span>` : "") +
+    (q.explain && !isPP(q) ? `<span><span class="why-b">Why: </span>${esc(q.explain)}</span>` : "") +
     (weakMsg ? `<span class="streak">${weakMsg}</span>` : "") +
     `<span class="streak">${lvlPill(q)} Next review ${whenText(st.due)}${!right && state.review ? " · it will come back later in this session" : ""}${!right && state.daily ? " · it will be in tomorrow's daily set" : ""}.</span></div>` +
+    `<div><button type="button" class="linkbtn" id="revBtn">📖 Revise this topic${NOTE_FOR[q.mod] ? " in the notes" : ""}: ${esc(SUBS[q.sub])}</button></div>` +
     (q.ms ? `<div class="ms"><span class="label">Mark scheme wording</span><span>${esc(q.ms)}</span></div>` : "") +
     `<div data-ai ${SAMPLE ? "" : "hidden"}><button type="button" class="linkbtn" id="aiExplain">Explain more with AI</button><div id="aiExplainOut" class="ai-out"></div></div>`;
   fb.hidden = false;
   { const b = $("aiExplain"); if (b) b.onclick = async () => { const out = $("aiExplainOut"); b.disabled = true; out.textContent = "Thinking…";
     try { const r = await SAMPLE(`You are an OCR A Level Biology tutor. Question: ${q.text}\nOptions: ${q.shuffled.join(" | ")}\nCorrect answer: ${q.answer}\nThe student chose: ${picked}.\n${q.explain ? "Notes: " + q.explain + "\n" : ""}In under 120 words, plain text, no markdown: explain why the correct answer is right${right ? "" : ", why the student's choice is wrong"}, and give one exam tip for this kind of question.`, { onText: ({ text }) => { out.textContent = text; } }); out.textContent = r.text; }
-    catch (e) { out.textContent = aiErr(e); } b.disabled = false; }; }
+    catch (e) { out.textContent = aiErr(e); } b.disabled = false; };
+    if (!right && SAMPLE && (!q.explain || isPP(q))) b.click(); }
+  $("revBtn").onclick = () => openRevise(q);
   $("liveScore").textContent = `${state.correct} correct`;
   $("progressFill").style.width = `${((state.i + 1) / state.list.length) * 100}%`;
   const next = $("nextBtn");
