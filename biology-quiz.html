@@ -83,6 +83,8 @@ body[data-nav="me"] #meExtra { display: grid; }
 .qtools { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 40; display: flex; gap: 8px; padding: 6px; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 10px 26px -14px rgba(0,0,0,.35); }
 #quiz[hidden] .qtools { display: none; }
 .qtools .btn { white-space: nowrap; padding: 8px 12px; font-size: .85rem; }
+.qtools { max-width: calc(100vw - 16px); overflow-x: auto; scrollbar-width: none; }
+@media (max-width: 520px) { .qtools { gap: 4px; padding: 5px; } .qtools .btn { padding: 7px 9px; font-size: .78rem; } }
 #quiz #quitBtn { display: none; }
 #quiz #nextBtn { flex: 1; padding: 14px; font-size: 1.05rem; }
 @media (pointer: coarse) { #quiz > p.hint { display: none; } }
@@ -91,6 +93,53 @@ body[data-nav="me"] #meExtra { display: grid; }
 .think { border: 1.5px dashed var(--line); border-radius: 18px; padding: 14px; display: grid; gap: 10px; background: var(--surface); }
 .think textarea { width: 100%; min-height: 84px; resize: vertical; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font: 400 1.05rem/38px var(--font-body); background: repeating-linear-gradient(transparent 0 37px, var(--line) 37px 38px); background-attachment: local; color: var(--ink); }
 .think .row { align-items: center; }
+
+/* ---------- H-A home + Q-C dock ---------- */
+body[data-nav="home"] :is(#dash, #dailyPanel) { display: none !important; }
+body[data-nav="practise"] #dailyPanel:not([hidden]) { display: block !important; }
+#homeA { display: none; gap: 12px; }
+body[data-nav="home"] #homeA { display: grid; }
+.ha-today { display: flex; gap: 14px; align-items: center; border: 0; width: 100%; text-align: left; cursor: pointer; border-radius: 24px; padding: 16px; color: #fff; background: linear-gradient(135deg, var(--g1), var(--g3) 60%, var(--g2)); box-shadow: 0 12px 32px -18px rgba(25,35,90,.5); font: inherit; }
+.ha-ring { width: 66px; height: 66px; border-radius: 50%; display: grid; place-items: center; flex: none; background: conic-gradient(#fff var(--p), rgba(255,255,255,.25) 0); }
+.ha-ring b { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font: 600 .82rem var(--font-mono); background: color-mix(in srgb, var(--g3) 85%, #000); }
+.ha-today .t-label { color: rgba(255,255,255,.85); }
+.ha-today strong { display: block; font: 700 1.2rem var(--font-display); margin-top: 2px; }
+.ha-today small { opacity: .88; }
+.ha-list { background: var(--surface); border-radius: 22px; padding: 2px 14px; box-shadow: 0 12px 32px -18px rgba(25,35,90,.35); }
+.ha-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 0; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; cursor: pointer; font: inherit; color: var(--ink); }
+.ha-row:last-child { border-bottom: 0; }
+.ha-row .ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 1.15rem; flex: none; background: var(--accent-soft); }
+.ha-row b { display: block; }
+.ha-row span.s { color: var(--muted); font-size: .85rem; }
+.ha-row .go { margin-left: auto; color: var(--accent); font-weight: 700; font-size: .9rem; white-space: nowrap; }
+.ha-row[disabled] { cursor: default; opacity: .6; }
+.ha-week { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; background: var(--surface); border-radius: 22px; padding: 14px 8px; box-shadow: 0 12px 32px -18px rgba(25,35,90,.35); }
+.ha-week b { display: block; font: 700 1.35rem var(--font-display); }
+.ha-week span { color: var(--muted); font-size: .8rem; }
+.ha-week button { border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.home-grid button.wide { display: none; }
+/* dock */
+.qtools .btn[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+.docked[open], #aiDock.on { position: fixed !important; inset: auto 0 0 0 !important; transform: none !important; margin: 0 !important; width: 100% !important; max-width: none !important; height: 50vh !important; max-height: 50vh !important; z-index: 45 !important; border-radius: 22px 22px 0 0 !important; display: flex !important; flex-direction: column; box-shadow: 0 -14px 34px -12px rgba(0,0,0,.3) !important; background: var(--surface); }
+.docked[open] .rev-b { flex: 1; max-height: none !important; overflow: auto; }
+.docked[open] .rev-b { align-content: start; }
+.docked[open] .wp-cv { height: 26vh !important; }
+@media (min-width: 900px) { .docked[open] .wp-cv { height: calc(100vh - 230px) !important; } }
+.docked[open].mini .rev-b, .docked[open] .rev-b[hidden] { display: grid !important; }
+.docked[open] :is(#qwS, #qwM, #qcS, #qcM) { display: none; }
+.docked[open] .qw-h, .docked[open] .rev-h { cursor: default; }
+.docked::backdrop { background: transparent; }
+#aiDock { display: none; padding: 12px; overflow: auto; }
+#aiDock.on { display: block !important; }
+#aiDock .ai-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+body.dockon #quiz { padding-bottom: calc(52vh + 70px); }
+body.dockon .qtools { bottom: calc(50vh + 10px); }
+@media (min-width: 900px) {
+  .docked[open], #aiDock.on { inset: 16px 16px 16px auto !important; width: calc(46vw - 32px) !important; height: auto !important; max-height: none !important; border-radius: 22px !important; box-shadow: 0 14px 40px -14px rgba(0,0,0,.3) !important; }
+  body.dockon main.wrap { max-width: none; margin-right: 46vw; padding-left: 28px; }
+  body.dockon #quiz { padding-bottom: 90px; }
+  body.dockon .qtools { bottom: calc(10px + env(safe-area-inset-bottom)); left: 27vw; }
+}
 .think-note { font-size: .92rem; color: var(--muted); padding: 2px 4px; }
 
 .ppq { margin: 0 0 14px; background: #fff; border-radius: 14px; padding: 10px; border: 1px solid var(--line); }
@@ -615,6 +664,7 @@ dialog.qw.mini .rev-b { display: none; }
       <div class="row" style="align-items:center"><button class="chip" type="button" id="cdBigBtn" aria-pressed="false"></button><span class="hint">Show a big countdown on the home screen.</span></div>
     </div>
     <h1 class="nav-title" id="navTitle"></h1>
+    <div id="homeA"></div>
     <div class="dash" id="dash">
       <div class="tile big-cd" id="cdBig" hidden></div>
       <div class="tile dark" id="tStreak"></div>
@@ -3914,7 +3964,7 @@ function goNav(n, m) {
 }
 function navTool(k) { tool = null; goNav(ME_TOOLS.includes(k) ? "me" : "tools"); openTool(k); }
 $("bnav").addEventListener("click", e => { const b = e.target.closest("[data-nav]"); if (b) goNav(b.dataset.nav); });
-$("dailyPanel").after($("homeGrid"));
+$("homeA").after($("homeGrid"));
 (function homeGrid() {
   const has = k => TOOLS.some(t => t[0] === k), T = [];
   T.push(`<button type="button" class="wide" data-h="practise"><i>▶</i><span>Custom quiz<small>Pick topics, length and timer</small></span><span>›</span></button>`);
@@ -3954,6 +4004,74 @@ function thinkStep(q) {
   $("qThinkOff").onclick = () => { store.set("bioa-think", false); if (document.getElementById("meThink")) thinkLbl(); go(); };
 }
 syncNav(); if (!$("setup").hidden) renderSetup();
+
+/* ---------- H-A home ---------- */
+function renderHomeA() {
+  const el = $("homeA"); if (!el || nav !== "home") return;
+  ensureDaily(); renderDaily();
+  const total = daily.keys.length, done = Object.keys(daily.res).length, left = total - done, st = dayStreak();
+  const due = QUESTIONS.filter(q => inSel(q) && srcOk(q) && isDue(q)).length;
+  const ws = weakestSubs()[0], up = upcoming()[0];
+  const wk = weekKey(), days = store.get("bioa-days", {}), wv = store.get("bioa-week", {});
+  const n = Object.keys(days).filter(k => k >= wk).reduce((s, k) => s + days[k], 0), c = wv.w === wk ? wv.n : 0;
+  const pct = total ? Math.round(done / total * 100) : 0;
+  el.innerHTML = `<button type="button" class="ha-today" id="haToday"><div class="ha-ring" style="--p:${pct}%"><b>${done}/${total}</b></div><div><span class="t-label">Today's plan</span><strong>${left ? `${left} question${left === 1 ? "" : "s"} left` : "Done for today ✓"}</strong><small>${left ? `about ${Math.max(1, Math.round(left * 0.7))} min · ` : ""}🔥 ${st} day streak</small></div></button>
+  <span class="label">Up next</span>
+  <div class="ha-list">
+    <button type="button" class="ha-row" data-ha="due" ${due ? "" : "disabled"}><span class="ic">🔁</span><span><b>${due ? `${due} review${due === 1 ? "" : "s"} due` : "No reviews due"}</b><span class="s">Spaced repetition</span></span><span class="go">${due ? "Start" : ""}</span></button>
+    ${ws ? `<button type="button" class="ha-row" data-ha="weak"><span class="ic">🎯</span><span><b>Weak spot: ${esc(SUBS[ws.s])}</b><span class="s">${ws.pct}% so far · practise your weak spots</span></span><span class="go">Fix</span></button>` : ""}
+    <button type="button" class="ha-row" data-ha="mock"><span class="ic">📝</span><span><b>Weekly mock paper</b><span class="s">Timed · real past-paper questions</span></span><span class="go">Go</span></button>
+    <button type="button" class="ha-row" data-ha="custom"><span class="ic">▶</span><span><b>Custom quiz</b><span class="s">Pick topics, length and timer</span></span><span class="go">Set up</span></button>
+  </div>
+  <span class="label">This week</span>
+  <div class="ha-week"><div><b>${n}</b><span>answered</span></div><div><b>${n ? Math.round(Math.min(c, n) / n * 100) + "%" : "–"}</b><span>correct</span></div><button type="button" data-ha="exam"><b>${up ? daysTo(up.t) : "–"}</b><span>${up ? "days to " + esc(up.l) : "set exam date"}</span></button></div>
+  <span class="label">Shortcuts</span>`;
+}
+$("homeA").addEventListener("click", e => {
+  if (e.target.closest("#haToday")) { const b = $("dayStart"); if (b && !b.disabled) b.click(); else goNav("practise", "quiz"); return; }
+  const b = e.target.closest("[data-ha]"); if (!b) return; const k = b.dataset.ha;
+  if (k === "due") { const s = $("srBtn"); if (s && !s.disabled) s.click(); }
+  else if (k === "weak") { const w = $("weakBtn"); if (w && !w.disabled) w.click(); else goNav("practise", "quiz"); }
+  else if (k === "mock") navTool("mock");
+  else if (k === "custom") goNav("practise", "quiz");
+  else if (k === "exam") { $("examChip").click(); $("examCard").scrollIntoView({ behavior: "smooth" }); }
+});
+const _renderSetup1 = renderSetup;
+renderSetup = function () { const r = _renderSetup1.apply(this, arguments); renderHomeA(); return r; };
+
+/* ---------- Q-C dock: tools open in a side panel (iPad) or bottom drawer (phone) ---------- */
+let dockK = null;
+const aiDock = document.createElement("div"); aiDock.id = "aiDock"; document.body.appendChild(aiDock);
+aiDock.innerHTML = `<div class="ai-h"><b>💬 Ask about this question</b><button type="button" class="btn small" id="aiDockX">Close</button></div>`;
+const DOCK = {
+  work: { btn: "qWorkBtn", dlg: "qwDlg", open: () => openWork() },
+  calc: { btn: "qCalcBtn", dlg: "qcDlg", open: () => openQCalc() },
+  data: { btn: "qDataBtn", dlg: "dsDlg", open: () => { openDataSheet(); const d = $("dsDlg"); d._skip = true; d.close(); d.show(); } },
+  ai: { btn: "qAiBtn" }
+};
+function dockClose(k) {
+  const ks = k ? [k] : Object.keys(DOCK);
+  ks.forEach(x => { const c = DOCK[x]; if (c.dlg) { const d = document.getElementById(c.dlg); if (d) { d.classList.remove("docked"); if (d.open && x === dockK) d.close(); } } else aiDock.classList.remove("on"); const b = document.getElementById(c.btn); if (b) b.setAttribute("aria-pressed", "false"); });
+  if (!k || k === dockK) { dockK = null; document.body.classList.remove("dockon"); }
+}
+function dockOpen(k) {
+  if (dockK === k) { dockClose(k); return; }
+  if (dockK) dockClose(dockK);
+  const c = DOCK[k];
+  if (c.dlg) { const d0 = document.getElementById(c.dlg); if (!(d0 && d0.open)) c.open(); const d = document.getElementById(c.dlg); if (!d) return; d.classList.add("docked");
+    if (!d.dataset.dockHook) { d.dataset.dockHook = 1; d.addEventListener("close", () => { if (d._skip) { d._skip = false; return; } if (dockK && DOCK[dockK].dlg === d.id) { d.classList.remove("docked"); dockClose(dockK); } }); } }
+  else { aiDock.appendChild($("qChat")); QC.open = true; qcRender(); aiDock.classList.add("on"); }
+  dockK = k; document.body.classList.add("dockon");
+  const b = document.getElementById(c.btn); if (b) b.setAttribute("aria-pressed", "true");
+}
+(function () {
+  const bar = $("qTools"), ai = document.createElement("button");
+  ai.type = "button"; ai.className = "btn small secondary qcalc-btn"; ai.id = "qAiBtn"; ai.textContent = "💬 Ask AI"; bar.appendChild(ai);
+  Object.entries(DOCK).forEach(([k, c]) => { const b = document.getElementById(c.btn); if (b) { b.onclick = () => dockOpen(k); b.setAttribute("aria-pressed", "false"); } });
+  $("aiDockX").onclick = () => dockClose("ai");
+  const _show = show; show = function (v) { if (v !== "quiz") { dockClose(); const q = $("qChat"), fb = $("feedback"); if (q && q.parentElement === aiDock) fb.after(q); } return _show.apply(this, arguments); };
+})();
+renderHomeA();
 </script>
 <script>
 /* ---------- Desktop app (Claude desktop app) ---------- */
