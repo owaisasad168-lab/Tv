@@ -140,6 +140,26 @@ body.dockon .qtools { bottom: calc(50vh + 10px); }
   body.dockon #quiz { padding-bottom: 90px; }
   body.dockon .qtools { bottom: calc(10px + env(safe-area-inset-bottom)); left: 27vw; }
 }
+
+/* ---------- written: tools + AI; Dalton ---------- */
+.qtools { display: none !important; }
+body:has(#quiz:not([hidden])) .qtools, body:has(#written:not([hidden])) .qtools { display: flex !important; }
+body.dockon #written { padding-bottom: calc(52vh + 70px); }
+#written { padding-bottom: 80px; }
+#wChat { display: grid; gap: 8px; }
+body[data-mode="dal"] :is(#topicsBox, #modeInfo) { display: none !important; }
+.dal-mod { display: grid; gap: 10px; }
+.dal-top { background: var(--surface); border-radius: 18px; padding: 12px 14px; box-shadow: 0 10px 26px -18px rgba(25,35,90,.35); display: grid; gap: 8px; }
+.dal-top .r { display: flex; align-items: center; gap: 10px; }
+.dal-top .r b { flex: 1; }
+.dal-top details summary { cursor: pointer; color: var(--muted); font-size: .85rem; }
+.dal-nums { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.dal-nums button { width: 38px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); font: 600 .8rem var(--font-mono); color: var(--ink); cursor: pointer; }
+.dal-nums button.hi { background: var(--good-soft); border-color: var(--good); }
+.dal-nums button.mid { background: var(--mark); }
+.dal-nums button.lo { background: var(--bad-soft); border-color: var(--bad); }
+.dal-bar { height: 6px; border-radius: 6px; background: var(--line); overflow: hidden; }
+.dal-bar i { display: block; height: 100%; background: var(--accent); }
 .think-note { font-size: .92rem; color: var(--muted); padding: 2px 4px; }
 
 .ppq { margin: 0 0 14px; background: #fff; border-radius: 14px; padding: 10px; border: 1px solid var(--line); }
@@ -3848,9 +3868,10 @@ function putImg(el, key, id) {
 let wCur = null;
 function openWritten(w) {
   wCur = w;
-  const list = mockRun ? mockRun.list : ppVisible(), i = list.indexOf(w);
+  const list = mockRun ? mockRun.list : w.dal ? dalList() : ppVisible(), i = list.indexOf(w);
   $("wCounter").textContent = `${w.lab}, Q${w.n}` + (i >= 0 ? ` · ${i + 1} of ${list.length}` : "");
-  $("wMarks").textContent = `${w.marks} marks`;
+  $("wMarks").textContent = w.marks ? `${w.marks} marks` : "Dalton";
+  setTimeout(() => { if (typeof qwSwitch === "function") qwSwitch(); if (dockK === "ai" && typeof wcRender === "function") wcRender(); const ai = document.querySelector("#wAnswer [data-ai]"); if (ai) ai.style.display = w.dal && !DALMS(w) ? "none" : ""; }, 0);
   $("wTopic").textContent = `${MODULES[w.mod]} · ${SUBS[w.sub]}`;
   $("wInput").value = ""; $("wInput").disabled = false;
   $("wAnswer").hidden = true; $("wRevealRow").hidden = false;
@@ -3859,26 +3880,26 @@ function openWritten(w) {
   $("wTime").hidden = true;
   $("aiMarkOut").textContent = ""; $("aiMarkBtn").disabled = false;
   $("wBack").textContent = $("wBack2").textContent = mockRun ? "End mock" : "Back to list";
-  if (!mockRun) startTimer(w.marks);
+  if (!mockRun && w.marks) startTimer(w.marks);
 }
 $("ppItems").addEventListener("click", e => { const b = e.target.closest("[data-w]"); if (b) openWritten(WRITTEN[Number(b.dataset.w)]); });
 $("wReveal").addEventListener("click", () => {
-  putImg($("wMS"), wCur.key, "m" + wCur.n);
+  if (wCur.dal && !DALMS(wCur)) $("wMS").innerHTML = `<p class="hint">The mark scheme for this topic hasn't been added yet. Rate yourself below, or tap 💬 Ask AI to check your answer.</p>`; else putImg($("wMS"), wCur.key, "m" + wCur.n);
   const tr = mockRun ? null : stopTimer(); $("wTime").hidden = !tr; $("wTime").textContent = timeLine(tr);
-  $("wScore").innerHTML = Array.from({ length: wCur.marks + 1 }, (_, k) => `<button type="button" class="chip" data-score="${k}">${k}</button>`).join("");
+  $("wScore").innerHTML = wCur.marks ? Array.from({ length: wCur.marks + 1 }, (_, k) => `<button type="button" class="chip" data-score="${k}">${k}</button>`).join("") : ["✗ Wrong", "≈ Partly", "✓ Right"].map((t, k) => `<button type="button" class="chip" data-score="${k}">${t}</button>`).join("");
   $("wInput").disabled = true; $("wRevealRow").hidden = true; $("wAnswer").hidden = false;
 });
 $("wScore").addEventListener("click", e => {
   const b = e.target.closest("[data-score]"); if (!b || !wCur) return;
   const score = Number(b.dataset.score), k = keyOf(wCur);
   const st = stats[k] || (stats[k] = { a: 0, c: 0, miss: 0, streak: 0 });
-  st.a += wCur.marks; st.c += score; st.last = score;
-  if (score / wCur.marks >= 0.6) st.streak++; else { st.miss++; st.streak = 0; }
-  store.set("bioa-stats", stats); logDay(score / wCur.marks >= 0.6);
+  const mk = wCur.marks || 2; st.a += mk; st.c += score; st.last = score;
+  if (score / mk >= 0.6) st.streak++; else { st.miss++; st.streak = 0; }
+  store.set("bioa-stats", stats); logDay(score / mk >= 0.6);
   if (mockRun) { mockScored(score); return; }
-  const list = ppVisible(), i = list.indexOf(wCur);
+  const list = wCur.dal ? dalList() : ppVisible(), i = list.indexOf(wCur);
   const next = list.slice(i + 1).find(x => !statOf(x) || x === undefined) || list[i + 1];
-  if (next) openWritten(next); else { show("setup"); renderSetup(); }
+  if (next) openWritten(next); else { dalRun = null; show("setup"); renderSetup(); }
 });
 const wBack = () => { if (mockRun) { mockRun = null; stopTimer(); } show("setup"); renderSetup(); };
 $("wBack").addEventListener("click", wBack);
@@ -4069,9 +4090,58 @@ function dockOpen(k) {
   ai.type = "button"; ai.className = "btn small secondary qcalc-btn"; ai.id = "qAiBtn"; ai.textContent = "💬 Ask AI"; bar.appendChild(ai);
   Object.entries(DOCK).forEach(([k, c]) => { const b = document.getElementById(c.btn); if (b) { b.onclick = () => dockOpen(k); b.setAttribute("aria-pressed", "false"); } });
   $("aiDockX").onclick = () => dockClose("ai");
-  const _show = show; show = function (v) { if (v !== "quiz") { dockClose(); const q = $("qChat"), fb = $("feedback"); if (q && q.parentElement === aiDock) fb.after(q); } return _show.apply(this, arguments); };
+  const _show = show; show = function (v) { if (v !== "quiz" && v !== "written") { dockClose(); const q = $("qChat"), fb = $("feedback"); if (q && q.parentElement === aiDock) { q.hidden = false; fb.after(q); } } if (v === "quiz") { const q = $("qChat"); if (q) q.hidden = false; if (dockK === "ai") dockClose("ai"); } if (v === "written" && dockK === "ai") setTimeout(() => { if (typeof wcRender === "function") wcRender(); }, 0); return _show.apply(this, arguments); };
 })();
 renderHomeA();
+const DALMS = w => typeof DAL_MS !== "undefined" && !!DAL_MS[w.key];
+const dalList = () => []; let dalRun = null;
+
+/* ---------- written questions get the MCQ tools ---------- */
+document.body.appendChild($("qTools"));
+const _qwData0 = qwData;
+qwData = function () { if (!$("written").hidden && wCur) { const k = "w:" + wCur.wkey; return QW[k] = QW[k] || { s: [], t: "" }; } return _qwData0(); };
+(function () {
+  const t = $("wTopic"), b = document.createElement("button"); b.type = "button"; b.className = "linkbtn"; b.id = "wRev"; b.textContent = "📖 Revise this topic"; t.after(b);
+  b.onclick = () => wCur && openRevise({ sub: wCur.sub, mod: wCur.mod, text: SUBS[wCur.sub] || "", answer: "" });
+})();
+const WC = { k: null, msgs: [], busy: false };
+const wcDiv = document.createElement("div"); wcDiv.id = "wChat"; aiDock.appendChild(wcDiv);
+async function wcImgs() {
+  if (!AIIMG || !wCur) return undefined;
+  try { await loadPaper(wCur.key); const P = window.PPIMG[wCur.key], out = [await toJpeg(P["q" + wCur.n])]; if (!$("wAnswer").hidden && P["m" + wCur.n]) out.push(await toJpeg(P["m" + wCur.n])); return out; } catch { return undefined; }
+}
+function wcRender() {
+  if (!wCur) return;
+  if (WC.k !== wCur.wkey) { WC.k = wCur.wkey; WC.msgs = []; }
+  if (!SAMPLE) { wcDiv.innerHTML = `<div class="ainote">AI help only works when this app is opened <b>inside Claude</b> (the Claude app, or claude.ai signed in). <a href="${APP_URL}" target="_blank" rel="noopener">Open in Claude ↗</a></div>`; return; }
+  wcDiv.innerHTML = `<div class="qchat-log" id="wcLog">${WC.msgs.length ? WC.msgs.map(m => `<div class="qchat-m ${m.role === "user" ? "u" : "a"}">${esc(m.content)}</div>`).join("") : `<span class="hint">Ask for a hint, what a command word means, or how to start. ${$("wAnswer").hidden ? "It won't give the full answer unless you ask." : "The mark scheme is shared too, so you can ask why you lost marks."}</span>`}</div>
+    <div class="qchat-chips">${["Give me a hint", "What does the question want?", "How many marking points?", "Check my answer so far"].map(c => `<button type="button" data-wc="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+    <form class="qchat-in" id="wcForm"><input id="wcIn" type="text" placeholder="Ask about this question" autocomplete="off" ${WC.busy ? "disabled" : ""}><button type="submit" class="btn small" ${WC.busy ? "disabled" : ""}>Ask</button></form>`;
+  const log = wcDiv.querySelector("#wcLog"); log.scrollTop = log.scrollHeight;
+  wcDiv.querySelector("#wcForm").onsubmit = e => { e.preventDefault(); wcSend($("wcIn").value); };
+  wcDiv.querySelectorAll("[data-wc]").forEach(b => b.onclick = () => wcSend(b.dataset.wc));
+}
+async function wcSend(text) {
+  text = String(text || "").trim(); if (!text || WC.busy || !SAMPLE) return;
+  const w = wCur, ms = !$("wAnswer").hidden;
+  WC.msgs.push({ role: "user", content: text }); WC.busy = true; wcRender();
+  const ctx = `You are a friendly OCR A Level Biology tutor helping a student with one written exam question (${w.lab}, question ${w.n}${w.marks ? ", " + w.marks + " marks" : ""}; topic: ${SUBS[w.sub] || ""}). ${AIIMG ? "Image 1 is the question" + (ms ? "; image 2 is the official mark scheme" : "") + "." : "You cannot see the question image, so ask the student to type the relevant part if needed."} ${ms ? "The student has seen the mark scheme, so you may explain fully." : "They have NOT seen the mark scheme yet: guide with hints and questions, and only give the full answer if they clearly ask for it."}\nThe student's answer so far: """${($("wInput").value || "(nothing yet)").slice(0, 3000)}"""\nReply in under 150 words, plain text, no markdown.\n\n`;
+  const hist = WC.msgs.map((m, i) => ({ role: m.role, content: i === 0 ? ctx + m.content : m.content }));
+  WC.msgs.push({ role: "assistant", content: "Thinking…" }); wcRender();
+  const setT = t => { WC.msgs[WC.msgs.length - 1].content = t; const l = document.getElementById("wcLog"); if (l) { l.lastElementChild.textContent = t; l.scrollTop = l.scrollHeight; } };
+  try { const images = await wcImgs(); const r = await SAMPLE(hist, { cache: false, images, onText: ({ text }) => setT(text) }); setT(r.text); }
+  catch (e) { setT(aiErr(e) || "Stopped."); }
+  WC.busy = false; wcRender();
+}
+const _dockOpen0 = dockOpen;
+dockOpen = function (k) {
+  const wr = !$("written").hidden;
+  if (k === "ai" && wr) { if (dockK === "ai") { dockClose("ai"); return; } if (dockK) dockClose(dockK); const q = $("qChat"); if (q.parentElement === aiDock) q.hidden = true; wcDiv.hidden = false; wcRender(); aiDock.classList.add("on"); dockK = "ai"; document.body.classList.add("dockon"); $("qAiBtn").setAttribute("aria-pressed", "true"); return; }
+  if (k === "ai") wcDiv.hidden = true;
+  return _dockOpen0(k);
+};
+Object.entries(DOCK).forEach(([k, c]) => { const b = document.getElementById(c.btn); if (b) b.onclick = () => dockOpen(k); });
+show = (function (prev) { return function (v) { if (v === "written") { /* keep dock open between questions */ } return prev.apply(this, arguments); }; })(show);
 </script>
 <script>
 /* ---------- Desktop app (Claude desktop app) ---------- */
