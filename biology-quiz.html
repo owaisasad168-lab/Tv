@@ -52,6 +52,47 @@ h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter
 h1 { font-size: clamp(1.7rem, 5vw, 2.3rem); line-height: 1.15; }
 h2 { font-size: 1.25rem; line-height: 1.4; }
 #qText { white-space: pre-line; }
+/* ---------- layout v2: bottom nav, home grid, focused question ---------- */
+main.wrap { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+.bnav { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 60; width: min(520px, calc(100% - 24px)); display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; padding: 6px; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid var(--line); border-radius: 24px; box-shadow: 0 12px 30px -14px rgba(0,0,0,.35); }
+.bnav button { border: 0; background: none; border-radius: 18px; padding: 6px 2px; display: grid; justify-items: center; gap: 2px; font: 600 .68rem var(--font-body); color: var(--muted); cursor: pointer; }
+.bnav button i { font-style: normal; font-size: 1.25rem; line-height: 1.2; }
+.bnav button[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
+body:has(#quiz:not([hidden])) .bnav, body:has(#defs:not([hidden])) .bnav, body:has(#written:not([hidden])) .bnav { display: none; }
+.startbar { bottom: calc(74px + env(safe-area-inset-bottom)); border-radius: 18px; }
+.nav-title { font: 700 1.9rem var(--font-display); margin: 4px 0 2px; }
+body[data-nav="home"] .nav-title { display: none; }
+body:not([data-nav="home"]) :is(header.hello, #dash) { display: none !important; }
+body[data-nav="home"] :is(#modeTabs, #modeInfo, #topicsBox, #setPanel, #startRow, #bestInfo) { display: none !important; }
+body:not([data-nav="home"]) :is(#dailyPanel, #homeGrid) { display: none !important; }
+body:is([data-nav="tools"], [data-nav="me"]) #modeTabs, body:is([data-nav="tools"], [data-nav="me"]) #modeInfo { display: none !important; }
+body[data-nav="tools"] .tool-card:is([data-tool="stats"], [data-tool="spec"], [data-tool="friends"], [data-tool="plan"]) { display: none; }
+body[data-nav="me"] .tool-card:not(:is([data-tool="stats"], [data-tool="spec"], [data-tool="friends"], [data-tool="plan"])) { display: none; }
+#meExtra { display: none; }
+body[data-nav="me"] #meExtra { display: grid; }
+.home-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.home-grid button { border: 1px solid var(--line); background: var(--surface); border-radius: 20px; padding: 14px 8px; display: grid; justify-items: center; gap: 4px; text-align: center; font: 600 .85rem var(--font-body); color: var(--ink); cursor: pointer; box-shadow: 0 8px 20px -16px rgba(25,35,90,.4); }
+.home-grid button i { font-style: normal; font-size: 1.5rem; }
+.home-grid button.wide { grid-column: span 3; grid-template-columns: auto 1fr auto; justify-items: start; align-items: center; text-align: left; padding: 14px 16px; background: var(--accent); color: #fff; border-color: transparent; }
+.home-grid button.wide small { display: block; font-weight: 400; opacity: .85; }
+.home-grid button.half { grid-column: span 3; }
+/* question screen */
+#quiz { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+#quiz > .topbar { align-items: center; }
+.qx { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 1rem; cursor: pointer; flex: 0 0 auto; }
+.qtools { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 40; display: flex; gap: 8px; padding: 6px; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 10px 26px -14px rgba(0,0,0,.35); }
+#quiz[hidden] .qtools { display: none; }
+.qtools .btn { white-space: nowrap; padding: 8px 12px; font-size: .85rem; }
+#quiz #quitBtn { display: none; }
+#quiz #nextBtn { flex: 1; padding: 14px; font-size: 1.05rem; }
+@media (pointer: coarse) { #quiz > p.hint { display: none; } }
+.options.grid2 { grid-template-columns: 1fr 1fr; }
+.options.grid2 .opt { grid-template-columns: 1fr; align-content: start; min-height: 92px; }
+.think { border: 1.5px dashed var(--line); border-radius: 18px; padding: 14px; display: grid; gap: 10px; background: var(--surface); }
+.think textarea { width: 100%; min-height: 84px; resize: vertical; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font: 400 1.05rem/38px var(--font-body); background: repeating-linear-gradient(transparent 0 37px, var(--line) 37px 38px); background-attachment: local; color: var(--ink); }
+.think .row { align-items: center; }
+.think-note { font-size: .92rem; color: var(--muted); padding: 2px 4px; }
+
 .ppq { margin: 0 0 14px; background: #fff; border-radius: 14px; padding: 10px; border: 1px solid var(--line); }
 .ppq img { display: block; width: 100%; max-width: 760px; height: auto; margin: 0 auto; }
 .ppq figcaption { color: #555; font-size: .8rem; margin-top: 6px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
@@ -573,12 +614,14 @@ dialog.qw.mini .rev-b { display: none; }
       <div id="examRows" style="display:grid;gap:10px"></div>
       <div class="row" style="align-items:center"><button class="chip" type="button" id="cdBigBtn" aria-pressed="false"></button><span class="hint">Show a big countdown on the home screen.</span></div>
     </div>
+    <h1 class="nav-title" id="navTitle"></h1>
     <div class="dash" id="dash">
       <div class="tile big-cd" id="cdBig" hidden></div>
       <div class="tile dark" id="tStreak"></div>
       <div class="tile" id="tDue"></div>
     </div>
 
+    <div class="home-grid" id="homeGrid"></div>
     <div class="tabs" role="tablist" id="modeTabs">
       <button class="tab" role="tab" data-mode="quiz" type="button">Multiple choice</button>
       <button class="tab" role="tab" data-mode="defs" type="button">Definitions test</button>
@@ -673,7 +716,7 @@ dialog.qw.mini .rev-b { display: none; }
       <div class="panel"><span class="label">Your items</span><div class="list" id="mineList"></div></div>
     </div>
     <div id="notes" hidden style="display:grid;gap:14px"></div>
-    <div id="tools" hidden style="display:grid;gap:14px"><div class="tool-grid" id="toolGrid"></div><div id="toolView" hidden style="display:grid;gap:14px"></div></div>
+    <div id="tools" hidden style="display:grid;gap:14px"><div class="tool-grid" id="toolGrid"></div><div id="toolView" hidden style="display:grid;gap:14px"></div><div class="panel" id="meExtra"></div></div>
     <div id="glossary" hidden style="display:grid;gap:14px">
       <input type="search" id="glossSearch" placeholder="Search definitions, e.g. osmosis, antigen, allele" aria-label="Search definitions">
       <div class="row" id="glossView" style="align-items:center">
@@ -707,6 +750,7 @@ dialog.qw.mini .rev-b { display: none; }
     <span class="label" id="qTopic" style="color:var(--accent)"></span>
     <h2 id="qText"></h2>
     <div id="qImg"></div>
+    <div id="qThink" hidden></div>
     <div class="options" id="options"></div>
     <div id="feedback" hidden style="display:grid;gap:12px"></div>
     <div id="qChat" hidden></div>
@@ -789,6 +833,13 @@ dialog.qw.mini .rev-b { display: none; }
       <div class="list" id="missedList"></div>
     </div>
   </section>
+<nav class="bnav" id="bnav" aria-label="Main">
+  <button type="button" data-nav="home"><i>🏠</i>Home</button>
+  <button type="button" data-nav="practise"><i>🎯</i>Practise</button>
+  <button type="button" data-nav="topics"><i>📚</i>Topics</button>
+  <button type="button" data-nav="tools"><i>🧰</i>Tools</button>
+  <button type="button" data-nav="me"><i>👤</i>Me</button>
+</nav>
 </main>
 <button type="button" class="focus-chip" id="focusChip" hidden></button>
 
@@ -3588,6 +3639,7 @@ function renderQuestion() {
     `<button type="button" class="opt" data-k="${k}"><span class="key">${"ABCD"[k]}</span><span>${esc(o)}</span></button>`).join("");
   $("feedback").hidden = true;
   qcReset(q); qwSwitch(); ppaShow(q);
+  queueMicrotask(() => thinkStep(q));
   $("nextBtn").hidden = true;
   state.locked = false;
 }
@@ -3838,6 +3890,70 @@ $("newBtn").addEventListener("click", () => { mode = state.kind; show("setup"); 
 
 renderSetup();
 
+
+/* ---------- layout v2 ---------- */
+const NAV_TABS = { practise: ["quiz", "defs", "pp", "rx", "mine"], topics: ["notes", "gloss"] };
+const ME_TOOLS = ["stats", "spec", "friends", "plan"];
+let nav = store.get("bioa-nav", "home");
+function syncNav() {
+  const want = ["quiz", "defs"].includes(mode) ? (nav === "home" ? "home" : "practise") : NAV_TABS.practise.includes(mode) ? "practise" : NAV_TABS.topics.includes(mode) ? "topics" : (nav === "me" || ME_TOOLS.includes(tool)) ? "me" : "tools";
+  if (nav === "home" && mode === "defs") nav = "practise"; else nav = want;
+  store.set("bioa-nav", nav); document.body.dataset.nav = nav;
+  [...$("modeTabs").children].forEach(b => { b.hidden = !(NAV_TABS[nav] || []).includes(b.dataset.mode); });
+  $("navTitle").textContent = { practise: "Practise", topics: "Topics & notes", tools: "Tools", me: "Me" }[nav] || "";
+  $("bnav").querySelectorAll("[data-nav]").forEach(b => b.setAttribute("aria-current", b.dataset.nav === nav ? "page" : "false"));
+}
+const _renderSetup0 = renderSetup;
+renderSetup = function () { syncNav(); return _renderSetup0.apply(this, arguments); };
+function goNav(n, m) {
+  nav = n;
+  if (n === "home") mode = "quiz";
+  else if (n === "tools" || n === "me") { mode = "tools"; if (tool && ME_TOOLS.includes(tool) !== (n === "me")) { tool = null; store.set("bioa-tool", null); } }
+  else mode = m || (NAV_TABS[n].includes(mode) ? mode : NAV_TABS[n][0]);
+  store.set("bioa-mode", mode); show("setup"); renderSetup();
+}
+function navTool(k) { tool = null; goNav(ME_TOOLS.includes(k) ? "me" : "tools"); openTool(k); }
+$("bnav").addEventListener("click", e => { const b = e.target.closest("[data-nav]"); if (b) goNav(b.dataset.nav); });
+$("dailyPanel").after($("homeGrid"));
+(function homeGrid() {
+  const has = k => TOOLS.some(t => t[0] === k), T = [];
+  T.push(`<button type="button" class="wide" data-h="practise"><i>▶</i><span>Custom quiz<small>Pick topics, length and timer</small></span><span>›</span></button>`);
+  T.push(`<button type="button" data-h="weak"><i>🎯</i>Weak spots</button>`, `<button type="button" data-h="t:mock"><i>📝</i>Mock paper</button>`, `<button type="button" data-h="notes"><i>📖</i>Notes</button>`);
+  if (has("data")) T.push(`<button type="button" data-h="t:data"><i>📋</i>${TOOLS.find(t => t[0] === "data")[2]}</button>`);
+  if (has("draw")) T.push(`<button type="button" data-h="t:draw"><i>⌬</i>Structures</button>`);
+  T.push(`<button type="button" data-h="t:pad"><i>✍️</i>Scratchpad</button>`, `<button type="button" data-h="t:blurt"><i>🧠</i>Blurting</button>`, `<button type="button" data-h="t:calc"><i>🧮</i>Calculations</button>`);
+  if (!has("data")) T.push(`<button type="button" data-h="t:match"><i>🔗</i>Match game</button>`);
+  if (!has("draw")) T.push(`<button type="button" data-h="t:focus"><i>⏱️</i>Focus timer</button>`);
+  $("homeGrid").innerHTML = T.join("");
+  $("homeGrid").onclick = e => { const b = e.target.closest("[data-h]"); if (!b) return; const h = b.dataset.h;
+    if (h === "practise") goNav("practise", "quiz"); else if (h === "notes") goNav("topics", "notes"); else if (h === "weak") { const w = $("weakBtn"); if (w && !w.disabled) w.click(); else goNav("practise", "quiz"); } else navTool(h.slice(2)); };
+})();
+$("meExtra").innerHTML = `<span class="label">Settings</span><div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn secondary small" id="meTheme">🎨 Customise look</button><button type="button" class="btn secondary small" id="meExam">📅 Exam dates</button><button type="button" class="chip" id="meThink" aria-pressed="false"></button></div><p class="hint">"Think first" hides the options until you've tried to recall the answer.</p>`;
+const thinkLbl = () => { const on = store.get("bioa-think", true); $("meThink").textContent = "Think first: " + (on ? "On" : "Off"); $("meThink").setAttribute("aria-pressed", on); };
+thinkLbl();
+$("meThink").onclick = () => { store.set("bioa-think", !store.get("bioa-think", true)); thinkLbl(); };
+$("meTheme").onclick = () => { $("themeBtn").click(); $("themeCard").scrollIntoView({ behavior: "smooth" }); };
+$("meExam").onclick = () => { $("examChip").click(); $("examCard").scrollIntoView({ behavior: "smooth" }); };
+(function quizChrome() {
+  const tb = document.querySelector("#quiz > .topbar"), x = document.createElement("button");
+  x.type = "button"; x.className = "qx"; x.id = "qX"; x.setAttribute("aria-label", "End quiz"); x.textContent = "✕";
+  x.onclick = () => $("quitBtn").click(); tb.prepend(x);
+  const bar = document.createElement("div"); bar.className = "qtools"; bar.id = "qTools";
+  ["qDataBtn", "qWorkBtn", "qCalcBtn"].forEach(id => { const b = document.getElementById(id); if (b) bar.appendChild(b); });
+  $("quiz").appendChild(bar);
+  $("nextBtn").textContent = "Continue →";
+})();
+function thinkStep(q) {
+  const el = $("qThink"), opts = $("options");
+  $("options").classList.toggle("grid2", q.shuffled.every(o => String(o).length <= 38 && !String(o).includes("\n")));
+  if (!store.get("bioa-think", true) || ppaRef(q)) { el.hidden = true; opts.hidden = false; return; }
+  state.locked = true; opts.hidden = true; el.hidden = false;
+  el.innerHTML = `<div class="think"><b>💡 Think of the answer first</b><textarea id="qThinkTa" placeholder="Write or type your answer here (optional). With Apple Pencil you can handwrite straight into this box." aria-label="Your answer before seeing the options"></textarea><div class="row" style="gap:10px"><button type="button" class="btn" id="qThinkGo">Show options</button><button type="button" class="linkbtn" id="qThinkOff">Always show options</button></div></div>`;
+  const go = () => { const v = $("qThinkTa").value.trim(); state.locked = false; opts.hidden = false; el.innerHTML = v ? `<div class="think-note">✍️ You wrote: <b>${esc(v)}</b></div>` : ""; el.hidden = !v; opts.querySelector(".opt")?.focus({ preventScroll: true }); };
+  $("qThinkGo").onclick = go;
+  $("qThinkOff").onclick = () => { store.set("bioa-think", false); if (document.getElementById("meThink")) thinkLbl(); go(); };
+}
+syncNav(); if (!$("setup").hidden) renderSetup();
 </script>
 <script>
 /* ---------- Desktop app (Claude desktop app) ---------- */
