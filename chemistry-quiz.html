@@ -4611,6 +4611,20 @@ $("quitBtn").addEventListener("click", leaveView, true);
   const _ow = openWritten;
   openWritten = function (w) { const r = _ow.apply(this, arguments); const has = !!prevOf(w); btns.forEach(b => b.hidden = !has); return r; };
 })();
+
+/* next-question (skip forward) button for written questions */
+(function () {
+  const wList = w => w.dal ? dalList() : ppVisible();
+  const nextOf = w => { if (!w || mockRun) return null; const l = wList(w), i = l.indexOf(w); return i >= 0 && i < l.length - 1 ? l[i + 1] : null; };
+  const btns = ["wBack", "wBack2"].map(id => {
+    const ref = document.getElementById(id); if (!ref) return null;
+    const b = document.createElement("button"); b.type = "button"; b.className = "btn secondary wNext"; b.textContent = "Next question →";
+    b.addEventListener("click", () => { const n = nextOf(wCur); if (n) { if (typeof stopTimer === "function") stopTimer(); openWritten(n); window.scrollTo(0, 0); } });
+    ref.parentNode.insertBefore(b, ref); return b;
+  }).filter(Boolean);
+  const _ow = openWritten;
+  openWritten = function (w) { const r = _ow.apply(this, arguments); const has = !!nextOf(w); btns.forEach(b => b.hidden = !has); return r; };
+})();
 </script>
 <script>
 /* ---------- Desktop app (Claude desktop app) ---------- */
