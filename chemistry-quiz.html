@@ -4581,6 +4581,22 @@ $("nextBtn").addEventListener("click", e => {
 $("quitBtn").addEventListener("click", leaveView, true);
 { const _rq = renderQuestion; renderQuestion = function () { _rq.apply(this, arguments); queueMicrotask(backVis); }; }
 { const _ch = choose; choose = function () { _ch.apply(this, arguments); backVis(); }; }
+
+/* hide / show mark scheme toggle */
+(function () {
+  function addToggle(id) {
+    const body = document.getElementById(id); if (!body) return;
+    const box = body.closest(".ms"); if (!box || box.querySelector(".msToggle")) return;
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "btn secondary small msToggle"; b.style.cssText = "float:right;margin:-4px 0 6px 8px";
+    const set = hide => { body.hidden = hide; b.textContent = hide ? "Show mark scheme" : "Hide mark scheme"; };
+    b.addEventListener("click", () => set(!body.hidden));
+    box.insertBefore(b, box.firstChild);
+    box._msSet = set; set(false);
+  }
+  addToggle("wMS"); addToggle("dModel");
+  ["wReveal", "dReveal"].forEach(r => { const el = document.getElementById(r); if (el) el.addEventListener("click", () => { document.querySelectorAll(".ms").forEach(x => x._msSet && x._msSet(false)); }); });
+})();
 </script>
 <script>
 /* ---------- Desktop app (Claude desktop app) ---------- */
