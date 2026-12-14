@@ -4182,6 +4182,30 @@ $("quitBtn").addEventListener("click", leaveView, true);
   openWritten = function (w) { const r = _ow.apply(this, arguments); const has = !!nextOf(w); btns.forEach(b => b.hidden = !has); return r; };
 })();
 
+/* notes: contents open on arrival, subtopic jump links, floating back-to-top button */
+(function () {
+  const btn = document.createElement("button");
+  btn.type = "button"; btn.id = "nFloatTop"; btn.textContent = "↑ Top"; btn.hidden = true;
+  btn.setAttribute("aria-label", "Back to the top of the notes and contents");
+  document.body.appendChild(btn);
+  const st = document.createElement("style");
+  st.textContent = "#nFloatTop{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);z-index:60;border:0;border-radius:999px;padding:10px 16px;font:inherit;font-weight:700;background:var(--accent,#3b5bdb);color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}#nFloatTop[hidden]{display:none}#nTocL a{display:block;padding:6px 2px}#nBody h1,#nBody h2,#nBody h3,#nBody h4{scroll-margin-top:84px}";
+  document.head.appendChild(st);
+  const inNotes = () => typeof mode !== "undefined" && mode === "notes" && noteOpen && $("notes") && !$("notes").hidden && !!document.getElementById("nBody");
+  const sync = () => { btn.hidden = !(inNotes() && scrollY > 500); };
+  window.addEventListener("scroll", sync, { passive: true });
+  btn.onclick = () => { const t = document.getElementById("nToc"); if (t) t.open = true; scrollTo({ top: 0, behavior: "smooth" }); };
+  const tidy = () => {
+    const l = document.getElementById("nTocL"), t = document.getElementById("nToc"); if (!l || !t || l.dataset.done === l.innerHTML.length + "") return;
+    const seen = {}; [...l.querySelectorAll("[data-j]")].forEach(a => { const k = a.textContent.trim(); if (/^(Key terms|Key facts|Exam answer plans)$/.test(k)) a.remove(); seen[k] = 1; });
+    if (!t.dataset.auto && l.querySelector("[data-j]")) { t.dataset.auto = "1"; t.open = true; }
+    const s = t.querySelector("summary"); if (s && !/tap a subtopic/i.test(s.textContent)) s.textContent = "Contents · tap a subtopic to jump to it";
+    l.dataset.done = l.innerHTML.length + "";
+  };
+  const notesEl = $("notes");
+  if (notesEl) new MutationObserver(() => { tidy(); sync(); }).observe(notesEl, { childList: true, subtree: true });
+})();
+
 /* ---------- Psychology: text exam questions in place of paper images ---------- */
 (function () {
   const BANDS = {
