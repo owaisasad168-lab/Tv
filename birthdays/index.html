@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Friends' birthdays</title>
+<meta name="claude:search" content="A birthday tracker and gift planner. Add friends with their birthdays, photos, sizes and likes, save gift ideas and move each from idea to bought, wrapped and given, set budgets, write birthday messages and save a calendar file with reminders. The year is drawn as a birthday cake with a candle per friend above white gift tags, with calendar, shopping and money views. Also: birthday calendar, present planner, gift tracker, gift list.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Grandstander:wght@600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="bar"><h1>Friends' birthdays</h1><div class="act"><button data-do="tools">Tools</button><button class="pop" id="add" data-do="edit" disabled>Add a friend</button></div></div>
+    <div class="next"><div class="big" id="big">Opening your list…</div><p id="line"></p></div>
+    <div class="cake">
+      <div id="flag" aria-hidden="true"></div>
+      <div id="candles"></div>
+      <svg class="icing" aria-hidden="true"><defs><pattern id="drip" width="84" height="46" patternUnits="userSpaceOnUse"><path fill="var(--icing)" d="M0 0H84V20C84 29 72 29 72 21C72 15 62 15 62 21V32C62 44 46 44 46 32V22C46 15 35 15 35 22C35 33 20 33 20 24C20 15 12 14 12 20C12 28 0 29 0 20Z"/></pattern></defs><rect width="100%" height="46" fill="url(#drip)"/></svg>
+      <ol class="months" id="months"></ol>
+      <div class="plate"></div>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <nav id="nav" aria-label="Views" hidden><a href="#friends">Friends</a><a href="#calendar">Calendar</a><a href="#shopping">Shopping</a><a href="#money">Money</a></nav>
+
+    <section id="v-friends" aria-label="Friends">
+      <div class="tools" id="tools" hidden>
+        <label>Search <input id="q" type="search" placeholder="A name, a gift or a note" autocomplete="off"></label>
+        <label>Sort by <select id="sort"><option value="next">Next birthday</option><option value="name">Name, A to Z</option><option value="need">Still needs a gift</option></select></label>
+      </div>
+      <div class="chips onT" id="groups" role="group" aria-label="Show a group"></div>
+      <div class="blank" id="blank" hidden></div>
+      <div id="list"></div>
+    </section>
+    <section id="v-calendar" aria-label="Calendar" hidden></section>
+    <section id="v-shopping" aria-label="Shopping" hidden></section>
+    <section id="v-money" aria-label="Money" hidden></section>
+    <footer id="where"></footer>
+  </div>
+</main>
+
+<dialog id="dFriend" aria-labelledby="tFriend"><form id="fFriend" novalidate>
+  <h2 id="tFriend">Add a friend</h2>
+  <label class="f">Name <input id="name" name="name" maxlength="80" autocomplete="off"></label>
+  <div class="row three">
+    <label class="f">Day <select id="day" name="day"></select></label>
+    <label class="f">Month <select id="month" name="month"></select></label>
+    <label class="f">Year <input id="year" name="year" inputmode="numeric" maxlength="4" placeholder="Optional" autocomplete="off"></label>
+  </div>
+  <label class="f">What they love <textarea id="notes" name="notes" maxlength="600" placeholder="Baking, Taylor Swift, anything lilac"></textarea></label>
+  <details id="more"><summary>Photo, group, budget and sizes</summary>
+    <label class="f" id="photoRow">Photo <input id="photo" type="file" accept="image/*"></label>
+    <label class="tick" id="noPhotoRow"><input type="checkbox" id="noPhoto"> Remove their photo</label>
+    <div class="row">
+      <label class="f">Group <input id="group" name="group" maxlength="80" list="groupList" placeholder="School" autocomplete="off"></label>
+      <label class="f"><span>Budget (<span class="cur"></span>)</span> <input id="budget" name="budget" inputmode="decimal" maxlength="9" placeholder="25" autocomplete="off"></label>
+      <label class="f">Clothes size <input id="top" name="top" maxlength="30" autocomplete="off"></label>
+      <label class="f">Shoe size <input id="shoe" name="shoe" maxlength="30" autocomplete="off"></label>
+      <label class="f">Favourite colour <input id="colour" name="colour" maxlength="40" autocomplete="off"></label>
+      <label class="f">Avoid <input id="avoid" name="avoid" maxlength="200" placeholder="Nuts, perfume" autocomplete="off"></label>
+    </div>
+  </details>
+  <datalist id="groupList"></datalist>
+  <p class="err" id="eFriend" role="alert" hidden></p>
+  <div class="act"><button class="pop">Save</button><button type="button" data-close>Cancel</button><button type="button" class="del" id="delFriend">Delete friend</button></div>
+</form></dialog>
+
+<dialog id="dGift" aria-labelledby="tGift"><form id="fGift" novalidate>
+  <h2 id="tGift">Edit gift</h2>
+  <label class="f">Gift <input id="text" name="text" maxlength="160" autocomplete="off"></label>
+  <div class="row">
+    <label class="f">Status <select id="status" name="status"></select></label>
+    <label class="f" id="yearRow">For which birthday <select id="gyear" name="year"></select></label>
+    <label class="f"><span>Price (<span class="cur"></span>)</span> <input id="price" name="price" inputmode="decimal" maxlength="9" placeholder="20" autocomplete="off"></label>
+    <label class="f">People sharing the cost <input id="split" name="split" inputmode="numeric" maxlength="2" placeholder="1" autocomplete="off"></label>
+  </div>
+  <label class="f">Shop link <input id="url" name="url" inputmode="url" maxlength="1500" placeholder="Optional" autocomplete="off"></label>
+  <label class="f">Where it's hidden <input id="hide" name="hide" maxlength="80" placeholder="Top of the wardrobe" autocomplete="off"></label>
+  <label class="tick"><input type="checkbox" id="star" name="star"> Top pick</label>
+  <p class="err" id="eGift" role="alert" hidden></p>
+  <div class="act"><button class="pop">Save</button><button type="button" data-close>Cancel</button><button type="button" class="del" id="delGift">Delete gift</button></div>
+</form></dialog>
+
+<dialog id="dProfile" class="wide" aria-labelledby="tProfile">
+  <div id="profile"></div>
+  <form class="quick" id="fQuick"><input id="quick" maxlength="160" autocomplete="off" placeholder="Add a gift idea" aria-label="Add a gift idea"><button class="pop">Add</button></form>
+  <div class="act" id="profileAct"></div>
+</dialog>
+
+<dialog id="dIdeas" class="wide" aria-labelledby="tIdeas">
+  <h2 id="tIdeas">Gift ideas</h2>
+  <div id="askBox" hidden>
+    <button class="pop" id="ask">Ask Claude for ideas</button>
+    <p class="hint" id="askNote">Claude reads what you saved about them: likes, sizes, budget and past gifts.</p>
+    <ul class="picks" id="asked"></ul>
+  </div>
+  <div class="chips" id="chips" role="group" aria-label="What they like"></div>
+  <ul class="picks" id="picks"></ul>
+  <div class="act"><button type="button" data-close class="pop">Done</button></div>
+</dialog>
+
+<dialog id="dMsg" aria-labelledby="tMsg">
+  <h2 id="tMsg">Birthday message</h2>
+  <div class="chips" id="tones" role="group" aria-label="Kind of message"></div>
+  <label class="f">Message <textarea id="msg" rows="6"></textarea></label>
+  <div class="act"><button class="pop" id="copyMsg">Copy message</button><button id="another">Another one</button><button id="askMsg" hidden>Write with Claude</button><button data-close class="del">Close</button></div>
+</dialog>
+
+<dialog id="dTools" class="wide" aria-labelledby="tTools">
+  <h2 id="tTools">Tools</h2>
+  <h3>Add lots of friends at once</h3>
+  <p class="hint">Paste a list from your notes or a group chat.</p>
+  <button class="pop" data-do="paste">Paste a list</button>
+  <h3>Reminders on your phone</h3>
+  <p class="hint">Save a calendar file and open it on your phone or computer. Every birthday repeats each year. Google Calendar may use its own alert times.</p>
+  <div class="ticks" id="alarms"></div>
+  <button class="pop" id="ics">Save calendar file</button>
+  <h3>Cake flavour</h3>
+  <div class="chips" id="cakes" role="group" aria-label="Cake flavour"></div>
+  <h3>Currency</h3>
+  <select id="cur" aria-label="Currency"><option>£</option><option>€</option><option>$</option></select>
+  <h3>Backup</h3>
+  <p class="hint">A backup holds friends, gifts and settings, but not photos.</p>
+  <div class="act"><button id="backup">Save a backup</button><button id="copyAll">Copy all birthdays</button><label class="file">Restore a backup<input type="file" id="restore" accept=".json,application/json"></label></div>
+  <div class="act"><button class="pop" data-close>Done</button></div>
+</dialog>
+
+<dialog id="dPaste" class="wide" aria-labelledby="tPaste">
+  <h2 id="tPaste">Paste a list</h2>
+  <label class="f">One friend per line, with their birthday <textarea id="paste" rows="7" placeholder="Name 14 March 2009&#10;Name 02/11&#10;Name, June 5th"></textarea></label>
+  <ul class="picks" id="parsed"></ul>
+  <div class="act"><button class="pop" id="addAll" disabled>Add friends</button><button data-close>Cancel</button></div>
+</dialog>
+
+<div id="toast" role="status" popover="manual"><span></span><button class="link" id="undo">Undo</button></div>
+<canvas id="party" aria-hidden="true" hidden></canvas>
+<script src="ideas.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
