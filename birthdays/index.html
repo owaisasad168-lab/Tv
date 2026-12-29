@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Friends' birthdays</title>
-<meta name="claude:search" content="A birthday tracker and gift planner. Add friends with their birthdays, photos, sizes and likes, save gift ideas and move each from idea to bought, wrapped and given, set budgets, write birthday messages and save a calendar file with reminders. The year is drawn as a birthday cake with a candle per friend above white gift tags, with calendar, shopping and money views. Also: birthday calendar, present planner, gift tracker, gift list.">
+<meta name="claude:search" content="A birthday tracker and gift planner. Add friends with their birthdays, photos, sizes and likes, save gift ideas with links that open the shop, move each from idea to bought, wrapped and given, set budgets, write birthday messages and save a calendar file with reminders. The year is drawn as a birthday cake with a candle per friend above white gift tags, with calendar, shopping and money views. Also: birthday calendar, present planner, gift tracker, gift list.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Grandstander:wght@600;800&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -51,7 +51,7 @@
     <label class="f">Year <input id="year" name="year" inputmode="numeric" maxlength="4" placeholder="Optional" autocomplete="off"></label>
   </div>
   <label class="f">What they love <textarea id="notes" name="notes" maxlength="600" placeholder="Baking, Taylor Swift, anything lilac"></textarea></label>
-  <details id="more"><summary>Photo, group, budget and sizes</summary>
+  <details id="more"><summary>Photo, group, budget, sizes and wishlist</summary>
     <label class="f" id="photoRow">Photo <input id="photo" type="file" accept="image/*"></label>
     <label class="tick" id="noPhotoRow"><input type="checkbox" id="noPhoto"> Remove their photo</label>
     <div class="row">
@@ -62,6 +62,7 @@
       <label class="f">Favourite colour <input id="colour" name="colour" maxlength="40" autocomplete="off"></label>
       <label class="f">Avoid <input id="avoid" name="avoid" maxlength="200" placeholder="Nuts, perfume" autocomplete="off"></label>
     </div>
+    <label class="f">Link to their wishlist <input id="wish" name="wish" inputmode="url" maxlength="1500" placeholder="Amazon list, Pinterest board" autocomplete="off"></label>
   </details>
   <datalist id="groupList"></datalist>
   <p class="err" id="eFriend" role="alert" hidden></p>
@@ -77,7 +78,7 @@
     <label class="f"><span>Price (<span class="cur"></span>)</span> <input id="price" name="price" inputmode="decimal" maxlength="9" placeholder="20" autocomplete="off"></label>
     <label class="f">People sharing the cost <input id="split" name="split" inputmode="numeric" maxlength="2" placeholder="1" autocomplete="off"></label>
   </div>
-  <label class="f">Shop link <input id="url" name="url" inputmode="url" maxlength="1500" placeholder="Optional" autocomplete="off"></label>
+  <label class="f">Links <textarea id="links" name="links" rows="2" inputmode="url" placeholder="Paste a shop link. Put each extra one on a new line." autocomplete="off" spellcheck="false"></textarea></label>
   <label class="f">Where it's hidden <input id="hide" name="hide" maxlength="80" placeholder="Top of the wardrobe" autocomplete="off"></label>
   <label class="tick"><input type="checkbox" id="star" name="star"> Top pick</label>
   <p class="err" id="eGift" role="alert" hidden></p>
@@ -86,7 +87,7 @@
 
 <dialog id="dProfile" class="wide" aria-labelledby="tProfile">
   <div id="profile"></div>
-  <form class="quick" id="fQuick"><input id="quick" maxlength="160" autocomplete="off" placeholder="Add a gift idea" aria-label="Add a gift idea"><button class="pop">Add</button></form>
+  <form class="quick" id="fQuick"><input id="quick" maxlength="1700" autocomplete="off" placeholder="Add a gift idea" aria-label="Add a gift idea"><button class="pop">Add</button><input id="quickUrl" class="url" inputmode="url" maxlength="1500" autocomplete="off" placeholder="Paste its link" aria-label="Link for the gift idea"></form>
   <div class="act" id="profileAct"></div>
 </dialog>
 
