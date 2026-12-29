@@ -1,5 +1,7 @@
 {
-/* Friends' birthdays. Data: friends/<id>, gifts/<id>, settings/main. Saved with the artifact's db on Claude, or in localStorage anywhere else. */
+/* Friends' birthdays. Data: friends/<id>, gifts/<id>, settings/main.
+   On Claude it is the owner's private list, saved in the artifact's db. Opened from OPEN_LINK it is each visitor's own list, saved in their browser. */
+const OPEN_LINK = 'https://raw.githack.com/owaisasad168-lab/Tv/claude/confident-galileo-muei80/birthdays/index.html';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
@@ -17,10 +19,12 @@ const STATUS = {idea: 'Idea', bought: 'Bought', wrapped: 'Wrapped', given: 'Give
 const STEPS = ['Buy a card', 'Wrap the present', 'Make a plan for the day', 'Send a birthday message'];
 const CAKES = {strawberry: ['Strawberry', '#ffa3c4'], blueberry: ['Blueberry', '#a9c4ff'], lemon: ['Lemon', '#ffe25c'], chocolate: ['Chocolate', '#8f5530']};
 const ALARMS = {0: ['On the day', 'PT9H'], 1: ['The day before', '-PT15H'], 3: ['3 days before', '-P2DT15H'], 7: ['A week before', '-P6DT15H'], 14: ['2 weeks before', '-P13DT15H']};
+const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || /Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1, onHome = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const HOME_TIP = 'On iPhone, do this first: tap Share, then Add to Home Screen, and open it from there. Safari can clear a page you haven’t opened for a week.';
 const VIEWS = ['friends', 'calendar', 'shopping', 'money'];
 
 const friends = new Map(), gifts = new Map(), settings = new Map(), ready = {friends: false, gifts: false, settings: false}, allIn = () => ready.friends && ready.gifts && ready.settings;
-let store = null, assets = null, saver = null, sample = null, isLocal = false, trouble = '', today = '';
+let store = null, assets = null, saver = null, sample = null, isLocal = false, visitor = null, trouble = '', today = '';
 let drafts = {}, topic = Object.keys(IDEAS)[0], picks = null, asked = {}, tone = 'Sweet', msgAt = 0, group = '', shop = 'idea', moneyYear = 0, cal = null;
 let stack = [], undoFn = null, toastT = 0, toastEnd = 0;
 const conf = () => ({cur: '£', cake: 'strawberry', alarms: [0, 1, 7], ...settings.get('main')});
@@ -54,7 +58,8 @@ function localStore() {
     for (const c in maps) { maps[c].clear(); Object.entries(d[c] || {}).forEach(([i, v]) => maps[c].set(i, v)); }
     ready.friends = ready.gifts = ready.settings = true;
   };
-  const save = async () => { localStorage.setItem('friends-birthdays-data', JSON.stringify(Object.fromEntries(Object.entries(maps).map(([c, m]) => [c, Object.fromEntries(m)])))); render(); };
+  let keep = false;
+  const save = async () => { if (!keep) { keep = true; navigator.storage?.persist?.().catch(() => {}); } localStorage.setItem('friends-birthdays-data', JSON.stringify(Object.fromEntries(Object.entries(maps).map(([c, m]) => [c, Object.fromEntries(m)])))); render(); };
   addEventListener('storage', e => { if (e.key === 'friends-birthdays-data') { load(); render(); } });
   load();
   return { set: (c, id, v) => { maps[c].set(id, v); return save(); }, del: (c, id) => { maps[c].delete(id); return save(); } };
@@ -182,7 +187,7 @@ function drawFriends(all) {
   if (by === 'name') show.sort((a, b) => a.name.localeCompare(b.name));
   if (by === 'need') show.sort((a, b) => !!a.bought - !!b.bought || a.w.n - b.w.n);
   $('tools').hidden = !all.length; $('blank').hidden = !!show.length;
-  put($('blank'), show.length ? '' : all.length ? '<h2>No one matches that search</h2><p>Try a name, a month or a gift.</p><button class="pop" data-do="clear">Show everyone</button>' : '<h2>Start with one friend, or paste them all</h2><p>Add a name and birthday, then save gift ideas as you think of them. Got a list in your notes or a group chat? Paste the whole thing.</p><div class="act"><button class="pop" data-do="edit">Add a friend</button><button data-do="paste">Paste a list</button></div>');
+  put($('blank'), show.length ? '' : all.length ? '<h2>No one matches that search</h2><p>Try a name, a month or a gift.</p><button class="pop" data-do="clear">Show everyone</button>' : '<h2>Start with one friend, or paste them all</h2><p>Add a name and birthday, then save gift ideas as you think of them. Got a list in your notes or a group chat? Paste the whole thing.</p>' + (isLocal ? `<p>This is your own version. It saves on this device and isn’t sent to anyone.${isApple && !onHome ? ' ' + HOME_TIP : ''}</p>` : '') + '<div class="act"><button class="pop" data-do="edit">Add a friend</button><button data-do="paste">Paste a list</button></div>');
   for (const [id, el] of cards) if (!friends.has(id)) { el.remove(); cards.delete(id); }
   const list = $('list'), els = show.map(card), had = document.activeElement;
   [...list.children].forEach(el => { if (!els.includes(el)) el.remove(); });
@@ -244,6 +249,11 @@ function render() {
   $('add').disabled = !store || !loaded; $('nav').hidden = !all.length; document.body.classList.toggle('none', loaded && !all.length);
   document.querySelectorAll('[data-do=tools]').forEach(b => b.disabled = !loaded);
   put($('months'), M.map((m, i) => `<li${i === mon ? ' class="now"' : ''}><b>${m.slice(0, 3)}</b><span aria-hidden="true">${m[0]}</span></li>`).join(''));
+  if (visitor) {
+    $('big').textContent = 'This list is private'; $('line').textContent = 'Only the person who made it can see their friends and presents. You can have a version of your own.';
+    document.body.classList.add('none'); $('blank').hidden = false; $('add').hidden = true; document.querySelector('.bar [data-do=tools]').hidden = true;
+    return put($('blank'), `<h2>Get your own version</h2><p>It’s free and you don’t need an account. Your friends and gift ideas are saved on your device and aren’t sent to anyone.</p><p><a class="go pop" href="${OPEN_LINK}" rel="noopener noreferrer"><span>Open my own version</span>${arrow}</a></p><p>Made this page? Sign in to Claude with the account you made it with.${visitor.db ? ' <button class="link" data-do="mine">Try opening my list</button>' : ''}</p>`);
+  }
   if (!loaded) { $('big').textContent = trouble ? 'Can’t open your list' : 'Opening your list…'; $('line').textContent = trouble; return; }
   if (all.length) {
     const p = all[0], same = all.filter(x => x.w.n === p.w.n).map(x => x.name), who = same.length > 1 ? same.slice(0, -1).join(', ') + ' and ' + same.at(-1) : same[0];
@@ -304,6 +314,12 @@ $('status').addEventListener('change', statusUi);
 
 const DO = {
   tools: () => { drawTools(); show('Tools'); },
+  mine: () => { const {db} = visitor; visitor = null; $('add').hidden = false; document.querySelector('.bar [data-do=tools]').hidden = false; put($('blank'), ''); openMine(db); },
+  async share() {
+    const url = isLocal && /^https:/.test(location.href) ? location.href.split('#')[0] : OPEN_LINK;
+    if (isLocal && navigator.share && navigator.maxTouchPoints) { try { return await navigator.share({title: 'Friends’ birthdays', url}); } catch (e) { if (e?.name === 'AbortError') return; } }
+    copy(url, 'Link copied');
+  },
   open: id => { if (friends.has(id)) { show('Profile', id); drawProfile(people()); $('dProfile').scrollTop = 0; $('quick').value = $('quickUrl').value = ''; } },
   edit(id, v) {
     const f = id && friends.get(id); if (id && !f) return;
@@ -477,7 +493,9 @@ $('addAll').addEventListener('click', async () => {
 async function saveFile(filename, data, type) {
   if (saver) { try { await saver.save({filename, data}); toast('Saved ' + filename); } catch (e) { if (e?.code !== 'declined') toast('That file couldn’t be saved here. Try opening this page in a browser on a computer.'); } return; }
   if (!isLocal) return toast('Files can’t be saved from this view.');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], {type})); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  const file = new File([data], filename, {type});
+  if (isApple && onHome && navigator.canShare?.({files: [file]})) { try { return await navigator.share({files: [file]}); } catch (e) { if (e?.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 const ymd = d => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
 function calendarFile() {
@@ -541,6 +559,12 @@ const newDay = () => { if (today !== day0().toDateString()) render(); };
 setInterval(newDay, 60000); document.addEventListener('visibilitychange', newDay);
 
 /* ---------- start ---------- */
+function openMine(db) {
+  if (!db) { trouble = 'Close this page and open it again. If that doesn’t help, sign in to Claude again.'; return render(); }
+  store = dbStore(db);
+  $('where').textContent = 'Saved to your Claude account, so it’s on every device you sign in on. Only you can see your friends and gifts, even if you share this page.';
+  render();
+}
 async function start(kept) {
   const k = kept || {}; drafts = k.drafts || {}; $('q').value = k.q || ''; group = k.group || ''; shop = k.shop || shop; cal = k.cal || null; moneyYear = k.moneyYear || 0; asked = k.asked || {};
   $('sort').value = memo.get('sort') || 'next'; if (!$('sort').value) $('sort').value = 'next';
@@ -549,13 +573,13 @@ async function start(kept) {
   if (window.claude?.use) {
     const use = n => window.claude.use(n).catch(() => null);
     use('assets').then(a => assets = a); use('downloads').then(d => saver = d); use('sample').then(s => { sample = s; if (cur('Ideas')) drawIdeas(); });
-    const db = await use('db');
-    if (!db) { trouble = 'Sign in to Claude, then open this page again to see your friends.'; return render(); }
-    store = dbStore(db);
-    $('where').textContent = 'Saved to your Claude account, so it’s on every device you sign in on. Only you can see your friends and gifts, even if you share this page.';
+    const [db, user] = await Promise.all([use('db'), use('user')]);
+    if (!await user?.isOwner()) { visitor = {db}; return render(); }
+    openMine(db);
   } else {
     isLocal = true; store = localStore();
-    $('where').textContent = 'Saved in this browser on this device only. Clearing your browsing data deletes it, so save a backup from Tools.';
+    $('where').textContent = 'This is your own version, saved on this device only. It isn’t sent to anyone, including whoever sent you the link. Clearing your browsing data deletes it, so save a backup from Tools.';
+    if (isApple && !onHome) $('where').append(Object.assign(document.createElement('span'), {className: 'tip', textContent: ' ' + HOME_TIP}));
   }
   render();
   if (k.stack?.length) {
