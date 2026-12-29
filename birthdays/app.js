@@ -24,7 +24,7 @@ const HOME_TIP = 'On iPhone, do this first: tap Share, then Add to Home Screen, 
 const VIEWS = ['friends', 'calendar', 'shopping', 'money'];
 
 const friends = new Map(), gifts = new Map(), settings = new Map(), ready = {friends: false, gifts: false, settings: false}, allIn = () => ready.friends && ready.gifts && ready.settings;
-let store = null, assets = null, saver = null, sample = null, isLocal = false, visitor = null, trouble = '', today = '';
+let store = null, assets = null, saver = null, sample = null, isLocal = false, noAI = false, visitor = null, trouble = '', today = '';
 let drafts = {}, topic = Object.keys(IDEAS)[0], picks = null, asked = {}, tone = 'Sweet', msgAt = 0, group = '', shop = 'idea', moneyYear = 0, cal = null;
 let stack = [], undoFn = null, toastT = 0, toastEnd = 0;
 const conf = () => ({cur: '£', cake: 'strawberry', alarms: [0, 1, 7], ...settings.get('main')});
@@ -336,7 +336,7 @@ const DO = {
   addLink: id => { DO.gift(id); $('links').focus(); $('links').scrollIntoView({block: 'center'}); },
   given: async id => { const was = gifts.get(id).status; if (await setStatus(id, 'given')) toast('Moved to already given', () => setStatus(id, was)); },
   keep: id => { const g = gifts.get(id); return write(setG(id, {...g, year: when(friends.get(g.friend)).y})); },
-  ideas: id => { if (!friends.has(id)) return; picks = null; $('tIdeas').textContent = 'Ideas for ' + friends.get(id).name; show('Ideas', id); drawIdeas(); },
+  ideas: id => { if (!friends.has(id)) return; picks = null; $('answer').value = ''; $('eAnswer').hidden = true; $('tIdeas').textContent = 'Ideas for ' + friends.get(id).name; show('Ideas', id); drawIdeas(); },
   topic: t => { topic = t; picks = null; drawIdeas(); },
   shuffle: () => { topic = ''; picks = Object.values(IDEAS).flat().map(t => [Math.random(), t]).sort((a, b) => a[0] - b[0]).slice(0, 8).map(x => x[1]); drawIdeas(); },
   msg: id => { if (!friends.has(id)) return; const f = friends.get(id); $('tMsg').textContent = 'Message for ' + f.name; const n = when(f).n; tone = n > 340 && n < 366 ? 'Late' : 'Sweet'; msgAt = 0; show('Msg', id); drawMsg(true); },
@@ -354,7 +354,7 @@ document.addEventListener('click', e => {
   DO[b.dataset.do]?.(b.dataset.id);
 });
 async function copy(text, msg) {
-  try { await navigator.clipboard.writeText(text); toast(msg); } catch { toast('Copying is blocked here. Select the text and copy it yourself.'); }
+  try { await navigator.clipboard.writeText(text); toast(msg); return true; } catch { toast('Copying is blocked here. Select the text and copy it yourself.'); return false; }
 }
 
 /* friend form */
@@ -420,7 +420,7 @@ function drawIdeas() {
   put($('chips'), `<button data-do="shuffle" data-k="shuffle" aria-pressed="${!!picks}">Surprise me</button>` + Object.keys(IDEAS).map(t => `<button data-do="topic" data-id="${esc(t)}" data-k="${esc(t)}" aria-pressed="${t === topic}">${esc(t)}</button>`).join(''));
   put($('picks'), (picks || IDEAS[topic]).map(text => pickRow({text}, have)).join(''));
   put($('asked'), (asked[id] || []).map(g => pickRow(g, have)).join(''));
-  $('askBox').hidden = !sample;
+  $('askBox').hidden = !sample; $('copyBox').hidden = !noAI; $('askTip').hidden = !!friends.get(id)?.notes;
 }
 $('dIdeas').addEventListener('click', async e => {
   const b = e.target.closest('[data-pick]'); if (!b) return;
@@ -435,8 +435,53 @@ $('ask').addEventListener('click', async () => {
     asked[id] = (Array.isArray(r) ? r : []).filter(g => g && typeof g.gift === 'string').slice(0, 8).map(g => { const price = num(g.price); return {text: g.gift.slice(0, 160), price, why: [String(g.why || '').slice(0, 220), price ? 'About ' + money(price) + '.' : ''].filter(Boolean).join(' ')}; });
     $('askNote').textContent = asked[id].length ? 'Prices are rough guesses, so check the shop.' : 'No ideas came back. Try again.'; b.textContent = 'Ask for more';
     if (cur('Ideas') === id) drawIdeas();
-  } catch (e) { $('askNote').textContent = SAMPLE_FAIL(e); } finally { b.disabled = false; }
+  } catch (e) { $('askNote').textContent = SAMPLE_FAIL(e); noAI = true; if (cur('Ideas') === id) drawIdeas(); } finally { b.disabled = false; }
 });
+/* without Claude: copy a question for any AI app, then read the answer that is pasted back */
+function question(p) { // no name or birthday: this goes to another app
+  const one = s => String(s || '').replace(/\s+/g, ' ').trim(), had = p.g.map(g => one(g.text)).slice(0, 40).join('; ');
+  return ['Suggest 8 birthday presents for a friend of mine.', '',
+    p.w.age > 0 && `They are turning ${p.w.age}.`, !!p.notes && `They like: ${one(p.notes)}`, !!p.avoid && `Avoid: ${one(p.avoid)}`, !!p.colour && `Favourite colour: ${one(p.colour)}`,
+    p.budget != null && `Budget: ${money(p.budget)}`, !!had && `I have already thought of or given these, so suggest different ones: ${had}`, '',
+    'Make them specific to what my friend likes and right for their age. Include one that is homemade or free. Use British English.', '',
+    'Reply with only a list, one present per line, and no links. Write each line exactly like this:', `Present | why they would like it | rough price in ${conf().cur}`].filter(l => l !== false).join('\n').replace(/\n{3,}/g, '\n\n');
+}
+function readAnswer(s) { // the form that was asked for, a table, or an ordinary numbered or bulleted list
+  const rows = s.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/https?:\/\/\S+/g, '').replace(/__|`/g, '').split(/\r?\n/).filter(l => l.trim());
+  const bar = rows.filter(l => l.includes('|')), number = rows.filter(l => /^\s{0,2}(?:#+\s*)?\d{1,2}[.)]\s/.test(l)), dot = rows.filter(l => /^\s{0,1}[-*•]\s/.test(l));
+  const lines = bar.length ? bar : number.length ? number : dot.length ? dot : [], seen = new Set(), priceOf = t => {
+    if (/\bfree\b/i.test(t) && !/\d/.test(t)) return 0;
+    const m = t.match(/(\d[\d,]*(?:\.\d+)?)(?:\s*(?:-|–|—|to)\s*[^\d\s]{0,3}\s*(\d[\d,]*(?:\.\d+)?))?/); return m ? num(m[2] || m[1]) : null; };
+  return lines.map(raw => {
+    let l = raw.replace(/^\s*(?:#+\s*)?(?:\d{1,2}[.)]|[-*•])\s+/, '').trim(); let text, why = '', price = null;
+    if (bar.length) {
+      const c = l.replace(/\*\*/g, '').replace(/^\||\|$/g, '').split('|').map(x => x.trim()); if (/^\d{1,2}[.)]?$/.test(c[0])) c.shift();
+      if (c.length < 2 || c.every(x => /^:?-*:?$/.test(x)) || /^(present|gift|idea|name|item)s?( idea| name)?$/i.test(c[0])) return null;
+      text = c[0].replace(/^(?:\d{1,2}[.)]|[-*•])\s+/, ''); if (c.length > 2) price = priceOf(c[c.length - 1]); why = c[1];
+      if (c.length === 2 && /^\D{0,8}\d[\d.,\s–—-]*\D{0,3}$/.test(c[1])) { price = priceOf(c[1]); why = ''; }
+    } else {
+      const next = rows[rows.indexOf(raw) + 1]; if (next && /^\s{2,}/.test(next) && !lines.includes(next)) l += (/^\*\*[^*]+\*\*:?$/.test(l) || !/[-–—:]\s/.test(l) ? ' - ' : ' ') + next.trim().replace(/^[-*•]\s+/, '').replace(/^\**why[^:]{0,20}:\**\s*/i, '');
+      const m = l.match(/^\*\*(.{2,120}?):?\*\*:?\s*(?:[-–—:]\s*)?(.+)$/) || l.match(/^(.{2,90}?)\s+[-–—]\s+(.+)$/) || l.match(/^(.{2,90}?):\s+(.+)$/);
+      l = l.replace(/\*\*/g, ''); text = (m ? m[1] : l).replace(/\*\*/g, ''); why = m ? m[2].replace(/\*\*/g, '') : '';
+      const cash = l.match(/[£$€₹¥]\s?\d[\d,.]*(?:\s*(?:-|–|—|to)\s*[£$€₹¥]?\s?\d[\d,.]*)?/); if (cash) { price = priceOf(cash[0]); if (!m) text = text.replace(/\s*[(,]?\s*(?:about|around)?\s*[£$€₹¥].*$/i, ''); }
+      text = text.replace(/\s*\([^)]*[£$€₹¥][^)]*\)/, '');
+    }
+    text = text.replace(/^["“]|["”.:]$/g, '').trim().slice(0, 160); why = why.slice(0, 220);
+    if (text.length < 2 || seen.has(text.toLowerCase())) return null; seen.add(text.toLowerCase());
+    return {text, price, why: [why && (/[.!?]$/.test(why) ? why : why + '.'), price && !/[£$€₹¥]\s?\d/.test(why) ? 'About ' + money(price) + '.' : ''].filter(Boolean).join(' ')};
+  }).filter(Boolean).slice(0, 20);
+}
+$('copyAsk').addEventListener('click', async () => {
+  const q = question(person(cur('Ideas')));
+  if (!await copy(q, 'Question copied. Now paste it into an AI app.')) { $('answer').value = q; $('answer').select(); }
+});
+function showAnswer() {
+  const id = cur('Ideas'), s = $('answer').value.trim(), got = readAnswer(s), e = $('eAnswer');
+  e.hidden = !!got.length; if (got.length) { asked[id] = got; $('answer').value = ''; return drawIdeas(); }
+  e.textContent = !s ? 'Paste the AI’s answer in the box first.' : s.startsWith('Suggest 8 birthday presents') ? 'That’s the question. Paste it into an AI app, then bring its answer back here.' : 'No presents found in that. Copy the AI’s whole list and paste it again.';
+}
+$('readAnswer').addEventListener('click', showAnswer);
+$('answer').addEventListener('paste', () => setTimeout(showAnswer));
 
 /* messages */
 function drawMsg(fresh) {
@@ -571,13 +616,13 @@ async function start(kept) {
   if (CAKES[memo.get('cake')]) document.documentElement.dataset.cake = memo.get('cake');
   render();
   if (window.claude?.use) {
-    const use = n => window.claude.use(n).catch(() => null);
-    use('assets').then(a => assets = a); use('downloads').then(d => saver = d); use('sample').then(s => { sample = s; if (cur('Ideas')) drawIdeas(); });
+    const use = n => window.claude.use(n).catch(() => null); $('openAI').removeAttribute('target');
+    use('assets').then(a => assets = a); use('downloads').then(d => saver = d); use('sample').then(s => { sample = s; noAI = !s; if (cur('Ideas')) drawIdeas(); });
     const [db, user] = await Promise.all([use('db'), use('user')]);
     if (!await user?.isOwner()) { visitor = {db}; return render(); }
     openMine(db);
   } else {
-    isLocal = true; store = localStore();
+    isLocal = noAI = true; store = localStore();
     $('where').textContent = 'This is your own version, saved on this device only. It isn’t sent to anyone, including whoever sent you the link. Clearing your browsing data deletes it, so save a backup from Tools.';
     if (isApple && !onHome) $('where').append(Object.assign(document.createElement('span'), {className: 'tip', textContent: ' ' + HOME_TIP}));
   }
@@ -588,14 +633,14 @@ async function start(kept) {
       if (s.n === 'Profile') { DO.open(s.id); [$('quick').value, $('quickUrl').value] = Array.isArray(s.v) ? s.v : [s.v || '', '']; }
       if (s.n === 'Friend') DO.edit(s.id, s.v);
       if (s.n === 'Gift') DO.gift(s.id, s.v);
-      if (s.n === 'Ideas') DO.ideas(s.id);
+      if (s.n === 'Ideas') { DO.ideas(s.id); $('answer').value = s.v || ''; }
       if (s.n === 'Msg' && friends.has(s.id)) { DO.msg(s.id); $('msg').value = s.v; }
       if (s.n === 'Tools') DO.tools();
       if (s.n === 'Paste') { $('paste').value = s.v; DO.paste(); }
     }
   }
 }
-const keepVal = {Friend: () => vals($('fFriend')), Gift: () => vals($('fGift')), Profile: () => [$('quick').value, $('quickUrl').value], Msg: () => $('msg').value, Paste: () => $('paste').value};
+const keepVal = {Friend: () => vals($('fFriend')), Gift: () => vals($('fGift')), Profile: () => [$('quick').value, $('quickUrl').value], Msg: () => $('msg').value, Ideas: () => $('answer').value, Paste: () => $('paste').value};
 window.claude?.hot?.snapshot?.(() => ({q: $('q').value, group, shop, cal, moneyYear, drafts, asked, stack: stack.map(s => ({...s, v: keepVal[s.n]?.()}))}));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }

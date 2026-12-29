@@ -101,8 +101,16 @@
   <div id="askBox" hidden>
     <button class="pop" id="ask">Ask Claude for ideas</button>
     <p class="hint" id="askNote">Claude reads what you saved about them: likes, sizes, budget and past gifts.</p>
-    <ul class="picks" id="asked"></ul>
   </div>
+  <div id="copyBox" hidden>
+    <div class="act"><button class="pop" id="copyAsk">Copy a question for AI</button><a class="go" id="openAI" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Open Claude</a></div>
+    <p class="hint">Paste it into any AI app, then paste the answer below. It uses their age, likes, dislikes, budget and past gifts, but not their name or birthday.</p>
+    <p class="hint" id="askTip" hidden>Add what they like under Edit first, and the ideas will suit them much better.</p>
+    <label class="f">The AI’s answer <textarea id="answer" rows="2" placeholder="Paste it here"></textarea></label>
+    <p class="err" id="eAnswer" role="alert" hidden></p>
+    <button id="readAnswer">Show the ideas</button>
+  </div>
+  <ul class="picks" id="asked" aria-live="polite"></ul>
   <div class="chips" id="chips" role="group" aria-label="What they like"></div>
   <ul class="picks" id="picks"></ul>
   <div class="act"><button type="button" data-close class="pop">Done</button></div>
